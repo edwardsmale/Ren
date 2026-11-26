@@ -1182,8 +1182,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     const isHistogram = () => SlotAxis.isHistogram(props);
 
     /**
-     * The columns a histogram can be drawn of, as the X axis menu and a histogram's picker offer
-     * them: those of numbers.
+     * Builds the menu items of the columns a histogram can be drawn of, those of numbers, as the
+     * X axis menu and a histogram's picker offer them.
      */
     const buildHistogramColumnItems = () => {
 
@@ -1347,7 +1347,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                 text: "Zoom out",
                 id: "x-axis-zoom-out",
                 title: "Shows more bars, narrower" + wheelHint,
-                visible: () => SlotRange.isZoomed(props.slotAxis),
+                visible: () => SlotRange.canZoomOut(props.slotAxis),
                 action: () => SlotRange.zoomByMenu(props, false)
             },
             {
@@ -1368,7 +1368,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                 text: "Show all",
                 id: "x-axis-show-all",
                 title: "Shows every bar again",
-                visible: () => SlotRange.isZoomed(props.slotAxis),
+                visible: () => SlotRange.canShowAll(props.slotAxis),
                 action: () => SlotRange.showAll(props)
             },
             Ren.MENU_SEPARATOR,

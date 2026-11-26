@@ -85,6 +85,18 @@ Ren.DateValueChart_SlotRange = (() => {
                 zoomedTo++;
             }
 
+            // No further than the most bins drawn at once, taken off each side of the pointer
+            // alike.
+            const excess = zoomedTo - zoomedFrom - Ren.DateValueChart_SlotAxis.MAX_BINS;
+
+            if (excess > 0) {
+
+                const leftExcess = Math.round(excess * (pointer - zoomedFrom) / (zoomedTo - zoomedFrom));
+
+                zoomedFrom += leftExcess;
+                zoomedTo -= excess - leftExcess;
+            }
+
             return clampRange(view, zoomedFrom, zoomedTo);
         }
 
@@ -158,6 +170,28 @@ Ren.DateValueChart_SlotRange = (() => {
         const view = getView(slotAxis);
 
         return !!view && (view.from > view.fullFrom || view.to < view.fullTo);
+    };
+
+    /**
+     * Gets a value indicating whether more bins can be shown, which they can't past the most
+     * drawn at once.
+     */
+    const canZoomOut = (slotAxis) => {
+
+        const view = getView(slotAxis);
+
+        return isZoomed(slotAxis) && view.to - view.from < Ren.DateValueChart_SlotAxis.MAX_BINS;
+    };
+
+    /**
+     * Gets a value indicating whether every bin can be shown at once.
+     */
+    const canShowAll = (slotAxis) => {
+
+        const view = getView(slotAxis);
+
+        return isZoomed(slotAxis)
+            && view.fullTo - view.fullFrom <= Ren.DateValueChart_SlotAxis.MAX_BINS;
     };
 
     const canZoomIn = (slotAxis) => {
@@ -374,6 +408,8 @@ Ren.DateValueChart_SlotRange = (() => {
         readStoredRange,
         isZoomed,
         canZoomIn,
+        canZoomOut,
+        canShowAll,
         canPan,
         zoomByMenu,
         panByMenu,

@@ -43,6 +43,26 @@ describe("Ren.DateValueChart_SlotRange", () => {
         expect(SlotRange.zoom(histogramView(), 4, 100)).toEqual({ from: 0, to: 10 });
     });
 
+    test("zoom_Out_NoWiderThanTheMostBinsDrawn", () => {
+
+        const view = { fullFrom: 0, fullTo: 1000, from: 400, to: 600, step: 1 };
+
+        expect(SlotRange.zoom(view, 500, 2)).toEqual({ from: 400, to: 600 });
+        expect(SlotRange.zoom({ ...view, from: 450, to: 550 }, 500, 4)).toEqual({ from: 400, to: 600 });
+    });
+
+    test("canZoomOut_canShowAll_OnlyWithinTheMostBinsDrawn", () => {
+
+        const wide = { fullExtent: [0, 1000], shownExtent: [0, 200], step: 1 };
+        const narrow = { fullExtent: [0, 1000], shownExtent: [0, 100], step: 1 };
+        const few = { fullExtent: [0, 100], shownExtent: [0, 40], step: 10 };
+
+        expect(SlotRange.canZoomOut(wide)).toBe(false);
+        expect(SlotRange.canZoomOut(narrow)).toBe(true);
+        expect(SlotRange.canShowAll(narrow)).toBe(false);
+        expect(SlotRange.canShowAll(few)).toBe(true);
+    });
+
     test("pan_MovesByAShareButAtLeastABin_StoppingAtTheEnds", () => {
 
         expect(SlotRange.pan(histogramView(), 0.05)).toEqual({ from: 3, to: 7 });

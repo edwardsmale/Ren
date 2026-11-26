@@ -74,8 +74,10 @@ describe("Ren.DateValueChart_SlotAxis", () => {
 
     test("getBinWidthChoices_RoundWidthsFromManyBinsToOne", () => {
 
-        expect(SlotAxis.getBinWidthChoices(70, 190)).toEqual([2, 2.5, 5, 10, 20, 25, 50, 100, 200]);
-        expect(SlotAxis.getBinWidthChoices(0, 1)[0]).toBe(0.01);
+        // From about 5,000 bins across the data, drawn 200 at a time, to one or two.
+        expect(SlotAxis.getBinWidthChoices(70, 190).slice(0, 4)).toEqual([0.025, 0.05, 0.1, 0.2]);
+        expect(SlotAxis.getBinWidthChoices(70, 190).slice(-4)).toEqual([25, 50, 100, 200]);
+        expect(SlotAxis.getBinWidthChoices(0, 1)[0]).toBe(0.0002);
         expect(SlotAxis.getBinWidthChoices(5, 5)).toEqual([1]);
     });
 
@@ -169,6 +171,26 @@ describe("Ren.DateValueChart_SlotAxis", () => {
 
         expect(slots.labels.length).toBeLessThanOrEqual(SlotAxis.MAX_BINS);
         expect(slots.binWidth).toBeGreaterThan(0.01);
+    });
+
+    test("buildNumberSlots_MoreBinsThanAreDrawn_DrawsTheFirstOrThoseMidRange", () => {
+
+        const rows = [{ X: 0 }, { X: 5 }, { X: 999 }];
+        const slots = SlotAxis.buildNumberSlots(rows, "X", 1);
+
+        expect(slots.binWidth).toBe(1);
+        expect(slots.labels.length).toBe(SlotAxis.MAX_BINS);
+        expect(slots.shownExtent).toEqual([0, 200]);
+        expect(slots.fullExtent).toEqual([0, 1000]);
+        expect(rows.map(slots.getSlotIndex)).toEqual([0, 5, null]);
+
+        // A range wider than is drawn shows its middle.
+        expect(SlotAxis.buildNumberSlots(rows, "X", 1, { from: 0, to: 1000 }).shownExtent)
+            .toEqual([400, 600]);
+
+        // And at the end of the data, the last.
+        expect(SlotAxis.buildNumberSlots(rows, "X", 1, { from: 900, to: 1000 }).shownExtent)
+            .toEqual([900, 1000]);
     });
 
     test("applyGroupingWithinPointLimit_Category_RowPerCategoryInValueOrder", () => {

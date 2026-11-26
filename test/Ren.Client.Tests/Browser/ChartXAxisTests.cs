@@ -194,12 +194,12 @@ public class ChartXAxisTests : BrowserTest
 
         await PickerLabelled("Bin width:").ClickAsync();
 
-        // The slider stops at 2, 2.5, 5, 10, 20 and so on, from about a hundred bins to one.
+        // The slider stops at 0.025, 0.05, 0.1, 0.2, 0.25 and so on, from about 5,000 bins to one.
         var slider = Ren.Root.Locator(".qa-ren-number-editor-slider");
 
-        Expect(await slider.InputValueAsync()).ToBe("3");
+        Expect(await slider.InputValueAsync()).ToBe("10");
 
-        await slider.FillAsync("4");
+        await slider.FillAsync("11");
 
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[]
         {

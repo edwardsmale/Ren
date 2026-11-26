@@ -19,9 +19,12 @@ Ren.DateValueChart_SlotAxis = (() => {
     // The most categories drawn, the least of the rest gathered into one.
     const MAX_CATEGORIES = 50;
 
-    // The most bins a histogram is drawn with, its bins widened to keep within it, and how many it
-    // is drawn with where no width is given.
+    // The most bins a histogram draws at once, the rest left to be panned to, and the most its
+    // data can be cut into, its bins widened to keep within it.  Bins narrow enough to show detail
+    // where most of the values crowd together can then be had even where a few lie far off.  And
+    // how many it is drawn with where no width is given.
     const MAX_BINS = 200;
+    const MAX_BINS_ACROSS_DATA = 10000;
     const TARGET_BIN_COUNT = 12;
 
     const OTHER_LABEL = "Other";
@@ -121,7 +124,8 @@ Ren.DateValueChart_SlotAxis = (() => {
     /**
      * Gets the bin widths a histogram of values from min to max can usefully be drawn with,
      * narrowest first: each of 1, 2, 2.5 or 5 times a power of ten, from one cutting the span into
-     * about half the most bins drawn, to one wide enough to hold it all in a bin or two.
+     * about half the most bins it can be cut into, to one wide enough to hold it all in a bin or
+     * two.
      */
     const getBinWidthChoices = (min, max) => {
 
@@ -131,7 +135,7 @@ Ren.DateValueChart_SlotAxis = (() => {
 
         const widths = [];
         const multiples = [1, 2, 2.5, 5];
-        const narrowest = getNiceBinWidth(min, max, MAX_BINS / 2);
+        const narrowest = getNiceBinWidth(min, max, MAX_BINS_ACROSS_DATA / 2);
         let magnitude = Math.pow(10, Math.floor(Math.log10(narrowest)));
 
         while (widths.length === 0 || widths[widths.length - 1] < span) {
@@ -175,8 +179,9 @@ Ren.DateValueChart_SlotAxis = (() => {
      * { getSlotIndex(row), labels, binWidth, firstEdge, valueExtent }.  A row holding no number falls in none.
      *
      * Given a range, { from, to }, only the bins it overlaps are drawn, and the rows of the rest
-     * fall in none.  fullExtent and shownExtent are the edges of every bin and of those drawn,
-     * and step the bins' width (see Ren.DateValueChart_SlotRange).
+     * fall in none.  No more than MAX_BINS are drawn: those in the middle of the range, or the
+     * first, where there is none.  fullExtent and shownExtent are the edges of every bin and of
+     * those drawn, and step the bins' width (see Ren.DateValueChart_SlotRange).
      */
     const buildNumberSlots = (rows, columnKey, binWidth, range) => {
 
@@ -209,8 +214,9 @@ Ren.DateValueChart_SlotAxis = (() => {
 
         let width = binWidth > 0 ? Number(binWidth) : getNiceBinWidth(min, max);
 
-        // Too narrow a width for the span would draw more bins than can be told apart.
-        if ((max - min) / width >= MAX_BINS) width = getNiceBinWidth(min, max, MAX_BINS / 2);
+        if ((max - min) / width >= MAX_BINS_ACROSS_DATA) {
+            width = getNiceBinWidth(min, max, MAX_BINS_ACROSS_DATA / 2);
+        }
 
         const dataFirstBin = Math.floor(min / width);
         const dataLastBin = Math.floor(max / width);
@@ -228,6 +234,20 @@ Ren.DateValueChart_SlotAxis = (() => {
                 firstBin = rangeFirstBin;
                 lastBin = rangeLastBin;
             }
+        }
+
+        // More bins than can be told apart are left to be panned to.
+        if (lastBin - firstBin + 1 > MAX_BINS) {
+
+            if (range) {
+
+                const middleBin = Math.floor((firstBin + lastBin + 1) / 2);
+
+                firstBin = Math.max(dataFirstBin, middleBin - MAX_BINS / 2);
+            }
+
+            lastBin = Math.min(dataLastBin, firstBin + MAX_BINS - 1);
+            firstBin = lastBin - MAX_BINS + 1;
         }
 
         const labels = [];
