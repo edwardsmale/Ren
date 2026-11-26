@@ -180,6 +180,49 @@ public class ChartXAxisTests : BrowserTest
         await Poll(async () => await selectorValue.TextContentAsync() ?? "").ToBe("Show all");
     }
 
+    [TestMethod("a histogram leaves out the rows of the values typed to be excluded, its x axis spanning the rest")]
+    public async Task AHistogramLeavesOutTheRowsOfTheValuesTypedToBeExcluded()
+    {
+        await CreateHistogramAsync();
+
+        var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
+        var editor = Ren.Root.Locator(".ren-text-editor-popup");
+
+        async Task<int> CountAsync() =>
+            (await ValuesAsync()).Sum(value => int.TryParse(value, out var count) ? count : 0);
+
+        async Task ExcludeAsync(string text)
+        {
+            await PickerLabelled("Filter by:").ClickAsync();
+            await items.Filter(new() { HasTextString = "Exclude values" }).ClickAsync();
+            await editor.Locator("textarea").FillAsync(text);
+            await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
+        }
+
+        await Poll(CountAsync).ToBe(8);
+
+        // 70 and 190 are the least and greatest, so the bins are worked out from the rest.
+        await ExcludeAsync("70, 190, not a number");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(80, 160));
+        await Poll(CountAsync).ToBe(6);
+
+        Expect(await Page.EvaluateAsync<string>("""
+            () => JSON.stringify(Ren.VisualisationCollection.getVisualisations()
+                .find(visualisation => visualisation.xAxisType !== undefined).xExcludedValues)
+            """)).ToBe("[70,190]");
+
+        // The menu names the values excluded, and the editor opens with them.
+        await PickerLabelled("Filter by:").ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Exclude values (70, 190)...");
+        await items.Filter(new() { HasTextString = "Exclude values" }).ClickAsync();
+        Expect(await editor.Locator("textarea").InputValueAsync()).ToBe("70, 190");
+
+        await editor.Locator("textarea").FillAsync("");
+        await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
+        await Poll(CountAsync).ToBe(8);
+    }
+
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]
     public async Task AHistogramCountsItsRowsItsPickerChoosingTheColumnItBins()
     {

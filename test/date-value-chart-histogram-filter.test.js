@@ -73,4 +73,38 @@ describe("Ren.DateValueChart_HistogramFilter", () => {
         expect(HistogramFilter.getValuesLabel(["Teal"])).toBe("Teal");
         expect(HistogramFilter.getValuesLabel(["Teal", "Amber"])).toBe("Teal, Amber");
     });
+
+    test("parseExcludedValues_KeepsEachNumberOnce_LeastFirst", () => {
+
+        expect(HistogramFilter.parseExcludedValues(" 5, 0,abc,, -1.5\n5")).toEqual([-1.5, 0, 5]);
+        expect(HistogramFilter.parseExcludedValues("")).toEqual([]);
+        expect(HistogramFilter.parseExcludedValues(null)).toEqual([]);
+    });
+
+    test("readExcludedValues_IgnoresAnythingNotANumber", () => {
+
+        expect(HistogramFilter.readExcludedValues([3, "4", null, NaN, 3, 0])).toEqual([0, 3]);
+        expect(HistogramFilter.readExcludedValues("0")).toEqual([]);
+    });
+
+    test("formatExcludedValues_SeparatedByCommas", () => {
+
+        expect(HistogramFilter.formatExcludedValues([-1.5, 0, 0.1 + 0.2])).toBe("-1.5, 0, 0.3");
+        expect(HistogramFilter.formatExcludedValues([])).toBe("");
+    });
+
+    test("excludeRows_LeavesOutTheRowsHoldingTheValues", () => {
+
+        const sizedRows = [
+            { Size: 0 },
+            { Size: "0.00" },
+            { Size: 2 },
+            { Size: null },
+            { Size: "3" }
+        ];
+
+        expect(HistogramFilter.excludeRows(sizedRows, "Size", [0, 3]))
+            .toEqual([{ Size: 2 }, { Size: null }]);
+        expect(HistogramFilter.excludeRows(sizedRows, "Size", [])).toBe(sizedRows);
+    });
 });

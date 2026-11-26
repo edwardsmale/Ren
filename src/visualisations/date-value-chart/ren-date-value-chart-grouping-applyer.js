@@ -823,11 +823,20 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 ? applyDataRowCalcFunctions(inputData, dataRowCalcFunctions)
                 : inputData;
 
-            // A histogram's bins are worked out from every row, so its x axis keeps still as its
-            // filter changes, and only the rows its filter keeps are counted into them.
-            const filter = groupingEntry.slotAxis?.filter ?? null;
+            // A histogram's bins are worked out from every row it does not leave out, so its x
+            // axis keeps still as its filter changes, and only the rows its filter keeps are
+            // counted into them.
+            const slotAxis = groupingEntry.slotAxis;
+            const filter = slotAxis?.filter ?? null;
             const HistogramFilter = Ren.DateValueChart_HistogramFilter;
-            const rows = HistogramFilter.filterRows(calculatedRows, filter);
+            const includedRows = slotAxis
+                ? HistogramFilter.excludeRows(
+                    calculatedRows,
+                    slotAxis.columnKey,
+                    slotAxis.excludedValues
+                )
+                : calculatedRows;
+            const rows = HistogramFilter.filterRows(includedRows, filter);
 
             // Ranked by the first value column over every row, so the date range does not change
             // which values have a series of their own.  A split keeping every value still keeps
@@ -855,8 +864,10 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 rows,
                 keptSplitValues,
                 splitValues,
-                slots: groupingEntry.slotAxis ? buildSlots(calculatedRows, groupingEntry) : null,
-                filterValues: filter ? HistogramFilter.getValues(calculatedRows, filter.columnKey) : null,
+                slots: slotAxis ? buildSlots(includedRows, groupingEntry) : null,
+                filterValues: filter
+                    ? HistogramFilter.getValues(includedRows, filter.columnKey)
+                    : null,
                 seriesColumns: splitColumnKey
                     ? Ren.DateValueChart_SeriesSplit.buildSeriesColumns(
                         valueHeadings,

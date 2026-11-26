@@ -11,6 +11,11 @@
  *
  * The bins are worked out from every row, so that the x axis keeps still as the values change,
  * and only the rows holding one of the values are counted into them.
+ *
+ * A histogram can also leave out rows by the number they are binned by, such as those of zero,
+ * which would otherwise dwarf the rest.  These are typed, separated by commas, and kept as
+ * visualisation.xExcludedValues.  Unlike the filter's, they are left out before the bins are worked
+ * out, the x axis spanning only the numbers drawn.
  */
 Ren.DateValueChart_HistogramFilter = (() => {
 
@@ -71,6 +76,53 @@ Ren.DateValueChart_HistogramFilter = (() => {
         const values = new Set(filter.values);
 
         return rows.filter(row => values.has(Ren.RowObjectFilter.toValueString(row[filter.columnKey])));
+    };
+
+    /**
+     * Gets the numbers a histogram leaves out, each once, least first, from those stored.
+     */
+    const readExcludedValues = (values) => {
+
+        if (!Array.isArray(values)) return [];
+
+        const numbers = [];
+
+        for (let i = 0; i < values.length; i++) {
+
+            const value = values[i];
+
+            if (typeof value !== "number" || !isFinite(value)) continue;
+            if (numbers.indexOf(value) === -1) numbers.push(value);
+        }
+
+        return numbers.sort((a, b) => a - b);
+    };
+
+    /**
+     * Gets the numbers typed to be left out, separated by commas or lines, ignoring anything typed
+     * that is not a number.
+     */
+    const parseExcludedValues = (text) => readExcludedValues(
+        String(text ?? "").split(/[,\n]/).map(part => Ren.TextUtils.parseFloat(part.trim()))
+    );
+
+    /**
+     * Gets the numbers left out as they are typed, separated by commas.
+     */
+    const formatExcludedValues = (values) =>
+        values.map(Ren.DateValueChart_SlotAxis.formatEdge).join(", ");
+
+    /**
+     * Gets the rows whose number in a column is none of those left out.
+     */
+    const excludeRows = (rows, columnKey, excludedValues) => {
+
+        if (!excludedValues || excludedValues.length === 0) return rows;
+
+        const excluded = new Set(excludedValues);
+        const readNumber = Ren.DateValueChart_SlotAxis.readNumber;
+
+        return rows.filter(row => !excluded.has(readNumber(row, columnKey)));
     };
 
     /**
@@ -178,6 +230,10 @@ Ren.DateValueChart_HistogramFilter = (() => {
         getSettings,
         getValues,
         filterRows,
+        readExcludedValues,
+        parseExcludedValues,
+        formatExcludedValues,
+        excludeRows,
         getValueLabel,
         getValuesLabel,
         place,

@@ -409,7 +409,11 @@ Ren.DateValueChart_SlotAxis = (() => {
             range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange),
             filter: visualisation.xAxisType === XAxisType.Number
                 ? Ren.DateValueChart_HistogramFilter.getSettings(visualisation, columnResolver, columnKey)
-                : null
+                : null,
+            excludedValues: visualisation.xAxisType === XAxisType.Number
+                ? Ren.DateValueChart_HistogramFilter
+                    .readExcludedValues(visualisation.xExcludedValues)
+                : []
         };
     };
 
@@ -432,6 +436,7 @@ Ren.DateValueChart_SlotAxis = (() => {
             fullExtent: groupingEntry.slotFullExtent ?? null,
             shownExtent: groupingEntry.slotShownExtent ?? null,
             step: groupingEntry.slotStep ?? null,
+            excludedValues: groupingEntry.slotAxis.excludedValues ?? [],
 
             // A histogram's filter, with the values it can be set to as its options.
             filter: groupingEntry.slotAxis.filter
@@ -457,10 +462,25 @@ Ren.DateValueChart_SlotAxis = (() => {
             const high = low + slotAxis.binWidth;
 
             // In slots of their own, as two compare filters on a column in one slot are ORed.
-            return [
+            const predicates = [
                 { type: "compare", column, operator: "greaterThanOrEqual", value: formatEdge(low) },
                 { type: "compare", column, operator: "lessThan", value: formatEdge(high), slot: 1 }
             ];
+
+            const excludedValues = slotAxis.excludedValues ?? [];
+
+            for (let i = 0; i < excludedValues.length; i++) {
+
+                predicates.push({
+                    type: "compare",
+                    column,
+                    operator: "notEquals",
+                    value: formatEdge(excludedValues[i]),
+                    slot: 2 + i
+                });
+            }
+
+            return predicates;
         }
 
         const values = slotAxis.values ?? [];
@@ -502,6 +522,7 @@ Ren.DateValueChart_SlotAxis = (() => {
         isHistogram,
         getEdgeLabel,
         formatEdge,
+        readNumber,
         getNiceBinWidth,
         getBinWidthChoices,
         buildNumberSlots,

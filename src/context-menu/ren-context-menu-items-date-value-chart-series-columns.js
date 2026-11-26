@@ -1176,8 +1176,13 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             return;
         }
 
-        // A bin width chosen for one column's numbers is unlikely to suit another's.
-        if (visualisation.xColumn !== columnKey) delete visualisation.xBinWidth;
+        // A bin width chosen for one column's numbers is unlikely to suit another's, nor the
+        // numbers left out of it.
+        if (visualisation.xColumn !== columnKey) {
+
+            delete visualisation.xBinWidth;
+            delete visualisation.xExcludedValues;
+        }
 
         visualisation.xAxisType = xAxisType;
         visualisation.xColumn = columnKey;
@@ -1322,7 +1327,55 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
         appendColumnTypeGroups(items, groups);
 
+        items.push(Ren.MENU_SEPARATOR, {
+            text: () => {
+
+                const excludedValues = props.slotAxis?.excludedValues ?? [];
+
+                if (excludedValues.length === 0) return "Exclude values...";
+
+                const valuesText = Ren.DateValueChart_HistogramFilter
+                    .formatExcludedValues(excludedValues);
+
+                return "Exclude values (" + valuesText + ")...";
+            },
+            id: "histogram-exclude-values",
+            title: "Leaves out the rows holding any of the given values, such as 0",
+            action: () => openExcludedValuesEditor()
+        });
+
         return items;
+    };
+
+    /**
+     * Opens a window for the values a histogram leaves out, typed separated by commas.
+     */
+    const openExcludedValuesEditor = () => {
+
+        const slotAxis = props.slotAxis;
+
+        if (!slotAxis) return;
+
+        const HistogramFilter = Ren.DateValueChart_HistogramFilter;
+
+        Ren.CreateTextEditorPopupWindow(
+            "Exclude Values of " + slotAxis.columnHeading,
+            HistogramFilter.formatExcludedValues(slotAxis.excludedValues ?? []),
+            text => {
+
+                const values = HistogramFilter.parseExcludedValues(text);
+
+                if (values.length === 0) {
+                    delete visualisation.xExcludedValues;
+                }
+                else {
+                    visualisation.xExcludedValues = values;
+                }
+
+                rebuildVisualisation();
+            },
+            { width: 320, height: 110 }
+        );
     };
 
     /**
