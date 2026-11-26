@@ -157,8 +157,8 @@
 // reading, so shows only while the chart is hovered or focused, as the pickers do.
 .ren-date-value-chart-chart-filter
 {
-    position: absolute;
-    z-index: 2;
+    position: fixed;
+    transform-origin: top left;
     display: flex;
     align-items: center;
     gap: 0.375rem;
@@ -236,7 +236,9 @@
         font-weight: normal;
         opacity: 0;
 
+        // While the chart is hovered or focused.
         &:focus-within,
+        &.ren-date-value-chart-chart-filter--revealed,
         &.ren-date-value-chart-chart-filter--dragging
         {
             opacity: 1;
@@ -250,13 +252,6 @@
             display: none;
         }
     }
-}
-.ren-visualisation:hover > .ren-date-value-chart-chart-filter--showing-all,
-.ren-visualisation--focused > .ren-date-value-chart-chart-filter--showing-all,
-.ren-report-popup-window:hover > .ren-date-value-chart-chart-filter--showing-all,
-.ren-report-popup-window--focused > .ren-date-value-chart-chart-filter--showing-all
-{
-    opacity: 1;
 }
 
 // A grabbing hand wherever the selector is dragged.

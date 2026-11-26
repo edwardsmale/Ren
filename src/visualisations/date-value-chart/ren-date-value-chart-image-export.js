@@ -5,7 +5,8 @@
  * beneath it in SVG.
  *
  * Only what is drawn is copied, so a hover band or a selected bar shows as it does on the page,
- * but the chart's controls, such as its zoom buttons, are left out.
+ * but the chart's controls, such as its zoom buttons, are left out.  Its filter's chip, which on
+ * the page is HTML too, is drawn where it's shown, naming the values the chart shows.
  */
 Ren.DateValueChart_ImageExport = (() => {
 
@@ -64,6 +65,9 @@ Ren.DateValueChart_ImageExport = (() => {
     const LEGEND_CHAR_WIDTH = LEGEND_FONT_SIZE * 0.6;
 
     const PNG_SCALE = 2;
+
+    // Clear around a filter chip dragged to the edge of the image, or beyond it.
+    const CHIP_MARGIN = 8;
 
     const INVALID_FILE_NAME_CHARACTERS = "\\/:*?\"<>|";
 
@@ -222,6 +226,46 @@ Ren.DateValueChart_ImageExport = (() => {
     };
 
     /**
+     * Draws the chart's filter chip where it's shown, the image growing to take it in where it's
+     * been dragged off the chart, and gets the image, as { element, width, height }.
+     */
+    const appendFilterChip = (image, props, width, height, top) => {
+
+        const chip = Ren.DateValueChart_ChartFilter.buildImageChip(props.visualisation, props.svg);
+
+        if (!chip) return { element: image, width, height };
+
+        chip.element.setAttribute("transform", `translate(0, ${top})`);
+        image.appendChild(chip.element);
+
+        const left = Math.min(0, Math.floor(chip.left - CHIP_MARGIN));
+        const imageTop = Math.min(0, Math.floor(top + chip.top - CHIP_MARGIN));
+        const right = Math.max(width, Math.ceil(chip.right + CHIP_MARGIN));
+        const bottom = Math.max(height, Math.ceil(top + chip.bottom + CHIP_MARGIN));
+        const grownWidth = right - left;
+        const grownHeight = bottom - imageTop;
+
+        if (grownWidth === width && grownHeight === height) {
+            return { element: image, width, height };
+        }
+
+        image.setAttribute("width", grownWidth);
+        image.setAttribute("height", grownHeight);
+        image.setAttribute("viewBox", `${left} ${imageTop} ${grownWidth} ${grownHeight}`);
+
+        const background = image.querySelector(":scope > .ren-image-background");
+
+        Ren.Svg.setAttrs(background, {
+            "x": left,
+            "y": imageTop,
+            "width": grownWidth,
+            "height": grownHeight
+        });
+
+        return { element: image, width: grownWidth, height: grownHeight };
+    };
+
+    /**
      * Builds the image of the chart as an SVG element standing on its own, with its size.  Null
      * where the chart has not been drawn.
      */
@@ -316,7 +360,7 @@ Ren.DateValueChart_ImageExport = (() => {
 
         appendLegend(image, entries, legend, titleHeight + size.height);
 
-        return { element: image, width: size.width, height };
+        return appendFilterChip(image, props, size.width, height, titleHeight);
     };
 
     /**

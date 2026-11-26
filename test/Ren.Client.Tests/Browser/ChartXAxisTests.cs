@@ -341,11 +341,15 @@ public class ChartXAxisTests : BrowserTest
         Expect((await BoxAsync()).X).ToBe(before.X);
         Expect(await StoredPositionAsync()).ToBe("null");
 
-        // Held still, it's dragged to below the chart's popup window, with a grabbing hand.
+        // Held still, it's dragged to below the chart's popup window, with a grabbing hand, though
+        // the window clips what's in it.
         const string ChartElement = """
             Ren.VisualisationCollection.getVisualisations()
                 .find(visualisation => visualisation.filterBy !== undefined).element
             """;
+
+        await Page.EvaluateAsync("() => { const element = " + ChartElement
+            + "; element.closest('.ren-report-popup-window').style.overflow = 'hidden'; }");
 
         var chartBottom = await Page.EvaluateAsync<double>("() => { const element = " + ChartElement
             + "; return (element.closest('.ren-report-popup-window') ?? element).getBoundingClientRect().bottom; }");
@@ -371,13 +375,9 @@ public class ChartXAxisTests : BrowserTest
         await Expect(selector).Not.ToHaveClassAsync(new System.Text.RegularExpressions.Regex("--dragging"));
         Expect(await CursorAsync()).Not.ToBe("grabbing");
 
-        // Off the chart, it's still shown rather than clipped by the window's content.
-        Expect(await selector.EvaluateAsync<bool>(
-            "chip => chip.parentElement.classList.contains('ren-report-popup-window')")).ToBe(true);
+        // Off the chart, it's still shown rather than clipped.
         Expect(await selector.EvaluateAsync<bool>("""
             chip => {
-                chip.scrollIntoView({ block: "center" });
-
                 const rect = chip.getBoundingClientRect();
 
                 return chip.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
@@ -406,6 +406,42 @@ public class ChartXAxisTests : BrowserTest
                 });
             }
             """)).ToBe(await StoredPositionAsync());
+
+        // The chart's image takes it in where it was dropped, below the chart.
+        await Page.Mouse.ClickAsync(5, 5);
+        await Page.EvaluateAsync("""
+            () => {
+                const createObjectURL = URL.createObjectURL;
+
+                URL.createObjectURL = (blob) => {
+                    window.caughtImage = blob;
+                    return createObjectURL(blob);
+                };
+
+                HTMLAnchorElement.prototype.click = () => {};
+            }
+            """);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Download image", "SVG");
+        await Poll(() => Page.EvaluateAsync<bool>("() => !!window.caughtImage")).ToBe(true);
+
+        Expect(await Page.EvaluateAsync<string>("""
+            async () => {
+                const image = new DOMParser()
+                    .parseFromString(await window.caughtImage.text(), "image/svg+xml").documentElement;
+                const chip = image.querySelector(".ren-date-value-chart-chart-filter-image");
+                const chart = image.querySelector(":scope > svg");
+                const viewBox = image.getAttribute("viewBox").split(" ").map(Number);
+                const chipTop = Number(chip.getAttribute("transform").match(/, ([\d.]+)\)/)[1])
+                    + Number(chip.querySelector("rect").getAttribute("y"));
+                const chartBottom = Number(chart.getAttribute("y")) + Number(chart.getAttribute("height"));
+
+                return [
+                    chip.querySelector("text").textContent,
+                    chipTop > chartBottom,
+                    chipTop < viewBox[1] + viewBox[3]
+                ].join();
+            }
+            """)).ToBe("Nuts,true,true");
     }
 
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]

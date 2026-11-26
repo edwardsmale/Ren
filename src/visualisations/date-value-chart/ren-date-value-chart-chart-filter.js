@@ -37,7 +37,20 @@ Ren.DateValueChart_ChartFilter = (() => {
     const DRAGGING_CLASS_NAME = CLASS_NAME + "-dragging";
 
     const POPUP_CLASS_NAME = "ren-report-popup-window";
-    const POPUP_CONTENT_CLASS_NAME = POPUP_CLASS_NAME + "__content";
+
+    // Beneath the popup windows, for a chart on the page, and above them while dragged, though
+    // beneath the context menus.
+    const PAGE_Z_INDEX = 4999999;
+    const DRAG_Z_INDEX = 9999998;
+
+    // How long a chart may be off the page, as while it's moved, before its selector is removed.
+    const DISCONNECTED_LIFETIME_MS = 1000;
+
+    // How far the chip is left unclipped beyond the sides of it the chart doesn't clip.
+    const CLIP_OVERHANG_PX = 1000;
+
+    // The chip's outline in an image, where it has no shadow to stand out from the background by.
+    const IMAGE_BORDER_COLOUR = "#D5DBE5";
 
     const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
@@ -360,38 +373,20 @@ Ren.DateValueChart_ChartFilter = (() => {
         ? { left: Math.round(position.left), top: Math.round(position.top) }
         : null;
 
-    // Each chart's selector, by its chart's element, and each selector's chart's element.
-    const selectorsByElement = new WeakMap();
-    const elementsBySelector = new WeakMap();
-
     /**
-     * Gets the element a chart's selector is drawn on: the popup window a chart fills, whose
-     * content clips the chart, so that the selector can be dragged off it, or else the chart's own.
+     * The charts whose selectors are drawn, by their elements, as { visualisation, element,
+     * selector, anchor, clippers, dragPosition, disconnectedAt }.  The selectors are drawn on the
+     * page rather than the charts, which may be clipped by any of the elements they're in, so that
+     * they can be dragged anywhere, and are kept on their charts by followCharts.
      */
-    const getHost = (element) => element.classList.contains(POPUP_CONTENT_CLASS_NAME)
-        ? element.closest("." + POPUP_CLASS_NAME) ?? element
-        : element;
+    const records = new Map();
+
+    let frameRequest = null;
 
     // Inside a zoomed popup the rects are scaled, unlike the styles set from them.
     const getLayoutScale = (node) => node.offsetWidth
         ? node.getBoundingClientRect().width / node.offsetWidth
         : 1;
-
-    /**
-     * Removes the selectors drawn on a host for charts no longer on the page, or for the given
-     * chart's element.
-     */
-    const removeSelectors = (host, element) => {
-
-        const selectors = host.querySelectorAll(":scope > ." + CLASS_NAME);
-
-        for (let i = 0; i < selectors.length; i++) {
-
-            const owner = elementsBySelector.get(selectors[i]);
-
-            if (owner === element || !owner?.isConnected) selectors[i].remove();
-        }
-    };
 
     /**
      * Gets a point on the screen as a position in an element, in pixels from its top left as it
@@ -419,66 +414,258 @@ Ren.DateValueChart_ChartFilter = (() => {
         };
     };
 
-    // Moves the selector's top left to a position in the chart's element.
-    const moveTo = (selector, element, position) => {
+    /**
+     * Gets the elements a chart's element is in that clip what's drawn in them, nearest first.
+     */
+    const getClippers = (element) => {
 
-        const host = selector.parentElement;
+        const clippers = [];
+        const body = Ren.HtmlUtils.getBody();
 
-        if (!host) return;
+        for (let node = element.parentElement; node && node !== body; node = node.parentElement) {
 
-        const point = toScreenPoint(element, position);
-        const hostPosition = toLayoutPosition(host, point.x, point.y);
+            const style = window.getComputedStyle(node);
 
-        selector.style.left = Math.round(hostPosition.left) + "px";
-        selector.style.top = Math.round(hostPosition.top) + "px";
-        selector.style.right = "";
+            if (style.overflowX !== "visible" || style.overflowY !== "visible") clippers.push(node);
+        }
+
+        return clippers;
     };
 
     /**
-     * Puts a chart's selector, if it has one, where it was dragged to, or else at its plot's top
+     * Gets the part of the screen a rect shows through the clipping elements, as { left, top,
+     * right, bottom }, empty where right isn't past left or bottom past top.
+     */
+    const clip = (rect, clippers) => {
+
+        const clipped = {
+            left: Math.max(rect.left, 0),
+            top: Math.max(rect.top, 0),
+            right: Math.min(rect.right, window.innerWidth),
+            bottom: Math.min(rect.bottom, window.innerHeight)
+        };
+
+        for (let i = 0; i < clippers.length; i++) {
+
+            const clipperRect = clippers[i].getBoundingClientRect();
+
+            clipped.left = Math.max(clipped.left, clipperRect.left);
+            clipped.top = Math.max(clipped.top, clipperRect.top);
+            clipped.right = Math.min(clipped.right, clipperRect.right);
+            clipped.bottom = Math.min(clipped.bottom, clipperRect.bottom);
+        }
+
+        return clipped;
+    };
+
+    const isEmpty = (rect) => rect.right <= rect.left || rect.bottom <= rect.top;
+
+    // Stacked with the chart's popup window, so that the windows in front of it cover it too.
+    const getZIndex = (element) => {
+
+        const popup = element.closest("." + POPUP_CLASS_NAME);
+
+        if (!popup) return PAGE_Z_INDEX;
+
+        const zIndex = parseInt(window.getComputedStyle(popup).zIndex, 10);
+
+        return Number.isFinite(zIndex) ? zIndex : PAGE_Z_INDEX;
+    };
+
+    const isRevealed = (record) => {
+
+        const popup = record.element.closest("." + POPUP_CLASS_NAME);
+
+        return record.element.matches(":hover")
+            || record.selector.matches(":hover")
+            || record.element.classList.contains("ren-visualisation--focused")
+            || !!popup?.matches(":hover")
+            || !!popup?.classList.contains(POPUP_CLASS_NAME + "--focused");
+    };
+
+    const setStyle = (node, name, value) => {
+
+        if (node.style[name] !== value) node.style[name] = value;
+    };
+
+    const hide = (selector) => setStyle(selector, "visibility", "hidden");
+
+    /**
+     * Puts a selector where its chart's element now is on the screen, at the scale it's drawn at:
+     * where it's being dragged to, or was dropped, or else at the plot's top right, clipped as the
+     * chart is.  Hidden while none of the chart is shown.
+     */
+    const follow = (record) => {
+
+        const element = record.element;
+        const selector = record.selector;
+
+        const position = record.dragPosition
+            ?? readStoredPosition(record.visualisation.filterChipPosition);
+
+        if (!element.isConnected || (!position && !record.anchor)) {
+
+            hide(selector);
+            return;
+        }
+
+        const elementRect = element.getBoundingClientRect();
+
+        // Clipped by the chart's own element, too, where it hasn't been dragged off it.
+        const shown = clip(elementRect, record.clippers);
+
+        if (isEmpty(shown) || (element.checkVisibility && !element.checkVisibility())) {
+
+            hide(selector);
+            return;
+        }
+
+        const scale = getLayoutScale(element) || 1;
+        let left;
+        let top;
+
+        if (position) {
+
+            const point = toScreenPoint(element, position);
+
+            left = point.x;
+            top = point.y;
+        }
+        else {
+
+            left = elementRect.right - (record.anchor.right + selector.offsetWidth) * scale;
+            top = elementRect.top + record.anchor.top * scale;
+        }
+
+        left = Math.round(left);
+        top = Math.round(top);
+
+        setStyle(selector, "left", left + "px");
+        setStyle(selector, "top", top + "px");
+        setStyle(selector, "transform", scale === 1 ? "" : "scale(" + scale + ")");
+        setStyle(
+            selector,
+            "zIndex",
+            String(record.dragPosition ? DRAG_Z_INDEX : getZIndex(element))
+        );
+
+        selector.classList.toggle(CLASS_NAME + "--revealed", isRevealed(record));
+
+        let clipPath = "";
+
+        if (!position) {
+
+            const width = selector.offsetWidth * scale;
+            const height = selector.offsetHeight * scale;
+
+            // Overhanging the chip on the sides it isn't clipped, for the pencil and shadow.
+            const inset = (edge) => (edge > 0 ? edge / scale : -CLIP_OVERHANG_PX) + "px";
+
+            if (shown.top >= top + height || shown.bottom <= top
+                || shown.left >= left + width || shown.right <= left) {
+
+                hide(selector);
+                return;
+            }
+
+            if (shown.top > top || shown.left > left
+                || shown.right < left + width || shown.bottom < top + height) {
+
+                clipPath = "inset("
+                    + inset(shown.top - top) + " "
+                    + inset(left + width - shown.right) + " "
+                    + inset(top + height - shown.bottom) + " "
+                    + inset(shown.left - left) + ")";
+            }
+        }
+
+        setStyle(selector, "clipPath", clipPath);
+        setStyle(selector, "visibility", "");
+    };
+
+    /**
+     * Keeps each selector on its chart each frame, while there are any.  A selector whose chart
+     * has been off the page for a while is removed, one only moved between elements staying.
+     */
+    const followCharts = () => {
+
+        frameRequest = null;
+
+        const now = performance.now();
+
+        records.forEach((record, element) => {
+
+            if (!record.selector.isConnected) {
+
+                records.delete(element);
+                return;
+            }
+
+            if (!element.isConnected) {
+
+                record.disconnectedAt = record.disconnectedAt ?? now;
+
+                if (now - record.disconnectedAt > DISCONNECTED_LIFETIME_MS) {
+
+                    record.selector.remove();
+                    records.delete(element);
+                    return;
+                }
+            }
+            else if (record.disconnectedAt !== null) {
+
+                record.disconnectedAt = null;
+                record.clippers = getClippers(element);
+            }
+
+            follow(record);
+        });
+
+        if (records.size > 0) frameRequest = window.requestAnimationFrame(followCharts);
+    };
+
+    const startFollowing = () => {
+
+        if (frameRequest === null) frameRequest = window.requestAnimationFrame(followCharts);
+    };
+
+    /**
+     * Works out where a chart's selector, if it has one, sits unless dragged: at its plot's top
      * right, measured from where the plot is laid out.  Done again each time the chart is
      * restyled, as resizing it moves the plot.
      */
     const place = (props) => {
 
         const element = props?.visualisation?.element;
-        const selector = element ? selectorsByElement.get(element) : null;
-        const svg = props.svg;
+        const record = element ? records.get(element) : null;
+        const svg = props?.svg;
 
-        if (!selector?.isConnected) return;
+        if (!record || !element.isConnected) return;
 
-        const position = readStoredPosition(props.visualisation.filterChipPosition);
+        record.clippers = getClippers(element);
 
-        if (position) {
+        const scale = getLayoutScale(element);
 
-            moveTo(selector, element, position);
-            return;
+        if (svg?.isConnected && props.margin && scale) {
+
+            const elementRect = element.getBoundingClientRect();
+            const svgRect = svg.getBoundingClientRect();
+
+            // Beneath the pickers, where the plot starts higher than they end.
+            const pickers = element.querySelector(":scope > .ren-date-value-chart-column-pickers");
+            const pickersBottom = pickers
+                ? (pickers.getBoundingClientRect().bottom - elementRect.top) / scale
+                : 0;
+
+            const plotTop = (svgRect.top - elementRect.top) / scale + props.margin.top;
+
+            record.anchor = {
+                top: Math.max(plotTop, pickersBottom) + INSET_PX,
+                right: (elementRect.right - svgRect.right) / scale + props.margin.right + INSET_PX
+            };
         }
 
-        if (!svg?.isConnected || !props.margin) return;
-
-        const host = selector.parentElement;
-        const scale = getLayoutScale(element);
-        const hostScale = getLayoutScale(host);
-
-        if (!scale || !hostScale) return;
-
-        const svgRect = svg.getBoundingClientRect();
-
-        // Beneath the pickers, where the plot starts higher than they end.
-        const pickers = element.querySelector(":scope > .ren-date-value-chart-column-pickers");
-        const pickersBottom = pickers ? pickers.getBoundingClientRect().bottom : -Infinity;
-
-        const top = Math.max(svgRect.top + props.margin.top * scale, pickersBottom)
-            + INSET_PX * scale;
-        const right = svgRect.right - (props.margin.right + INSET_PX) * scale;
-
-        const hostRect = host.getBoundingClientRect();
-        const hostRight = hostRect.left + (host.clientLeft + host.clientWidth) * hostScale;
-
-        selector.style.left = "";
-        selector.style.top = Math.round((top - hostRect.top) / hostScale - host.clientTop) + "px";
-        selector.style.right = Math.round((hostRight - right) / hostScale) + "px";
+        follow(record);
     };
 
     /**
@@ -488,9 +675,10 @@ Ren.DateValueChart_ChartFilter = (() => {
      *
      * @param {Function} onDragged - Called as the drag starts.
      */
-    const startHold = (visualisation, selector, downEvent, onDragged) => {
+    const startHold = (record, downEvent, onDragged) => {
 
-        const element = visualisation.element;
+        const element = record.element;
+        const selector = record.selector;
         const startX = downEvent.clientX;
         const startY = downEvent.clientY;
 
@@ -501,7 +689,7 @@ Ren.DateValueChart_ChartFilter = (() => {
 
             scale = getLayoutScale(element);
 
-            if (!scale || !selector.isConnected) {
+            if (!scale || !selector.isConnected || !element.isConnected) {
 
                 finish();
                 return;
@@ -510,9 +698,11 @@ Ren.DateValueChart_ChartFilter = (() => {
             const rect = selector.getBoundingClientRect();
 
             start = toLayoutPosition(element, rect.left, rect.top);
+            record.dragPosition = { left: Math.round(start.left), top: Math.round(start.top) };
 
             selector.classList.add(CLASS_NAME + "--dragging");
             document.documentElement.classList.add(DRAGGING_CLASS_NAME);
+            follow(record);
             onDragged();
         };
 
@@ -530,6 +720,7 @@ Ren.DateValueChart_ChartFilter = (() => {
             document.removeEventListener("mouseup", onMouseUp);
             selector.classList.remove(CLASS_NAME + "--dragging");
             document.documentElement.classList.remove(DRAGGING_CLASS_NAME);
+            record.dragPosition = null;
         };
 
         const onMouseMove = (moveEvent) => {
@@ -553,7 +744,8 @@ Ren.DateValueChart_ChartFilter = (() => {
             }
 
             moveEvent.preventDefault();
-            moveTo(selector, element, getPosition(moveEvent));
+            record.dragPosition = getPosition(moveEvent);
+            follow(record);
         };
 
         const onMouseUp = (upEvent) => {
@@ -562,17 +754,139 @@ Ren.DateValueChart_ChartFilter = (() => {
 
             if (!start) return;
 
-            visualisation.filterChipPosition = getPosition(upEvent);
-            Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
+            record.visualisation.filterChipPosition = getPosition(upEvent);
+            follow(record);
+            Ren.VisualisationSettingsSynchroniser.commitChange(record.visualisation);
         };
 
         document.addEventListener("mousemove", onMouseMove);
         document.addEventListener("mouseup", onMouseUp);
     };
 
+    // Removes the selector drawn for a chart's element, if there is one.
+    const removeSelector = (element) => {
+
+        records.get(element)?.selector.remove();
+        records.delete(element);
+    };
+
     /**
-     * Draws the selector on the chart's element, replacing any drawn before, where the chart has a
-     * filter.
+     * Gets a colour as it's computed, or null where it's fully transparent.
+     */
+    const getOpaqueColour = (colour) => !colour || colour === "transparent"
+        || /rgba\([^)]*,\s*0\)$/.test(colour)
+        ? null
+        : colour;
+
+    /**
+     * Gets text cut short with an ellipsis to fit a width when drawn in a font, as the page cuts
+     * it short, where it doesn't fit as it is.
+     */
+    const fitText = (text, font, width) => {
+
+        const context = document.createElement("canvas").getContext("2d");
+
+        if (!context) return text;
+
+        context.font = font;
+
+        if (context.measureText(text).width <= width) return text;
+
+        let length = text.length;
+
+        while (length > 0 && context.measureText(text.slice(0, length) + "…").width > width) {
+            length--;
+        }
+
+        return text.slice(0, length) + "…";
+    };
+
+    /**
+     * Draws a chart's selector, as it's shown, for an image of the chart, as { element, left, top,
+     * right, bottom }, an SVG group and its bounds, in screen pixels from the top left of origin,
+     * the chart's SVG.  Null where it has none, it's hidden, or it shows every row, so names
+     * nothing worth reading.
+     */
+    const buildImageChip = (visualisation, origin) => {
+
+        const record = visualisation?.element ? records.get(visualisation.element) : null;
+        const selector = record?.selector;
+
+        if (!selector?.isConnected || !origin) return null;
+        if (selector.classList.contains(CLASS_NAME + "--showing-all")) return null;
+        if (selector.style.visibility === "hidden") return null;
+
+        const rect = selector.getBoundingClientRect();
+
+        if (rect.width === 0 || rect.height === 0) return null;
+
+        const originRect = origin.getBoundingClientRect();
+        const scale = getLayoutScale(record.element) || 1;
+        const style = window.getComputedStyle(selector);
+        const left = rect.left - originRect.left;
+        const top = rect.top - originRect.top;
+
+        const group = document.createElementNS(Ren.Svg.NAMESPACE, "g");
+
+        group.setAttribute("class", CLASS_NAME + "-image");
+
+        // Outlined where the page leaves its border clear, as it has no shadow to stand out by.
+        Ren.Svg.append(group, "rect", {
+            "x": left + 0.5,
+            "y": top + 0.5,
+            "width": rect.width - 1,
+            "height": rect.height - 1,
+            "rx": (rect.height - 1) / 2,
+            "fill": getOpaqueColour(style.backgroundColor) ?? "#FFFFFF",
+            "stroke": getOpaqueColour(style.borderTopColor) ?? IMAGE_BORDER_COLOUR,
+            "stroke-width": 1
+        });
+
+        const icon = selector.querySelector(":scope > ." + CLASS_NAME + "__icon");
+
+        if (icon) {
+
+            const iconRect = icon.getBoundingClientRect();
+            const iconCopy = icon.cloneNode(true);
+
+            iconCopy.removeAttribute("class");
+            iconCopy.setAttribute("x", iconRect.left - originRect.left);
+            iconCopy.setAttribute("y", iconRect.top - originRect.top);
+            iconCopy.setAttribute("width", iconRect.width);
+            iconCopy.setAttribute("height", iconRect.height);
+            iconCopy.setAttribute("fill", window.getComputedStyle(icon).fill);
+            group.appendChild(iconCopy);
+        }
+
+        const value = selector.querySelector(":scope > ." + CLASS_NAME + "__value");
+
+        if (value) {
+
+            const valueRect = value.getBoundingClientRect();
+            const fontSize = parseFloat(style.fontSize) * scale;
+
+            const text = Ren.Svg.append(group, "text", {
+                "x": valueRect.left - originRect.left,
+                "y": valueRect.top - originRect.top + valueRect.height / 2,
+                "dominant-baseline": "central",
+                "font-family": style.fontFamily,
+                "font-size": fontSize,
+                "font-weight": style.fontWeight,
+                "fill": style.color
+            });
+
+            text.textContent = fitText(
+                value.textContent,
+                style.fontWeight + " " + fontSize + "px " + style.fontFamily,
+                valueRect.width
+            );
+        }
+
+        return { element: group, left, top, right: left + rect.width, bottom: top + rect.height };
+    };
+
+    /**
+     * Draws the chart's selector, replacing any drawn before, where the chart has a filter.
      *
      * @param {Function} openMenu - Opens the menu of values, given the click.
      */
@@ -582,10 +896,7 @@ Ren.DateValueChart_ChartFilter = (() => {
 
         if (!element || visualisation.isVirtual) return;
 
-        const host = getHost(element);
-
-        removeSelectors(host, element);
-        selectorsByElement.delete(element);
+        removeSelector(element);
 
         const filter = props.chartFilter?.filter ?? null;
 
@@ -613,6 +924,16 @@ Ren.DateValueChart_ChartFilter = (() => {
             Ren.HtmlUtils.create("span")._addClass(CLASS_NAME + "__pencil")._textContent("✎")
         );
 
+        const record = {
+            visualisation,
+            element,
+            selector,
+            anchor: null,
+            clippers: [],
+            dragPosition: null,
+            disconnectedAt: null
+        };
+
         let isDragged = false;
 
         // Kept from the chart beneath, which may start a drag or selection on it.
@@ -621,7 +942,7 @@ Ren.DateValueChart_ChartFilter = (() => {
             e.stopPropagation();
             isDragged = false;
 
-            if (e.button === 0) startHold(visualisation, selector, e, () => isDragged = true);
+            if (e.button === 0) startHold(record, e, () => isDragged = true);
         });
 
         selector.addEventListener("click", e => {
@@ -638,10 +959,11 @@ Ren.DateValueChart_ChartFilter = (() => {
             openMenu(e);
         });
 
-        selectorsByElement.set(element, selector);
-        elementsBySelector.set(selector, element);
-        host.appendChild(selector);
+        hide(selector);
+        records.set(element, record);
+        Ren.HtmlUtils.getBody().appendChild(selector);
         place(props);
+        startFollowing();
     };
 
     return {
@@ -664,6 +986,7 @@ Ren.DateValueChart_ChartFilter = (() => {
         getValueLabel,
         getValuesLabel,
         readStoredPosition,
+        buildImageChip,
         place,
         render
     };
