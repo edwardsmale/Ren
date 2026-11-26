@@ -5,9 +5,11 @@
  * Enter or Escape - once the value looks right.
  *
  * Options: { label, min, max, step, width, height, centredOnPoint, onClose,
- * applyTypedValuesOnEnter, showSlider, closeWhenFocusLost }.  applyTypedValuesOnEnter reports a
- * typed number only on Enter, for settings too costly to apply on every keystroke.  showSlider
- * adds a slider beneath the field, kept in step with it.  closeWhenFocusLost closes the window
+ * applyTypedValuesOnEnter, showSlider, sliderValues, closeWhenFocusLost }.  applyTypedValuesOnEnter
+ * reports a typed number only on Enter, for settings too costly to apply on every keystroke.
+ * showSlider adds a slider beneath the field, kept in step with it.  sliderValues, ascending, are
+ * the only values the slider stops at, for a setting whose useful values are not evenly spaced;
+ * any number from min to max can still be typed.  closeWhenFocusLost closes the window
  * when anything outside it is clicked.
  */
 Ren.CreateNumberEditorPopupWindow = (title, initialValue, onChange, options) => {
@@ -57,15 +59,42 @@ Ren.CreateNumberEditorPopupWindow = (title, initialValue, onChange, options) => 
         const isTypedChange = e => /^(insert|delete)/.test(e.inputType || "");
 
         const slider = content.querySelector(".js-ren-number-editor-popup-slider");
+        const sliderValues = options && options.sliderValues;
 
-        if (options && options.showSlider) {
+        // Where the slider stops at set values, it slides over their indexes.
+        const toSliderValue = value => {
+
+            if (!sliderValues) return value;
+
+            let nearest = 0;
+
+            sliderValues.forEach((sliderValue, index) => {
+
+                if (Math.abs(sliderValue - value) < Math.abs(sliderValues[nearest] - value)) {
+                    nearest = index;
+                }
+            });
+
+            return nearest;
+        };
+
+        const fromSliderValue = value => sliderValues ? sliderValues[Number(value)] : value;
+
+        if (sliderValues) {
+
+            slider.min = "0";
+            slider.max = String(sliderValues.length - 1);
+            slider.step = "1";
+        }
+
+        if ((options && options.showSlider) || sliderValues) {
 
             slider.hidden = false;
-            slider.value = initialValue;
+            slider.value = toSliderValue(initialValue);
 
             slider.addEventListener("input", () => {
 
-                inputField.value = slider.value;
+                inputField.value = fromSliderValue(slider.value);
                 applyValue();
             });
         }
@@ -76,7 +105,7 @@ Ren.CreateNumberEditorPopupWindow = (title, initialValue, onChange, options) => 
 
             if (!slider.hidden && !isNaN(value) && value >= min && value <= max) {
 
-                slider.value = value;
+                slider.value = toSliderValue(value);
             }
 
             if (options && options.applyTypedValuesOnEnter && isTypedChange(e)) return;

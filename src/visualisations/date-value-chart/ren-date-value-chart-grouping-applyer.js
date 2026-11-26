@@ -420,12 +420,13 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             allTimeExtent: null,
 
             // Filled in by applyGrouping for a slot axis: what each slot is labelled with, and
-            // the width of a histogram's bins.
+            // the width of a histogram's bins and the least and greatest values binned.
             slotLabels: null,
             slotValues: null,
             slotOtherIndex: null,
             slotBinWidth: null,
-            slotFirstEdge: null
+            slotFirstEdge: null,
+            slotValueExtent: null
         };
     };
 
@@ -983,6 +984,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             groupingEntry.slotOtherIndex = slots?.otherIndex ?? null;
             groupingEntry.slotBinWidth = slots?.binWidth ?? null;
             groupingEntry.slotFirstEdge = slots?.firstEdge ?? null;
+            groupingEntry.slotValueExtent = slots?.valueExtent ?? null;
             groupingEntry.resolvedDateRange = null;
 
             return bins.groupOrder;

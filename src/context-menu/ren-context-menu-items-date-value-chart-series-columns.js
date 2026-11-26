@@ -997,7 +997,10 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         buildSplitColumnMenuItems: () => buildSplitDataMenuItems(true),
         hasSubdivideColumn,
         getSubdivideColumn: () => props.subdivideColumn,
-        buildSubdivideColumnMenuItems
+        buildSubdivideColumnMenuItems,
+        isHistogram: () => isHistogram(),
+        getBinWidth: () => props.slotAxis?.binWidth ?? null,
+        openBinWidthEditor: point => openBinWidthEditor(point)
     };
 
     /**
@@ -1112,6 +1115,9 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             return;
         }
 
+        // A bin width chosen for one column's numbers is unlikely to suit another's.
+        if (visualisation.xColumn !== columnKey) delete visualisation.xBinWidth;
+
         visualisation.xAxisType = xAxisType;
         visualisation.xColumn = columnKey;
 
@@ -1125,6 +1131,61 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         }
 
         rebuildVisualisation();
+    };
+
+    const isHistogram = () => SlotAxis.isHistogram(props);
+
+    /**
+     * Opens a window with a slider for the width of a histogram's bins, the chart redrawn as it
+     * is slid.  The slider stops at round widths, from about a hundred bins to one or two, and any
+     * other width can be typed.
+     */
+    const openBinWidthEditor = (point) => {
+
+        const slotAxis = props.slotAxis;
+        const extent = slotAxis?.valueExtent;
+
+        if (!slotAxis || !extent) return;
+
+        const choices = SlotAxis.getBinWidthChoices(extent[0], extent[1]);
+        let pendingWidth;
+        let isRedrawPending = false;
+
+        const applyPendingWidth = () => {
+
+            isRedrawPending = false;
+
+            if (visualisation.xBinWidth === pendingWidth) return;
+
+            visualisation.xBinWidth = pendingWidth;
+            rebuildVisualisation();
+        };
+
+        Ren.CreateNumberEditorPopupWindow(
+            "Bin Width",
+            slotAxis.binWidth,
+            value => {
+
+                pendingWidth = value;
+
+                if (isRedrawPending) return;
+
+                isRedrawPending = true;
+                setTimeout(applyPendingWidth, 0);
+            },
+            {
+                label: `Width of each bin of ${slotAxis.columnHeading}`,
+                min: choices[0],
+                max: choices[choices.length - 1],
+                step: "any",
+                width: 220,
+                height: 90,
+                sliderValues: choices,
+                applyTypedValuesOnEnter: true,
+                closeWhenFocusLost: true,
+                centredOnPoint: point
+            }
+        );
     };
 
     const isXAxis = (xAxisType, columnKey) => visualisation.xAxisType === xAxisType
@@ -1202,6 +1263,12 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
         items.push(
             Ren.MENU_SEPARATOR,
+            {
+                text: "Bin width...",
+                id: "x-axis-bin-width",
+                visible: isHistogram,
+                action: () => openBinWidthEditor(null)
+            },
             {
                 text: "Order categories by name",
                 id: "x-axis-order-by-name",

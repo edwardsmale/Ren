@@ -1,3 +1,5 @@
+using Microsoft.Playwright;
+
 namespace Ren.Client.Tests.Browser;
 
 // These tests cover charts drawn across a column's categories, or as a histogram of a column's
@@ -100,6 +102,47 @@ public class ChartXAxisTests : BrowserTest
             """);
 
         Expect(gap).ToBeGreaterThan(1);
+    }
+
+    private ILocator PickerLabelled(string label) =>
+        Ren.Root.Locator(".ren-date-value-chart-column-pickers__picker").Filter(new() { HasText = label });
+
+    [TestMethod("a histogram's pickers offer the width of its bins rather than a subdivision")]
+    public async Task AHistogramsPickersOfferTheWidthOfItsBins()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Histogram of", "Order Lines");
+        await Poll(async () => (await DateValueChart.XAxisLabelsAsync(Ren))[0]).ToBe("70");
+
+        await Poll(async () => await PickerLabelled("Bin width:").TextContentAsync() ?? "").ToContain("10");
+        Expect(await PickerLabelled("Subdivide by:").CountAsync()).ToBe(0);
+        Expect(await PickerLabelled("Split by:").CountAsync()).ToBe(1);
+    }
+
+    [TestMethod("sliding a histogram's bin width redraws it in bins that wide")]
+    public async Task SlidingAHistogramsBinWidthRedrawsIt()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Histogram of", "Order Lines");
+        await Poll(async () => (await DateValueChart.XAxisLabelsAsync(Ren))[0]).ToBe("70");
+
+        await PickerLabelled("Bin width:").ClickAsync();
+
+        // The slider stops at 2, 2.5, 5, 10, 20 and so on, from about a hundred bins to one.
+        var slider = Ren.Root.Locator(".qa-ren-number-editor-slider");
+
+        Expect(await slider.InputValueAsync()).ToBe("3");
+
+        await slider.FillAsync("4");
+
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[]
+        {
+            "60", "80", "100", "120", "140", "160", "180", "200"
+        });
+        Expect(await Ren.Root.Locator(".qa-ren-number-editor-input").InputValueAsync()).ToBe("20");
+        await Poll(async () => await PickerLabelled("Bin width:").TextContentAsync() ?? "").ToContain("20");
     }
 
     [TestMethod("switching the x axis back to dates draws the chart over its dates again")]

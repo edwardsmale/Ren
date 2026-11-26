@@ -72,6 +72,18 @@ describe("Ren.DateValueChart_SlotAxis", () => {
         expect(SlotAxis.getNiceBinWidth(5, 5)).toBe(1);
     });
 
+    test("getBinWidthChoices_RoundWidthsFromManyBinsToOne", () => {
+
+        expect(SlotAxis.getBinWidthChoices(70, 190)).toEqual([2, 2.5, 5, 10, 20, 25, 50, 100, 200]);
+        expect(SlotAxis.getBinWidthChoices(0, 1)[0]).toBe(0.01);
+        expect(SlotAxis.getBinWidthChoices(5, 5)).toEqual([1]);
+    });
+
+    test("buildNumberSlots_RecordsLeastAndGreatestValues", () => {
+
+        expect(SlotAxis.buildNumberSlots(createRows(), "Size", 5).valueExtent).toEqual([3, 18]);
+    });
+
     test("getSlotAxisSettings_DateType_IsNull", () => {
 
         expect(SlotAxis.getSlotAxisSettings({ xAxisType: "Date", xColumn: "Shape" }, columnResolver))

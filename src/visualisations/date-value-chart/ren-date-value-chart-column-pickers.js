@@ -1,7 +1,7 @@
 /**
  * The pickers at a date/value chart's top right, to the left of its focus mode button: one naming
- * the column its data is split by, one naming the column its bars or slices are subdivided by, the
- * limit on the series shown (see DateValueChart_SeriesLimit), and one naming the column its values
+ * the column its data is split by, one naming the column its bars or slices are subdivided by (or,
+ * for a histogram, one setting the width of its bins), the limit on the series shown (see DateValueChart_SeriesLimit), and one naming the column its values
  * are aggregated from.  The column pickers open a menu of the columns they can be switched to when
  * clicked.  They belong to the chart as a whole, so a multi-chart has one set rather than a set per
  * chart.  A titled chart shows them in a row kept free beneath its title.  Last comes a cog opening
@@ -29,7 +29,7 @@ Ren.DateValueChart_ColumnPickers = (() => {
         );
     };
 
-    const appendPicker = (container, visualisation, label, value, title, builderName) => {
+    const appendPicker = (container, visualisation, label, value, title, builderName, onClick) => {
 
         const button = Ren.HtmlUtils.create("button")
             ._addClass(CLASS_NAME + "__picker")
@@ -51,7 +51,22 @@ Ren.DateValueChart_ColumnPickers = (() => {
 
         // Kept from the chart beneath, which may start a drag or selection on it.
         button.addEventListener("mousedown", e => e.stopPropagation());
-        button.addEventListener("click", e => openMenu(e, visualisation, builderName));
+        button.addEventListener("click", e => {
+
+            if (!onClick) {
+
+                openMenu(e, visualisation, builderName);
+
+                return;
+            }
+
+            e.stopPropagation();
+
+            // The click's mousedown, still queued, would otherwise reach the window it opens as
+            // a click outside it, closing it.
+            Ren.MessageBus.sendQueuedMessages();
+            onClick(e);
+        });
 
         container.appendChild(button);
     };
@@ -108,7 +123,24 @@ Ren.DateValueChart_ColumnPickers = (() => {
             );
         }
 
-        if (pickers.hasSubdivideColumn()) {
+        // A histogram's bars are bins of numbers, more usefully made wider or narrower than banded
+        // by another column.
+        if (pickers.isHistogram()) {
+
+            const binWidth = pickers.getBinWidth();
+
+            appendPicker(
+                container,
+                visualisation,
+                "Bin width:",
+                binWidth == null ? "Auto" : Ren.DateValueChart_SlotAxis.formatEdge(binWidth),
+                "Change the width of the bins",
+                null,
+                e => latestPickersByVisualisation.get(visualisation)
+                    .openBinWidthEditor({ x: e.pageX, y: e.pageY })
+            );
+        }
+        else if (pickers.hasSubdivideColumn()) {
 
             appendPicker(
                 container,

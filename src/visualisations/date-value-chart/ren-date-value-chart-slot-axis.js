@@ -119,6 +119,38 @@ Ren.DateValueChart_SlotAxis = (() => {
     };
 
     /**
+     * Gets the bin widths a histogram of values from min to max can usefully be drawn with,
+     * narrowest first: each of 1, 2, 2.5 or 5 times a power of ten, from one cutting the span into
+     * about half the most bins drawn, to one wide enough to hold it all in a bin or two.
+     */
+    const getBinWidthChoices = (min, max) => {
+
+        const span = max - min;
+
+        if (!(span > 0)) return [1];
+
+        const widths = [];
+        const multiples = [1, 2, 2.5, 5];
+        const narrowest = getNiceBinWidth(min, max, MAX_BINS / 2);
+        let magnitude = Math.pow(10, Math.floor(Math.log10(narrowest)));
+
+        while (widths.length === 0 || widths[widths.length - 1] < span) {
+
+            for (const multiple of multiples) {
+
+                const width = Number((multiple * magnitude).toPrecision(12));
+                const isWideEnough = widths.length > 0 && widths[widths.length - 1] >= span;
+
+                if (width >= narrowest && !isWideEnough) widths.push(width);
+            }
+
+            magnitude *= 10;
+        }
+
+        return widths;
+    };
+
+    /**
      * Gets a number written as a bin edge, without the noise of floating point arithmetic.
      */
     const formatEdge = (value) => String(Number(value.toPrecision(12)));
@@ -140,7 +172,7 @@ Ren.DateValueChart_SlotAxis = (() => {
     /**
      * Gets a histogram's slots: a bin of the given width, or else one of a nice width, for each
      * step from the bin the least value falls in to that of the greatest, empty bins and all, as
-     * { getSlotIndex(row), labels, binWidth }.  A row holding no number falls in none.
+     * { getSlotIndex(row), labels, binWidth, firstEdge, valueExtent }.  A row holding no number falls in none.
      */
     const buildNumberSlots = (rows, columnKey, binWidth) => {
 
@@ -159,7 +191,13 @@ Ren.DateValueChart_SlotAxis = (() => {
 
         if (min === Infinity) {
 
-            return { getSlotIndex: () => null, labels: [], binWidth: null, firstEdge: null };
+            return {
+                getSlotIndex: () => null,
+                labels: [],
+                binWidth: null,
+                firstEdge: null,
+                valueExtent: null
+            };
         }
 
         let width = binWidth > 0 ? Number(binWidth) : getNiceBinWidth(min, max);
@@ -185,7 +223,8 @@ Ren.DateValueChart_SlotAxis = (() => {
             },
             labels,
             binWidth: width,
-            firstEdge: firstBin * width
+            firstEdge: firstBin * width,
+            valueExtent: [min, max]
         };
     };
 
@@ -301,7 +340,8 @@ Ren.DateValueChart_SlotAxis = (() => {
             values: groupingEntry.slotValues ?? null,
             otherIndex: groupingEntry.slotOtherIndex ?? null,
             binWidth: groupingEntry.slotBinWidth ?? null,
-            firstEdge: groupingEntry.slotFirstEdge ?? null
+            firstEdge: groupingEntry.slotFirstEdge ?? null,
+            valueExtent: groupingEntry.slotValueExtent ?? null
         }
         : null;
 
@@ -365,7 +405,9 @@ Ren.DateValueChart_SlotAxis = (() => {
         getSlotLabel,
         isHistogram,
         getEdgeLabel,
+        formatEdge,
         getNiceBinWidth,
+        getBinWidthChoices,
         buildNumberSlots,
         buildCategorySlots,
         getSlotAxisSettings,
