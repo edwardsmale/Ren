@@ -1,7 +1,8 @@
 /**
  * The pickers at a date/value chart's top right, to the left of its focus mode button: one naming
- * the column its data is split by (or, for a histogram, filtered by), one naming the column its bars or slices are subdivided by (or,
- * for a histogram, one setting the width of its bins), the limit on the series shown (see DateValueChart_SeriesLimit), and one naming the column its values
+ * the column its data is split by (or, for a histogram, filtered by), one naming the column its
+ * bars or slices are subdivided by (or, for a histogram, one setting the width of its bins), the
+ * limit on the series shown (see DateValueChart_SeriesLimit), and one naming the column its values
  * are aggregated from.  The column pickers open a menu of the columns they can be switched to when
  * clicked.  They belong to the chart as a whole, so a multi-chart has one set rather than a set per
  * chart.  A titled chart shows them in a row kept free beneath its title.  Last comes a cog opening

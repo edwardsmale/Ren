@@ -342,6 +342,7 @@ Ren.VisualisationTypes_DateValueChart = {
                 Ren.DateValueChart_SlotAxis.isSlotAxisType(xAxisType) ? xAxisType : undefined
         },
         {
+
             // Kept only while it is drawn across, so a chart switched back to dates forgets it.
             name: "xColumn",
             transform: (xColumn, visualisation) =>

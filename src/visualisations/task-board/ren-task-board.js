@@ -659,6 +659,7 @@ Ren.CreateTaskBoard = (_tabularData, visualisation) => {
     setGridColumns();
 
     const showQuestionsWidth = () => {
+
         questionsElement.style.width = visualisation.questionsWidth ?? "";
     };
 

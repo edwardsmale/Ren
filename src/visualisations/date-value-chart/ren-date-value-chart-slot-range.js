@@ -115,6 +115,7 @@ Ren.DateValueChart_SlotRange = (() => {
                 zoomedFrom++;
             }
             else if (zoomedTo > pointerStep + 1) {
+
                 zoomedTo--;
             }
         }
@@ -247,6 +248,7 @@ Ren.DateValueChart_SlotRange = (() => {
             visualisation.xRange = stored;
         }
         else {
+
             delete visualisation.xRange;
         }
 
@@ -254,6 +256,7 @@ Ren.DateValueChart_SlotRange = (() => {
             holdForPan(props, stored);
         }
         else {
+
             props.panHold = null;
         }
 

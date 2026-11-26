@@ -1242,6 +1242,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             delete visualisation.histogramFilter;
         }
         else {
+
             visualisation.histogramFilter = { column: columnKey };
         }
 
@@ -1262,6 +1263,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             delete filter.values;
         }
         else {
+
             filter.values = values;
         }
 
@@ -1281,6 +1283,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             values.push(value);
         }
         else {
+
             values.splice(index, 1);
         }
 
@@ -1369,6 +1372,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                     delete visualisation.xExcludedValues;
                 }
                 else {
+
                     visualisation.xExcludedValues = values;
                 }
 

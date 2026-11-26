@@ -125,6 +125,7 @@ Ren.DateValueChart_InputColumns = (() => {
 
         // Where the x axis takes the only value column, the chart counts rows instead.
         if (visualisation.xColumn != null) {
+
             addColumn(columnIndexes, columnResolver, visualisation.xColumn);
             addColumn(columnIndexes, columnResolver, Ren.DateValueChart_RowCount.COUNT_COLUMN);
         }

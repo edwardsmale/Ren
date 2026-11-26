@@ -175,8 +175,9 @@ Ren.DateValueChart_SlotAxis = (() => {
 
     /**
      * Gets a histogram's slots: a bin of the given width, or else one of a nice width, for each
-     * step from the bin the least value falls in to that of the greatest, empty bins and all, as
-     * { getSlotIndex(row), labels, binWidth, firstEdge, valueExtent }.  A row holding no number falls in none.
+     * step from the bin the least value falls in to that of the greatest, empty bins and all, as {
+     * getSlotIndex(row), labels, binWidth, firstEdge, valueExtent }.  A row holding no number falls
+     * in none.
      *
      * Given a range, { from, to }, only the bins it overlaps are drawn, and the rows of the rest
      * fall in none.  No more than MAX_BINS are drawn: those in the middle of the range, or the
@@ -314,7 +315,10 @@ Ren.DateValueChart_SlotAxis = (() => {
 
             const rank = rankValueOf ? rankValueOf(valueRows) : valueRows.length;
 
-            categories.push({ value, rank: typeof rank === "number" && !isNaN(rank) ? rank : -Infinity });
+            categories.push({
+                value,
+                rank: typeof rank === "number" && !isNaN(rank) ? rank : -Infinity
+            });
         });
 
         // By value, so that the categories gathered into one are the least whatever the order.
@@ -440,7 +444,11 @@ Ren.DateValueChart_SlotAxis = (() => {
 
             // A histogram's filter, with the values it can be set to as its options.
             filter: groupingEntry.slotAxis.filter
-                ? { ...groupingEntry.slotAxis.filter, options: groupingEntry.slotFilterValues ?? [] }
+                ? {
+
+                    ...groupingEntry.slotAxis.filter,
+                    options: groupingEntry.slotFilterValues ?? []
+                }
                 : null
         }
         : null;
