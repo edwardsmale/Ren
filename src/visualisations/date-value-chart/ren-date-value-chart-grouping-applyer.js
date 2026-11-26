@@ -273,10 +273,11 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         // A further grouping level splits the data into a series per value of its column (see
         // Ren.DateValueChart_SeriesSplit).  Rows are keyed by column ID or heading, which is the
         // form the split entry names its column in, so the rows can be read by it directly.
-        const splitColumnKey = Ren.DateValueChart_SeriesSplit.getSplitColumnKey(
-            chartDataGroupingSettings,
-            columnResolver
-        );
+        // A histogram is filtered by a column instead (see Ren.DateValueChart_HistogramFilter), its
+        // split kept for when it is drawn over dates or categories again.
+        const splitColumnKey = slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number
+            ? null
+            : Ren.DateValueChart_SeriesSplit.getSplitColumnKey(chartDataGroupingSettings, columnResolver);
 
         const splitColumn = splitColumnKey
             ? getSplitColumn(chartDataGroupingSettings, columnResolver, columnFormats)
@@ -430,7 +431,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             slotKeptValues: null,
             slotFullExtent: null,
             slotShownExtent: null,
-            slotStep: null
+            slotStep: null,
+            slotFilterValues: null
         };
     };
 
@@ -817,9 +819,15 @@ Ren.DateValueChart_GroupingApplyer = (() => {
 
             // Done first, so everything below - the split's values and the aggregation alike -
             // sees the calculated rows rather than the raw ones.
-            const rows = dataRowCalcFunctions
+            const calculatedRows = dataRowCalcFunctions
                 ? applyDataRowCalcFunctions(inputData, dataRowCalcFunctions)
                 : inputData;
+
+            // A histogram's bins are worked out from every row, so its x axis keeps still as its
+            // filter changes, and only the rows its filter keeps are counted into them.
+            const filter = groupingEntry.slotAxis?.filter ?? null;
+            const HistogramFilter = Ren.DateValueChart_HistogramFilter;
+            const rows = HistogramFilter.filterRows(calculatedRows, filter);
 
             // Ranked by the first value column over every row, so the date range does not change
             // which values have a series of their own.  A split keeping every value still keeps
@@ -847,7 +855,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 rows,
                 keptSplitValues,
                 splitValues,
-                slots: groupingEntry.slotAxis ? buildSlots(rows, groupingEntry) : null,
+                slots: groupingEntry.slotAxis ? buildSlots(calculatedRows, groupingEntry) : null,
+                filterValues: filter ? HistogramFilter.getValues(calculatedRows, filter.columnKey) : null,
                 seriesColumns: splitColumnKey
                     ? Ren.DateValueChart_SeriesSplit.buildSeriesColumns(
                         valueHeadings,
@@ -939,6 +948,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 groups: grouped.groups,
                 groupOrder: grouped.groupOrder,
                 slots: calculated.slots,
+                filterValues: calculated.filterValues,
 
                 // Filled in as each bin is first drawn, so a chart zoomed into a month of ten
                 // years of data aggregates that month alone.
@@ -999,6 +1009,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             groupingEntry.slotFullExtent = slots?.fullExtent ?? null;
             groupingEntry.slotShownExtent = slots?.shownExtent ?? null;
             groupingEntry.slotStep = slots?.step ?? null;
+            groupingEntry.slotFilterValues = bins.filterValues ?? null;
             groupingEntry.resolvedDateRange = null;
 
             return bins.groupOrder;

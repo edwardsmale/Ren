@@ -425,6 +425,15 @@ Ren.ContextMenuRenderer = (() => {
 
             if (!menuItem.action && !menuItem.hyperlink && !menuItem.popupReport) return;
 
+            // One of several choices to be made together, such as values to filter by, applied
+            // as a right-click is, leaving the menu open for the rest.
+            if (menuItem.keepsMenuOpen) {
+
+                applyKeepingMenuOpen(menuItem, menuItemElement);
+
+                return;
+            }
+
             invokeAction(menuItem, menuItemElement);
 
             if (menuItem.hyperlink) window.open(menuItem.hyperlink(), "_blank");
@@ -464,15 +473,23 @@ Ren.ContextMenuRenderer = (() => {
             e.preventDefault();
             e.stopPropagation();
 
-            invokeAction(menuItem, menuItemElement);
-
-            // Many actions only queue their change, which the ticks would otherwise not yet show.
-            Ren.MessageBus.sendQueuedMessages();
-
-            reopen();
+            applyKeepingMenuOpen(menuItem, menuItemElement);
         };
 
         return menuItemElement;
+    };
+
+    /**
+     * Applies an item without dismissing the menu, rebuilding it to show the change.
+     */
+    const applyKeepingMenuOpen = (menuItem, menuItemElement) => {
+
+        invokeAction(menuItem, menuItemElement);
+
+        // Many actions only queue their change, which the ticks would otherwise not yet show.
+        Ren.MessageBus.sendQueuedMessages();
+
+        reopen();
     };
 
     /**

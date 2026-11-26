@@ -333,9 +333,26 @@ Ren.DateValueChart_DataPointGrid = (() => {
 
             const slotColumn = getColumnIdOrHeading(tabularData, props.slotAxis.columnHeading);
 
-            return slotColumn
+            const predicates = slotColumn
                 ? Ren.DateValueChart_SlotAxis.buildSlotPredicates(props.slotAxis, slotColumn, date)
                 : null;
+
+            // A histogram's bin counts only the rows its filter keeps.
+            const filter = props.slotAxis.filter;
+            const filterColumn = predicates && filter?.values.length > 0
+                ? getColumnIdOrHeading(tabularData, filter.columnHeading)
+                : null;
+
+            return filterColumn
+                ? [
+                    ...predicates,
+                    {
+                        type: "includeCombinations",
+                        columns: [filterColumn],
+                        tuples: filter.values.map(value => [value])
+                    }
+                ]
+                : predicates;
         }
 
         if (!column) return null;

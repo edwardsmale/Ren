@@ -107,7 +107,7 @@ public class ChartXAxisTests : BrowserTest
     private ILocator PickerLabelled(string label) =>
         Ren.Root.Locator(".ren-date-value-chart-column-pickers__picker").Filter(new() { HasText = label });
 
-    [TestMethod("a histogram's pickers offer the width of its bins rather than a subdivision")]
+    [TestMethod("a histogram's pickers offer the width of its bins and a filter rather than a subdivision and split")]
     public async Task AHistogramsPickersOfferTheWidthOfItsBins()
     {
         await CreateChartAsync("Category", "Order Lines");
@@ -117,7 +117,67 @@ public class ChartXAxisTests : BrowserTest
 
         await Poll(async () => await PickerLabelled("Bin width:").TextContentAsync() ?? "").ToContain("10");
         Expect(await PickerLabelled("Subdivide by:").CountAsync()).ToBe(0);
-        Expect(await PickerLabelled("Split by:").CountAsync()).ToBe(1);
+        Expect(await PickerLabelled("Split by:").CountAsync()).ToBe(0);
+        Expect(await PickerLabelled("Filter by:").TextContentAsync() ?? "").ToContain("None");
+    }
+
+    [TestMethod("a histogram filtered by a column counts the rows of the values chosen on its plot")]
+    public async Task AHistogramFilteredByAColumnCountsTheRowsOfTheValueChosen()
+    {
+        // Category is not selected, so the chart takes it up for the filter alone.
+        await CreateChartAsync("Order Date", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Histogram of", "Order Lines");
+        await Poll(async () => (await DateValueChart.XAxisLabelsAsync(Ren))[0]).ToBe("70");
+
+        var selector = Ren.Root.Locator(".ren-date-value-chart-histogram-filter");
+        var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
+
+        async Task<int> CountAsync() =>
+            (await ValuesAsync()).Sum(value => int.TryParse(value, out var count) ? count : 0);
+
+        await Poll(CountAsync).ToBe(8);
+        Expect(await selector.CountAsync()).ToBe(0);
+
+        await PickerLabelled("Filter by:").ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Category");
+        await items.Filter(new() { HasTextString = "Category" }).ClickAsync();
+
+        // Showing every row, it names nothing worth reading, so shows only while hovered.
+        await Poll(async () => await selector.TextContentAsync() ?? "").ToContain("Show all");
+        await Expect(selector).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("--showing-all"));
+        await Poll(async () => await PickerLabelled("Filter by:").TextContentAsync() ?? "").ToContain("Category");
+
+        var selectorValue = selector.Locator(".ren-date-value-chart-histogram-filter__value");
+
+        await selector.ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToEqual(new[] { "Show all", "Nuts", "Screws" });
+        await items.Filter(new() { HasTextString = "Nuts" }).ClickAsync();
+
+        // Only Nuts' rows are counted, into the bins every row makes.
+        await Poll(async () => await selectorValue.TextContentAsync() ?? "").ToBe("Nuts");
+        await Expect(selector).Not.ToHaveClassAsync(new System.Text.RegularExpressions.Regex("--showing-all"));
+        await Poll(CountAsync).ToBe(4);
+        Expect(await DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
+
+        Expect(await Page.EvaluateAsync<string>("""
+            () => JSON.stringify(Ren.VisualisationCollection.getVisualisations()
+                .find(visualisation => visualisation.xAxisType !== undefined).histogramFilter)
+            """)).ToBe("{\"column\":\"Category\",\"values\":[\"Nuts\"]}");
+
+        // The menu stays open, so more values can be ticked, each named on the plot.
+        await items.Filter(new() { HasTextString = "Screws" }).ClickAsync();
+        await Poll(async () => await selectorValue.TextContentAsync() ?? "").ToBe("Nuts, Screws");
+        await Poll(CountAsync).ToBe(8);
+
+        await items.Filter(new() { HasTextString = "Nuts" }).ClickAsync();
+        await Poll(async () => await selectorValue.TextContentAsync() ?? "").ToBe("Screws");
+        await Poll(CountAsync).ToBe(4);
+
+        // Showing every row again, it counts them all.
+        await items.Filter(new() { HasTextString = "Show all" }).ClickAsync();
+        await Poll(CountAsync).ToBe(8);
+        await Poll(async () => await selectorValue.TextContentAsync() ?? "").ToBe("Show all");
     }
 
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]

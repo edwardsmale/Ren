@@ -398,13 +398,18 @@ Ren.DateValueChart_SlotAxis = (() => {
 
         if (columnIndex == null) return null;
 
+        const columnKey = columnResolver.getColumnIdOrHeading(columnIndex);
+
         return {
             type: visualisation.xAxisType,
-            columnKey: columnResolver.getColumnIdOrHeading(columnIndex),
+            columnKey,
             columnHeading: columnResolver.getColumnHeading(columnIndex),
             binWidth: visualisation.xBinWidth > 0 ? Number(visualisation.xBinWidth) : null,
             categoryOrder: visualisation.categoryOrder === "Name" ? "Name" : "Value",
-            range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange)
+            range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange),
+            filter: visualisation.xAxisType === XAxisType.Number
+                ? Ren.DateValueChart_HistogramFilter.getSettings(visualisation, columnResolver, columnKey)
+                : null
         };
     };
 
@@ -426,7 +431,12 @@ Ren.DateValueChart_SlotAxis = (() => {
             keptValues: groupingEntry.slotKeptValues ?? null,
             fullExtent: groupingEntry.slotFullExtent ?? null,
             shownExtent: groupingEntry.slotShownExtent ?? null,
-            step: groupingEntry.slotStep ?? null
+            step: groupingEntry.slotStep ?? null,
+
+            // A histogram's filter, with the values it can be set to as its options.
+            filter: groupingEntry.slotAxis.filter
+                ? { ...groupingEntry.slotAxis.filter, options: groupingEntry.slotFilterValues ?? [] }
+                : null
         }
         : null;
 

@@ -1,6 +1,6 @@
 /**
  * The pickers at a date/value chart's top right, to the left of its focus mode button: one naming
- * the column its data is split by, one naming the column its bars or slices are subdivided by (or,
+ * the column its data is split by (or, for a histogram, filtered by), one naming the column its bars or slices are subdivided by (or,
  * for a histogram, one setting the width of its bins), the limit on the series shown (see DateValueChart_SeriesLimit), and one naming the column its values
  * are aggregated from.  The column pickers open a menu of the columns they can be switched to when
  * clicked.  They belong to the chart as a whole, so a multi-chart has one set rather than a set per
@@ -111,7 +111,20 @@ Ren.DateValueChart_ColumnPickers = (() => {
         const hasSplitColumn = pickers.hasSplitColumn();
         const container = Ren.HtmlUtils.create("div")._addClass(CLASS_NAME);
 
-        if (hasSplitColumn) {
+        // A histogram is filtered by a column in place of being split by one, the value shown
+        // chosen from a selector on the plot.
+        if (pickers.isHistogram()) {
+
+            appendPicker(
+                container,
+                visualisation,
+                "Filter by:",
+                pickers.getFilterColumn() ?? "None",
+                "Change the column the data is filtered by",
+                "buildFilterColumnMenuItems"
+            );
+        }
+        else if (hasSplitColumn) {
 
             appendPicker(
                 container,
@@ -178,6 +191,12 @@ Ren.DateValueChart_ColumnPickers = (() => {
         appendSettingsButton(container, visualisation);
 
         element.appendChild(container);
+
+        Ren.DateValueChart_HistogramFilter.render(
+            visualisation,
+            props,
+            e => openMenu(e, visualisation, "buildFilterValueMenuItems")
+        );
     };
 
     return {

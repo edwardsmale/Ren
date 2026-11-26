@@ -129,6 +129,10 @@ Ren.DateValueChart_InputColumns = (() => {
             addColumn(columnIndexes, columnResolver, Ren.DateValueChart_RowCount.COUNT_COLUMN);
         }
 
+        if (visualisation.histogramFilter?.column != null) {
+            addColumn(columnIndexes, columnResolver, visualisation.histogramFilter.column);
+        }
+
         const settings = visualisation.chartDataGroupingSettings;
 
         if (settings) {

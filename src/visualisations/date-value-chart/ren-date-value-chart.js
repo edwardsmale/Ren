@@ -405,11 +405,15 @@ Ren.CreateDateValueChart = (() => {
         }
 
         // A grouping level outside the date one splits the data into a series per value of its
-        // column, so that column is never a value column itself.
-        const splitColumnKey = Ren.DateValueChart_SeriesSplit.getSplitColumnKey(
-            visualisation.chartDataGroupingSettings,
-            columnResolver
-        );
+        // column, so that column is never a value column itself.  A histogram is filtered by a
+        // column instead (see Ren.DateValueChart_HistogramFilter), its split kept for when it is
+        // drawn over dates or categories again.
+        const splitColumnKey = slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number
+            ? null
+            : Ren.DateValueChart_SeriesSplit.getSplitColumnKey(
+                visualisation.chartDataGroupingSettings,
+                columnResolver
+            );
 
         const splitColumnIndex = (splitColumnKey != null && columnResolver)
             ? columnResolver.getColumnIndex(splitColumnKey)

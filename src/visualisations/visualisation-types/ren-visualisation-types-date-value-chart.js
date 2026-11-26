@@ -26,6 +26,10 @@ Ren.VisualisationTypes_DateValueChart = {
         // Ren.DateValueChart_SlotRange).
         xRange: "Object",
 
+        // The column a histogram is filtered by, and the values of it shown, as { column, values },
+        // values unset to show every row (see Ren.DateValueChart_HistogramFilter).
+        histogramFilter: "Object",
+
         // The screen pixels left clear between periods, half at either side of each, narrowing
         // its bars to keep one period's apart from the next's.  0 by default.
         periodGap: "Number",
@@ -348,6 +352,24 @@ Ren.VisualisationTypes_DateValueChart = {
                 Ren.DateValueChart_SlotAxis.isSlotAxisType(visualisation?.xAxisType)
                     ? Ren.DateValueChart_SlotRange.readStoredRange(xRange) ?? undefined
                     : undefined
+        },
+        {
+            name: "histogramFilter",
+            transform: (histogramFilter, visualisation) => {
+
+                if (visualisation?.xAxisType !== Ren.DateValueChart_SlotAxis.XAxisType.Number) {
+                    return undefined;
+                }
+
+                const column = histogramFilter?.column;
+
+                if (typeof column !== "string") return undefined;
+
+                const values = Ren.DateValueChart_HistogramFilter
+                    .readStoredValues(histogramFilter.values);
+
+                return values.length > 0 ? { column, values } : { column };
+            }
         },
         {
             name: "categoryOrder",

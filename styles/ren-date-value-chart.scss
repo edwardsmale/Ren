@@ -150,6 +150,102 @@
     opacity: 1;
 }
 
+// A histogram's filter selector, at its plot's top right (see DateValueChart_HistogramFilter): a
+// chip naming the values shown behind a filter symbol, as a cross filter's chip does (see
+// ren-visualisation-cross-filter-indicators.scss), for those looking at the chart, with a pencil on
+// hover for those changing it.  Showing every row, it names nothing worth reading, so shows only
+// while the chart is hovered or focused, as the pickers do.
+.ren-date-value-chart-histogram-filter
+{
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    max-width: 20rem;
+    height: 1.625rem !important;
+    box-sizing: border-box;
+    padding: 0 0.75rem;
+    border: solid 1px #E1E5EC00;
+    border-radius: 0.8125rem;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(30, 45, 80, 0.1);
+    color: #3B4A6B;
+    font-family: Calibri, Arial, sans-serif;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+
+    &__icon
+    {
+        flex: none;
+        width: 0.6875rem;
+        height: 0.6875rem;
+        fill: #5B6B8C;
+    }
+
+    &__value
+    {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    // Beside the chip rather than in it, so that its text keeps still as the pencil shows.
+    &__pencil
+    {
+        position: absolute;
+        right: 100%;
+        margin-right: 0.25rem;
+        color: #5B6B8C;
+        font-weight: normal;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.15s;
+    }
+
+    &:hover,
+    &:focus-visible
+    {
+        border-color: #B9C4D8;
+        box-shadow: 0 1px 4px rgba(30, 45, 80, 0.18);
+    }
+
+    &:hover &__pencil,
+    &:focus-visible &__pencil
+    {
+        opacity: 1;
+    }
+
+    &--showing-all
+    {
+        box-shadow: none;
+        color: #777777;
+        font-weight: normal;
+        opacity: 0;
+
+        &:focus-within
+        {
+            opacity: 1;
+        }
+    }
+
+    @media print
+    {
+        &--showing-all
+        {
+            display: none;
+        }
+    }
+}
+.ren-visualisation:hover > .ren-date-value-chart-histogram-filter--showing-all,
+.ren-visualisation--focused > .ren-date-value-chart-histogram-filter--showing-all
+{
+    opacity: 1;
+}
+
 // Left of the focus mode button, which a popped in window moves left of its own button.
 .ren-report-popup-window--popped-in .ren-visualisation > .ren-date-value-chart-column-pickers
 {
