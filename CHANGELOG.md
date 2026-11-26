@@ -8,6 +8,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 
 - Rename date/value charts to charts: `<ren-chart>` replaces `<ren-date-value-chart>`; `DateValueChart` settings still load.
 - Let charts plot across a text column's categories (bar charts) or a number column's bins (histograms).
+- Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "X axis" menu.
 
 ## 1.2.7 (2026-11-26)
 

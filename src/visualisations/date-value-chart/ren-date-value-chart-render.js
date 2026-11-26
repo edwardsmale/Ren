@@ -1141,6 +1141,7 @@ Ren.DateValueChart_Render = (() => {
             // After the hover line, so the dragged band is drawn over it rather than under it.
             Ren.DateValueChart_DateRangeSelection.attach(props);
             Ren.DateValueChart_DateRangeWheel.attach(props);
+            Ren.DateValueChart_SlotRange.attach(props);
             Ren.DateValueChart_Legend.attachChartClicks(props);
             Ren.DateValueChart_Legend.attachChartHover(props);
             Ren.DateValueChart_DataPointGrid.attach(props);

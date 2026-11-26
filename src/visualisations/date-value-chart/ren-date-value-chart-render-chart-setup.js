@@ -218,14 +218,24 @@ Ren.DateValueChart_RenderChartSetup = (() => {
      */
     const setXExtent = (props, data) => {
 
-        const calculatedXExtent = Ren.ArrayUtils.extent(data, d => d[props.dateHeading]);
+        const slotCount = props.slotAxis?.labels?.length ?? 0;
+
+        // A bar chart or histogram runs over every bin or category drawn, holding data or not, as
+        // the empty bins at the ends of a zoomed histogram are still drawn.
+        const calculatedXExtent = slotCount > 0
+            ? [
+                Ren.DateValueChart_SlotAxis.getSlotDate(0),
+                Ren.DateValueChart_SlotAxis.getSlotDate(slotCount - 1)
+            ]
+            : Ren.ArrayUtils.extent(data, d => d[props.dateHeading]);
 
         if (!props.lastCalculatedXExtent) {
             props.lastCalculatedXExtent = calculatedXExtent;
         }
 
-        // All time's one point is not held against the dates a finer grouping drew.
-        const updateXScaleBehaviour = props.isAllTime
+        // All time's one point is not held against the dates a finer grouping drew, nor are the
+        // bins or categories shown against those shown before a zoom.
+        const updateXScaleBehaviour = props.isAllTime || slotCount > 0
             ? "AlwaysUpdate"
             : props.axes.xAxis?.updateXScaleBehaviour || "AlwaysUpdate";
 
@@ -404,7 +414,13 @@ Ren.DateValueChart_RenderChartSetup = (() => {
 
             if (heldMax !== undefined) {
 
-                props.axes[axis].maxY = heldMax;
+                const hold = Ren.DateValueChart_DateRangeWheel.getPanHold(props);
+
+                // Bars panned into view taller than the axis reaches raise it, and it then stays
+                // there.
+                if (hold.growsToFit && calculatedMax > heldMax) hold.yMaxes[axis] = calculatedMax;
+
+                props.axes[axis].maxY = hold.yMaxes[axis];
                 return;
             }
 

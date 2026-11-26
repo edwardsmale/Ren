@@ -173,8 +173,12 @@ Ren.DateValueChart_SlotAxis = (() => {
      * Gets a histogram's slots: a bin of the given width, or else one of a nice width, for each
      * step from the bin the least value falls in to that of the greatest, empty bins and all, as
      * { getSlotIndex(row), labels, binWidth, firstEdge, valueExtent }.  A row holding no number falls in none.
+     *
+     * Given a range, { from, to }, only the bins it overlaps are drawn, and the rows of the rest
+     * fall in none.  fullExtent and shownExtent are the edges of every bin and of those drawn,
+     * and step the bins' width (see Ren.DateValueChart_SlotRange).
      */
-    const buildNumberSlots = (rows, columnKey, binWidth) => {
+    const buildNumberSlots = (rows, columnKey, binWidth, range) => {
 
         let min = Infinity;
         let max = -Infinity;
@@ -196,7 +200,10 @@ Ren.DateValueChart_SlotAxis = (() => {
                 labels: [],
                 binWidth: null,
                 firstEdge: null,
-                valueExtent: null
+                valueExtent: null,
+                fullExtent: null,
+                shownExtent: null,
+                step: null
             };
         }
 
@@ -205,8 +212,24 @@ Ren.DateValueChart_SlotAxis = (() => {
         // Too narrow a width for the span would draw more bins than can be told apart.
         if ((max - min) / width >= MAX_BINS) width = getNiceBinWidth(min, max, MAX_BINS / 2);
 
-        const firstBin = Math.floor(min / width);
-        const lastBin = Math.floor(max / width);
+        const dataFirstBin = Math.floor(min / width);
+        const dataLastBin = Math.floor(max / width);
+        let firstBin = dataFirstBin;
+        let lastBin = dataLastBin;
+
+        if (range) {
+
+            const rangeFirstBin = Math.max(dataFirstBin, Math.floor(range.from / width + 1e-9));
+            const rangeLastBin = Math.min(dataLastBin, Math.ceil(range.to / width - 1e-9) - 1);
+
+            // A range the data has moved away from shows it all.
+            if (rangeFirstBin <= rangeLastBin) {
+
+                firstBin = rangeFirstBin;
+                lastBin = rangeLastBin;
+            }
+        }
+
         const labels = [];
 
         for (let bin = firstBin; bin <= lastBin; bin++) {
@@ -219,12 +242,19 @@ Ren.DateValueChart_SlotAxis = (() => {
 
                 const number = readNumber(row, columnKey);
 
-                return number === null ? null : Math.floor(number / width) - firstBin;
+                if (number === null) return null;
+
+                const bin = Math.floor(number / width);
+
+                return bin < firstBin || bin > lastBin ? null : bin - firstBin;
             },
             labels,
             binWidth: width,
             firstEdge: firstBin * width,
-            valueExtent: [min, max]
+            valueExtent: [min, max],
+            fullExtent: [dataFirstBin * width, (dataLastBin + 1) * width],
+            shownExtent: [firstBin * width, (lastBin + 1) * width],
+            step: width
         };
     };
 
@@ -233,8 +263,13 @@ Ren.DateValueChart_SlotAxis = (() => {
      * labels }.  The categories are ordered by rankValueOf(rows), greatest first, or by name where
      * categoryOrder is "Name".  Past the most that are drawn, the least are gathered into one,
      * drawn last.
+     *
+     * Given a range, { from, to }, only the categories at those positions are drawn, counting from
+     * 0, and the rows of the rest fall in none.  values are the drawn categories' and keptValues
+     * those of every category but the one gathering the rest.  fullExtent and shownExtent are the
+     * positions of every category and of those drawn (see Ren.DateValueChart_SlotRange).
      */
-    const buildCategorySlots = (rows, columnKey, categoryOrder, rankValueOf) => {
+    const buildCategorySlots = (rows, columnKey, categoryOrder, rankValueOf, range) => {
 
         const rowsByValue = new Map();
 
@@ -281,22 +316,47 @@ Ren.DateValueChart_SlotAxis = (() => {
             values.push(kept[i].value);
         }
 
-        const otherIndex = isGathered ? kept.length : null;
+        const fullOtherIndex = isGathered ? kept.length : null;
 
         if (isGathered) labels.push(OTHER_LABEL);
+
+        const count = labels.length;
+        let from = 0;
+        let to = count;
+
+        if (range) {
+
+            const rangeFrom = Math.max(0, Math.floor(range.from));
+            const rangeTo = Math.min(count, Math.ceil(range.to));
+
+            // A range the data has moved away from shows it all.
+            if (rangeFrom < rangeTo) {
+
+                from = rangeFrom;
+                to = rangeTo;
+            }
+        }
+
+        const otherIndex = fullOtherIndex !== null && fullOtherIndex >= from && fullOtherIndex < to
+            ? fullOtherIndex - from
+            : null;
 
         return {
             getSlotIndex: (row) => {
 
                 const value = row[columnKey];
                 const key = value === null || value === undefined ? "" : String(value);
-                const index = indexByValue.get(key);
+                const index = indexByValue.has(key) ? indexByValue.get(key) : fullOtherIndex;
 
-                return index !== undefined ? index : otherIndex;
+                return index === null || index < from || index >= to ? null : index - from;
             },
-            labels,
-            values,
-            otherIndex
+            labels: labels.slice(from, to),
+            values: values.slice(from, to),
+            keptValues: values,
+            otherIndex,
+            fullExtent: [0, count],
+            shownExtent: [from, to],
+            step: 1
         };
     };
 
@@ -323,7 +383,8 @@ Ren.DateValueChart_SlotAxis = (() => {
             columnKey: columnResolver.getColumnIdOrHeading(columnIndex),
             columnHeading: columnResolver.getColumnHeading(columnIndex),
             binWidth: visualisation.xBinWidth > 0 ? Number(visualisation.xBinWidth) : null,
-            categoryOrder: visualisation.categoryOrder === "Name" ? "Name" : "Value"
+            categoryOrder: visualisation.categoryOrder === "Name" ? "Name" : "Value",
+            range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange)
         };
     };
 
@@ -341,7 +402,11 @@ Ren.DateValueChart_SlotAxis = (() => {
             otherIndex: groupingEntry.slotOtherIndex ?? null,
             binWidth: groupingEntry.slotBinWidth ?? null,
             firstEdge: groupingEntry.slotFirstEdge ?? null,
-            valueExtent: groupingEntry.slotValueExtent ?? null
+            valueExtent: groupingEntry.slotValueExtent ?? null,
+            keptValues: groupingEntry.slotKeptValues ?? null,
+            fullExtent: groupingEntry.slotFullExtent ?? null,
+            shownExtent: groupingEntry.slotShownExtent ?? null,
+            step: groupingEntry.slotStep ?? null
         }
         : null;
 
@@ -370,12 +435,13 @@ Ren.DateValueChart_SlotAxis = (() => {
 
         const values = slotAxis.values ?? [];
 
+        // Every named category, drawn or not, so that only the rows gathered into "Other" are kept.
         if (index === slotAxis.otherIndex) {
 
             return [{
                 type: "excludeCombinations",
                 columns: [column],
-                tuples: values.map(value => [value])
+                tuples: (slotAxis.keptValues ?? values).map(value => [value])
             }];
         }
 

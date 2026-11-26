@@ -22,6 +22,10 @@ Ren.VisualisationTypes_DateValueChart = {
         xBinWidth: "Number",
         categoryOrder: "String",
 
+        // The part of a bar chart's or histogram's x axis shown, where it is zoomed in (see
+        // Ren.DateValueChart_SlotRange).
+        xRange: "Object",
+
         // The screen pixels left clear between periods, half at either side of each, narrowing
         // its bars to keep one period's apart from the next's.  0 by default.
         periodGap: "Number",
@@ -338,6 +342,13 @@ Ren.VisualisationTypes_DateValueChart = {
                     : undefined
         },
         { name: "xBinWidth", transform: (xBinWidth) => xBinWidth > 0 ? xBinWidth : undefined },
+        {
+            name: "xRange",
+            transform: (xRange, visualisation) =>
+                Ren.DateValueChart_SlotAxis.isSlotAxisType(visualisation?.xAxisType)
+                    ? Ren.DateValueChart_SlotRange.readStoredRange(xRange) ?? undefined
+                    : undefined
+        },
         {
             name: "categoryOrder",
             transform: (categoryOrder) => categoryOrder === "Name" ? categoryOrder : undefined

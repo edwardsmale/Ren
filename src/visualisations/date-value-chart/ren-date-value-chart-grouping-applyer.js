@@ -426,7 +426,11 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             slotOtherIndex: null,
             slotBinWidth: null,
             slotFirstEdge: null,
-            slotValueExtent: null
+            slotValueExtent: null,
+            slotKeptValues: null,
+            slotFullExtent: null,
+            slotShownExtent: null,
+            slotStep: null
         };
     };
 
@@ -878,7 +882,12 @@ Ren.DateValueChart_GroupingApplyer = (() => {
 
         if (slotAxis.type === SlotAxis.XAxisType.Number) {
 
-            return SlotAxis.buildNumberSlots(rows, slotAxis.columnKey, slotAxis.binWidth);
+            return SlotAxis.buildNumberSlots(
+                rows,
+                slotAxis.columnKey,
+                slotAxis.binWidth,
+                slotAxis.range
+            );
         }
 
         const rankHeading = groupingEntry.valueHeadings[0];
@@ -895,7 +904,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                     rankHeading,
                     rankConfig?.aggregationType ?? null,
                     null
-                )
+                ),
+            slotAxis.range
         );
     };
 
@@ -985,6 +995,10 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             groupingEntry.slotBinWidth = slots?.binWidth ?? null;
             groupingEntry.slotFirstEdge = slots?.firstEdge ?? null;
             groupingEntry.slotValueExtent = slots?.valueExtent ?? null;
+            groupingEntry.slotKeptValues = slots?.keptValues ?? null;
+            groupingEntry.slotFullExtent = slots?.fullExtent ?? null;
+            groupingEntry.slotShownExtent = slots?.shownExtent ?? null;
+            groupingEntry.slotStep = slots?.step ?? null;
             groupingEntry.resolvedDateRange = null;
 
             return bins.groupOrder;

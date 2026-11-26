@@ -145,6 +145,116 @@ public class ChartXAxisTests : BrowserTest
         await Poll(async () => await PickerLabelled("Bin width:").TextContentAsync() ?? "").ToContain("20");
     }
 
+    private async Task CreateHistogramAsync()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Histogram of", "Order Lines");
+        await Poll(async () => (await DateValueChart.XAxisLabelsAsync(Ren))[0]).ToBe("70");
+    }
+
+    private static string[] Edges(int from, int to) =>
+        Enumerable.Range(0, (to - from) / 10 + 1).Select(i => (from + i * 10).ToString()).ToArray();
+
+    [TestMethod("a histogram's x axis is zoomed, moved and shown in full from the menu")]
+    public async Task AHistogramsXAxisIsZoomedMovedAndShownInFullFromTheMenu()
+    {
+        await CreateHistogramAsync();
+
+        // Halved about the middle, rounded inwards.
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(110, 160));
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move right");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(140, 190));
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Show all");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
+    }
+
+    private const string LeftAxis = ".ren-y-axis.ren-value-axis:not(.ren-y-axis-2)";
+
+    private Task<string[]> LeftAxisLabelsAsync() =>
+        Ren.Root.Locator($"{LeftAxis} .tick text").AllTextContentsAsync().ContinueWith(t => t.Result.ToArray());
+
+    [TestMethod("panning a bar chart holds its y axis still, raised only for taller bars")]
+    public async Task PanningABarChartHoldsItsYAxisStill()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Categories of", "Category");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
+
+        var screwsLabels = await LeftAxisLabelsAsync();
+
+        // Nuts' taller bar raises the axis...
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move left");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts" });
+        await Poll(LeftAxisLabelsAsync).Not.ToEqual(screwsLabels);
+
+        var heldLabels = await LeftAxisLabelsAsync();
+
+        // ...and panning back leaves it there.
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move right");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
+        Expect(await LeftAxisLabelsAsync()).ToEqual(heldLabels);
+
+        // A zoom fits it to the bars again.
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Show all");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
+        await Poll(LeftAxisLabelsAsync).ToEqual(screwsLabels);
+    }
+
+    [TestMethod("a histogram's x axis is zoomed with Ctrl + wheel and panned with Shift + wheel")]
+    public async Task AHistogramsXAxisIsZoomedAndPannedWithTheWheel()
+    {
+        await CreateHistogramAsync();
+
+        var axis = await Ren.Root.Locator(".ren-x-axis").BoundingBoxAsync();
+
+        Assert.IsNotNull(axis);
+
+        // Over the plot, above the axis' middle.
+        await Page.Mouse.MoveAsync(axis.X + axis.Width / 2, axis.Y - 40);
+
+        await Page.Keyboard.DownAsync("Control");
+        await Page.Mouse.WheelAsync(0, -300);
+        await Page.Keyboard.UpAsync("Control");
+
+        await Poll(async () => (await DateValueChart.XAxisLabelsAsync(Ren)).Length).ToBeLessThan(14);
+
+        var zoomed = await DateValueChart.XAxisLabelsAsync(Ren);
+
+        Expect(zoomed[0]).Not.ToBe("70");
+
+        await Page.Keyboard.DownAsync("Shift");
+        await Page.Mouse.WheelAsync(0, 300);
+        await Page.Keyboard.UpAsync("Shift");
+
+        // Moved right, as many bins shown as before.
+        await Poll(async () => (await DateValueChart.XAxisLabelsAsync(Ren))[0]).Not.ToBe(zoomed[0]);
+        Expect((await DateValueChart.XAxisLabelsAsync(Ren)).Length).ToBe(zoomed.Length);
+        Expect(int.Parse((await DateValueChart.XAxisLabelsAsync(Ren))[0])).ToBeGreaterThan(int.Parse(zoomed[0]));
+    }
+
+    [TestMethod("a bar chart's categories are zoomed in on from the menu")]
+    public async Task ABarChartsCategoriesAreZoomedInOnFromTheMenu()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Categories of", "Category");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
+        await Poll(ValuesAsync).ToEqual(new[] { "355" });
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move left");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts" });
+    }
+
     [TestMethod("switching the x axis back to dates draws the chart over its dates again")]
     public async Task SwitchingTheXAxisBackToDatesDrawsTheChartOverItsDatesAgain()
     {

@@ -276,6 +276,9 @@ Ren.DateValueChart_DateRangeWheel = (() => {
      * { leftAxis, rightAxis, hiddenAxis }, and the marker labels' lanes (see
      * Ren.DateValueChart_MarkerLabels.captureLanes).  Null where the chart hasn't been panned, or
      * its range has since been changed some other way, which ends the run.
+     *
+     * A bar chart or histogram panned along its bins holds its x range as slotRange instead (see
+     * Ren.DateValueChart_SlotRange.holdForPan).
      */
     const getPanHold = (props) => {
 
@@ -287,9 +290,11 @@ Ren.DateValueChart_DateRangeWheel = (() => {
             props.visualisation?.chartDataGroupingSettings
         );
 
-        const isSameRange = range && hold.range
-            ? range.from === hold.range.from && range.to === hold.range.to
-            : !range && !hold.range;
+        const isSameRange = hold.slotRange !== undefined
+            ? JSON.stringify(props.visualisation?.xRange ?? null) === hold.slotRange
+            : range && hold.range
+                ? range.from === hold.range.from && range.to === hold.range.to
+                : !range && !hold.range;
 
         if (!isSameRange) {
 

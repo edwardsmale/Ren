@@ -1105,6 +1105,11 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
      */
     const setXAxis = (xAxisType, columnKey) => {
 
+        // A range of one column's bins or categories means nothing of another's.
+        if (visualisation.xAxisType !== xAxisType || visualisation.xColumn !== columnKey) {
+            delete visualisation.xRange;
+        }
+
         if (!SlotAxis.isSlotAxisType(xAxisType)) {
 
             delete visualisation.xAxisType;
@@ -1261,7 +1266,48 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             );
         }
 
+        const SlotRange = Ren.DateValueChart_SlotRange;
+        const hasSlots = () => !!SlotRange.getView(props.slotAxis);
+        const wheelHint = " (or Ctrl + mouse wheel over the chart)";
+        const panHint = " (or Shift + mouse wheel over the chart)";
+
         items.push(
+            Ren.MENU_SEPARATOR,
+            {
+                text: "Zoom in",
+                id: "x-axis-zoom-in",
+                title: "Shows fewer bars, wider" + wheelHint,
+                visible: () => hasSlots() && SlotRange.canZoomIn(props.slotAxis),
+                action: () => SlotRange.zoomByMenu(props, true)
+            },
+            {
+                text: "Zoom out",
+                id: "x-axis-zoom-out",
+                title: "Shows more bars, narrower" + wheelHint,
+                visible: () => SlotRange.isZoomed(props.slotAxis),
+                action: () => SlotRange.zoomByMenu(props, false)
+            },
+            {
+                text: "Move left",
+                id: "x-axis-move-left",
+                title: "Shows the bars to the left" + panHint,
+                visible: () => SlotRange.canPan(props.slotAxis, -1),
+                action: () => SlotRange.panByMenu(props, -1)
+            },
+            {
+                text: "Move right",
+                id: "x-axis-move-right",
+                title: "Shows the bars to the right" + panHint,
+                visible: () => SlotRange.canPan(props.slotAxis, 1),
+                action: () => SlotRange.panByMenu(props, 1)
+            },
+            {
+                text: "Show all",
+                id: "x-axis-show-all",
+                title: "Shows every bar again",
+                visible: () => SlotRange.isZoomed(props.slotAxis),
+                action: () => SlotRange.showAll(props)
+            },
             Ren.MENU_SEPARATOR,
             {
                 text: "Bin width...",
