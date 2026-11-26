@@ -150,11 +150,11 @@
     opacity: 1;
 }
 
-// A chart's filter selector, at its plot's top right (see DateValueChart_ChartFilter): a
-// chip naming the values shown behind a filter symbol, as a cross filter's chip does (see
-// ren-visualisation-cross-filter-indicators.scss), for those looking at the chart, with a pencil on
-// hover for those changing it.  Showing every row, it names nothing worth reading, so shows only
-// while the chart is hovered or focused, as the pickers do.
+// A chart's filter selector, at its plot's top right unless dragged elsewhere (see
+// DateValueChart_ChartFilter): a chip naming the values shown behind a filter symbol, as a cross
+// filter's chip does (see ren-visualisation-cross-filter-indicators.scss), for those looking at the
+// chart, with a pencil on hover for those changing it.  Showing every row, it names nothing worth
+// reading, so shows only while the chart is hovered or focused, as the pickers do.
 .ren-date-value-chart-chart-filter
 {
     position: absolute;
@@ -219,6 +219,16 @@
         opacity: 1;
     }
 
+    // Held still long enough to be dragged.
+    &--dragging
+    {
+        border-color: #B9C4D8;
+        box-shadow: 0 2px 8px rgba(30, 45, 80, 0.25);
+        cursor: grabbing;
+        opacity: 1;
+        transition: none;
+    }
+
     &--showing-all
     {
         box-shadow: none;
@@ -226,7 +236,8 @@
         font-weight: normal;
         opacity: 0;
 
-        &:focus-within
+        &:focus-within,
+        &.ren-date-value-chart-chart-filter--dragging
         {
             opacity: 1;
         }
@@ -241,9 +252,18 @@
     }
 }
 .ren-visualisation:hover > .ren-date-value-chart-chart-filter--showing-all,
-.ren-visualisation--focused > .ren-date-value-chart-chart-filter--showing-all
+.ren-visualisation--focused > .ren-date-value-chart-chart-filter--showing-all,
+.ren-report-popup-window:hover > .ren-date-value-chart-chart-filter--showing-all,
+.ren-report-popup-window--focused > .ren-date-value-chart-chart-filter--showing-all
 {
     opacity: 1;
+}
+
+// A grabbing hand wherever the selector is dragged.
+html.ren-date-value-chart-chart-filter-dragging,
+html.ren-date-value-chart-chart-filter-dragging *
+{
+    cursor: grabbing !important;
 }
 
 // Left of the focus mode button, which a popped in window moves left of its own button.

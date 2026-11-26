@@ -308,6 +308,106 @@ public class ChartXAxisTests : BrowserTest
             """)).ToBe("[\"value < 190\"]");
     }
 
+    [TestMethod("a chart's filter chip held still is dragged anywhere, even off the chart, and kept there")]
+    public async Task AChartsFilterChipHeldStillIsDraggedAnywhereAndKeptThere()
+    {
+        await CreateChartAsync("Order Date", "Order Lines");
+
+        var selector = Ren.Root.Locator(".ren-date-value-chart-chart-filter");
+        var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
+
+        await PickerLabelled("Filter by:").ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Category");
+        await items.Filter(new() { HasTextString = "Category" }).ClickAsync();
+        await Poll(() => selector.CountAsync()).ToBe(1);
+        await Page.Mouse.ClickAsync(5, 5);
+
+        Task<string> StoredPositionAsync() => Page.EvaluateAsync<string>("""
+            () => JSON.stringify(Ren.VisualisationCollection.getVisualisations()
+                .find(visualisation => visualisation.filterBy !== undefined).filterChipPosition ?? null)
+            """);
+
+        async Task<LocatorBoundingBoxResult> BoxAsync() => (await selector.BoundingBoxAsync())!;
+
+        // Moved before it's held long enough, it stays put.
+        var before = await BoxAsync();
+
+        await selector.HoverAsync();
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(before.X - 60, before.Y + before.Height / 2, new() { Steps = 4 });
+        await Page.Mouse.UpAsync();
+        await Page.Mouse.ClickAsync(5, 5);
+
+        Expect((await BoxAsync()).X).ToBe(before.X);
+        Expect(await StoredPositionAsync()).ToBe("null");
+
+        // Held still, it's dragged to below the chart's popup window, with a grabbing hand.
+        const string ChartElement = """
+            Ren.VisualisationCollection.getVisualisations()
+                .find(visualisation => visualisation.filterBy !== undefined).element
+            """;
+
+        var chartBottom = await Page.EvaluateAsync<double>("() => { const element = " + ChartElement
+            + "; return (element.closest('.ren-report-popup-window') ?? element).getBoundingClientRect().bottom; }");
+
+        Task<string> CursorAsync() => Page.EvaluateAsync<string>("() => getComputedStyle(document.body).cursor");
+
+        await selector.HoverAsync();
+        await Page.Mouse.DownAsync();
+        await Page.WaitForTimeoutAsync(400);
+        await Expect(selector).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("--dragging"));
+        Expect(await CursorAsync()).ToBe("grabbing");
+        await Page.Mouse.MoveAsync(
+            before.X - 200 + before.Width / 2,
+            (float)chartBottom + 40 + before.Height / 2,
+            new() { Steps = 8 });
+        await Page.Mouse.UpAsync();
+
+        var after = await BoxAsync();
+
+        Expect(Math.Abs(after.X - (before.X - 200))).ToBeLessThan(2);
+        Expect(after.Y).ToBeGreaterThan(chartBottom);
+        Expect(await StoredPositionAsync()).Not.ToBe("null");
+        await Expect(selector).Not.ToHaveClassAsync(new System.Text.RegularExpressions.Regex("--dragging"));
+        Expect(await CursorAsync()).Not.ToBe("grabbing");
+
+        // Off the chart, it's still shown rather than clipped by the window's content.
+        Expect(await selector.EvaluateAsync<bool>(
+            "chip => chip.parentElement.classList.contains('ren-report-popup-window')")).ToBe(true);
+        Expect(await selector.EvaluateAsync<bool>("""
+            chip => {
+                chip.scrollIntoView({ block: "center" });
+
+                const rect = chip.getBoundingClientRect();
+
+                return chip.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+            }
+            """)).ToBe(true);
+
+        // The drag doesn't open the menu, though a click still does, and it stays where it was
+        // dropped as the chart is redrawn.
+        Expect(await Ren.Root.Locator(".ren-context-menu").CountAsync()).ToBe(0);
+
+        await selector.ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToEqual(new[] { "Show all", "Nuts", "Screws" });
+        await items.Filter(new() { HasTextString = "Nuts" }).ClickAsync();
+        await Poll(async () => await selector.TextContentAsync() ?? "").ToContain("Nuts");
+
+        // Clicking it may have scrolled it into view, so it's measured against the chart.
+        Expect(await Page.EvaluateAsync<string>("() => { const element = " + ChartElement + """
+            ;
+                const chip = document.querySelector(".ren-date-value-chart-chart-filter");
+                const chipRect = chip.getBoundingClientRect();
+                const elementRect = element.getBoundingClientRect();
+
+                return JSON.stringify({
+                    left: Math.round(chipRect.left - elementRect.left - element.clientLeft),
+                    top: Math.round(chipRect.top - elementRect.top - element.clientTop)
+                });
+            }
+            """)).ToBe(await StoredPositionAsync());
+    }
+
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]
     public async Task AHistogramCountsItsRowsItsPickerChoosingTheColumnItBins()
     {

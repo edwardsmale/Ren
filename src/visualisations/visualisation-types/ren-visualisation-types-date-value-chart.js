@@ -33,6 +33,10 @@ Ren.VisualisationTypes_DateValueChart = {
         filterBy: "Object",
         filterValues: "Array",
 
+        // Where the filter's chip was dragged to, as { left, top } in pixels from the chart's top
+        // left, unset to keep it at the plot's top right.
+        filterChipPosition: "Object",
+
         // The screen pixels left clear between periods, half at either side of each, narrowing
         // its bars to keep one period's apart from the next's.  0 by default.
         periodGap: "Number",
@@ -379,6 +383,11 @@ Ren.VisualisationTypes_DateValueChart = {
 
                 return values.length > 0 ? { column, values } : { column };
             }
+        },
+        {
+            name: "filterChipPosition",
+            transform: (filterChipPosition) =>
+                Ren.DateValueChart_ChartFilter.readStoredPosition(filterChipPosition) ?? undefined
         },
         {
             name: "categoryOrder",

@@ -263,4 +263,17 @@ describe("Ren.DateValueChart_ChartFilter", () => {
             "Colour"
         )).toEqual([]);
     });
+
+    test("readStoredPosition_Numbers_RoundedToWholePixels", () => {
+
+        expect(ChartFilter.readStoredPosition({ left: -12.4, top: 30.6 }))
+            .toEqual({ left: -12, top: 31 });
+    });
+
+    test("readStoredPosition_MissingOrNotNumbers_Null", () => {
+
+        expect(ChartFilter.readStoredPosition(undefined)).toBeNull();
+        expect(ChartFilter.readStoredPosition({ left: 5 })).toBeNull();
+        expect(ChartFilter.readStoredPosition({ left: "5", top: 5 })).toBeNull();
+    });
 });
