@@ -448,8 +448,12 @@ Ren.CreateDateValueChart = (() => {
             h => !isDateOrSplitColumn(h) && !isUnaggregatedDateColumn(h)
         );
 
-        // Selected cells of names alone are charted by how many rows hold each name.
-        if (candidateValueHeadings.length === 0 && countColumn) {
+        // Selected cells of names alone are charted by how many rows hold each name, and a
+        // histogram's bars are always how many rows fall in each bin.  The chart's value columns
+        // are kept in its settings, for when it is drawn over dates or categories again.
+        if (countColumn && (candidateValueHeadings.length === 0
+            || slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number)) {
+
             candidateValueHeadings = [countColumn];
         }
 
@@ -596,6 +600,9 @@ Ren.CreateDateValueChart = (() => {
         // Rows counted where the x axis takes the only value column are named by neither the
         // series nor the selected columns, so are kept as they are.
         const isNamedBySettings = !(slotAxis && candidateValueHeadings[0] === countColumn);
+
+        // Nor are they labelled by the series settings, whose labels name the columns kept there.
+        props.areValuesNamedBySettings = isNamedBySettings;
 
         // Split series come and go with the data, so rather than being filtered to the saved
         // series they are ordered by the most each reaches over every date.  Their settings follow

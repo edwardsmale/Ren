@@ -127,6 +127,15 @@ Ren.DateValueChart_ColumnPickers = (() => {
         // by another column.
         if (pickers.isHistogram()) {
 
+            appendPicker(
+                container,
+                visualisation,
+                "Histogram of:",
+                pickers.getHistogramColumn(),
+                "Change the column whose values are counted into bins",
+                "buildHistogramColumnMenuItems"
+            );
+
             const binWidth = pickers.getBinWidth();
 
             appendPicker(

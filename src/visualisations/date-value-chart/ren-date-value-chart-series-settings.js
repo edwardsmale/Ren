@@ -259,7 +259,8 @@ Ren.DateValueChart_SeriesSettings = (() => {
                 chartType: seriesSettings.chartType !== undefined ? seriesSettings.chartType : defaultChartType,
                 showValueLabels: seriesSettings.showValueLabels !== undefined ? seriesSettings.showValueLabels : true,
                 showNameInBars: seriesSettings.showNameInBars === true,
-                label: seriesSettings.label || getDefaultSeriesLabel(i),
+                label: (props.areValuesNamedBySettings === false ? null : seriesSettings.label)
+                    || getDefaultSeriesLabel(i),
                 colourFilter: seriesSettings.colourFilter || null,
                 colourFunction: seriesSettings.colourFunction || null,
                 lineShape: Ren.DateValueChartCalculator.getLineShape(seriesSettings),

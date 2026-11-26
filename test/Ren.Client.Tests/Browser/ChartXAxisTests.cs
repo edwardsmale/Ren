@@ -120,6 +120,70 @@ public class ChartXAxisTests : BrowserTest
         Expect(await PickerLabelled("Split by:").CountAsync()).ToBe(1);
     }
 
+    [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]
+    public async Task AHistogramCountsItsRowsItsPickerChoosingTheColumnItBins()
+    {
+        await Ren.OpenAsync("ported/DateValueChartTest05.html");
+        await Ren.Report.SelectColumnsAsync(new[] { "Searches", "Published" });
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Searches");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Histogram of", "Published");
+
+        var histogramPicker = PickerLabelled("Histogram of:");
+        var legend = Ren.Root.Locator(".ren-date-value-chart-legend-html").First;
+        var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
+
+        await Poll(async () => await histogramPicker.TextContentAsync() ?? "").ToContain("Published");
+        await Poll(async () => await legend.TextContentAsync() ?? "").ToBe("Count");
+        Expect(await PickerLabelled("Value:").CountAsync()).ToBe(0);
+
+        // Choosing another column bins that one instead, as the X axis menu does.
+        await histogramPicker.ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Searches");
+        await items.Filter(new() { HasTextString = "Searches" }).ClickAsync();
+
+        await Poll(async () => await histogramPicker.TextContentAsync() ?? "").ToContain("Searches");
+        Expect(await Page.EvaluateAsync<string>("""
+            () => Ren.VisualisationCollection.getVisualisations()
+                .find(visualisation => visualisation.xAxisType !== undefined).xColumn
+            """)).ToBe("Searches");
+        await Poll(async () => await legend.TextContentAsync() ?? "").ToBe("Count");
+
+        // Drawn over dates again, it shows the value it had.
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Dates");
+        await Poll(async () => await legend.TextContentAsync() ?? "").ToBe("Searches");
+    }
+
+    [TestMethod("a bar chart's value can be its row count, named as the data names it")]
+    public async Task ABarChartsValueCanBeItsRowCount()
+    {
+        await Ren.OpenAsync("ported/DateValueChartTest05.html");
+        await Ren.Report.SelectColumnsAsync(new[] { "Searches", "Published" });
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Searches");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Categories of", "Event");
+
+        var valuePicker = PickerLabelled("Value:");
+        var legend = Ren.Root.Locator(".ren-date-value-chart-legend-html").First;
+        var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
+
+        await Poll(async () => await valuePicker.TextContentAsync() ?? "").ToContain("Searches");
+
+        await valuePicker.ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Count");
+        await items.Filter(new() { HasTextString = "Count" }).ClickAsync();
+
+        await Poll(async () => await valuePicker.TextContentAsync() ?? "").ToContain("Count");
+        Expect(await valuePicker.TextContentAsync() ?? "").Not.ToContain("__Count");
+
+        await valuePicker.ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Published");
+        await items.Filter(new() { HasTextString = "Published" }).ClickAsync();
+
+        await Poll(async () => await valuePicker.TextContentAsync() ?? "").ToContain("Published");
+        await Poll(async () => await legend.TextContentAsync() ?? "").ToBe("Published");
+    }
+
     [TestMethod("sliding a histogram's bin width redraws it in bins that wide")]
     public async Task SlidingAHistogramsBinWidthRedrawsIt()
     {

@@ -197,6 +197,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
     // Points the series of one value column at another in the saved settings, seeding those from
     // the series drawn where the chart has none saved, so that the rebuild keeps the new column.
+    // A label that only named the old column goes with it, so the legend names the new one.
     const renameSeriesColumn = (oldColumn, newColumn) => {
 
         if (!visualisation.series?.length && props.series?.length) {
@@ -207,7 +208,15 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
         for (let i = 0; i < seriesSettings.length; i++) {
 
-            if (seriesSettings[i]?.column === oldColumn) seriesSettings[i].column = newColumn;
+            const series = seriesSettings[i];
+
+            if (series?.column !== oldColumn) continue;
+
+            series.column = newColumn;
+
+            if (series.label === oldColumn || series.label === getColumnLabel(oldColumn)) {
+                delete series.label;
+            }
         }
     };
 
@@ -236,6 +245,20 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                 oldColumn,
                 newColumn
             );
+
+            // A bar chart or histogram counting its rows, as its x axis took its only value
+            // column, still has its series named by that column, which the new one replaces.
+            const xColumn = props.slotAxis?.columnKey;
+
+            if (oldColumn === Ren.DateValueChart_RowCount.COUNT_COLUMN && xColumn != null) {
+
+                renameSeriesColumn(xColumn, newColumn);
+                Ren.DateValueChart_SeriesRemoval.renameIncludedSeries(
+                    visualisation,
+                    xColumn,
+                    newColumn
+                );
+            }
         }
 
         rebuildVisualisation();
@@ -287,7 +310,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         section: "Series",
         text: "Column",
         id: "data-column",
-        visible: () => isTargetSeriesColumnShared(),
+        // A histogram's bars always count its rows.
+        visible: () => !isHistogram() && isTargetSeriesColumnShared(),
         get submenu() {
 
             return buildValueColumnSubmenu();
@@ -447,6 +471,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         section: "Chart data",
         text: "Add data series",
         id: "add-data-series",
+        visible: () => !isHistogram(),
         get submenu() {
 
             return getValueColumnsFromData().map(column => ({
@@ -836,8 +861,20 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
         const columnResolver = tabularData?.columnResolver;
 
+        // The column a bar chart or histogram is drawn across can't also be its value: the chart
+        // would count its rows instead.
+        const xColumn = props.slotAxis?.columnKey;
+        const countColumn = Ren.DateValueChart_RowCount.COUNT_COLUMN;
+
+        // A bar chart or histogram can count its rows, as it does when it has no other value.
+        const withRowCount = columns => xColumn != null
+            && columnResolver?.getColumnIndex(countColumn) != null
+            && columns.indexOf(countColumn) === -1
+            ? columns.concat(countColumn)
+            : columns;
+
         if (!visualisation.chartDataGroupingSettings || !columnResolver) {
-            return getValueColumnsFromData();
+            return withRowCount(getValueColumnsFromData().filter(column => column !== xColumn));
         }
 
         const splitColumn = getSplitColumnIdOrHeading();
@@ -851,7 +888,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             if (!Ren.DateValueChart_InputColumns.isOfferedColumn(visualisation, column)) continue;
             if (Ren.SpreadsheetColumnFormatEnum.IsDate(column.ColumnFormat)) continue;
             if (columnKey === props.dateHeading || columnKey === splitColumn) continue;
-            if (columnKey === props.subdivideColumn) continue;
+            if (columnKey === props.subdivideColumn || columnKey === xColumn) continue;
 
             if (!Ren.SpreadsheetColumnFormatEnum.IsNumeric(column.ColumnFormat)
                 && !isCountableTextColumn(columnKey)) {
@@ -862,7 +899,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             columns.push(columnKey);
         }
 
-        return columns;
+        return withRowCount(columns);
     };
 
     const setSubdivideColumn = (column) => {
@@ -976,16 +1013,18 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     /**
      * The chart's value column, split column and subdivide column, as the pickers at its top right
      * show and change them.  The value column is offered only where the chart plots one, and there
-     * is another column to switch it to.
+     * is another column to switch it to.  A histogram, whose bars always count its rows, offers
+     * the column it bins instead.
      */
     const columnPickers = {
         getValueColumn: () => {
 
             const baseHeadings = getBaseValueHeadings();
 
+            if (isHistogram()) return null;
             if (baseHeadings.length !== 1 || getValueColumnOptions().length < 2) return null;
 
-            return baseHeadings[0];
+            return getColumnLabel(baseHeadings[0]);
         },
         buildValueColumnMenuItems: () => getValueColumnOptions().map(column => ({
             text: getColumnLabel(column),
@@ -999,6 +1038,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         getSubdivideColumn: () => props.subdivideColumn,
         buildSubdivideColumnMenuItems,
         isHistogram: () => isHistogram(),
+        getHistogramColumn: () => props.slotAxis?.columnHeading ?? null,
+        buildHistogramColumnMenuItems: () => buildHistogramColumnItems(),
         getBinWidth: () => props.slotAxis?.binWidth ?? null,
         openBinWidthEditor: point => openBinWidthEditor(point)
     };
@@ -1141,6 +1182,37 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     const isHistogram = () => SlotAxis.isHistogram(props);
 
     /**
+     * The columns a histogram can be drawn of, as the X axis menu and a histogram's picker offer
+     * them: those of numbers.
+     */
+    const buildHistogramColumnItems = () => {
+
+        const valueColumns = Ren.DateValueChart_InputColumns.getValueColumns(tabularData);
+        const items = [];
+
+        for (let i = 0; i < tabularData.ColumnModels.length; i++) {
+
+            const column = tabularData.ColumnModels[i];
+
+            if (Ren.DateValueChart_InputColumns.isInternalColumn(column)) continue;
+
+            const columnKey = column.ColumnIdOrHeading;
+
+            if (columnKey === props.subdivideColumn) continue;
+            if (isCategoryColumn(column.ColumnFormat)) continue;
+            if (valueColumns.indexOf(columnKey) === -1) continue;
+
+            items.push({
+                text: () => column.Heading,
+                action: () => setXAxis(SlotAxis.XAxisType.Number, columnKey),
+                ticked: () => isXAxis(SlotAxis.XAxisType.Number, columnKey)
+            });
+        }
+
+        return items;
+    };
+
+    /**
      * Opens a window with a slider for the width of a histogram's bins, the chart redrawn as it
      * is slid.  The slider stops at round widths, from about a hundred bins to one or two, and any
      * other width can be typed.
@@ -1210,9 +1282,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         ];
 
         const baseValueHeadings = getBaseValueHeadings();
-        const valueColumns = Ren.DateValueChart_InputColumns.getValueColumns(tabularData);
         const categoryItems = [];
-        const numberItems = [];
+        const numberItems = buildHistogramColumnItems();
 
         for (let i = 0; i < tabularData.ColumnModels.length; i++) {
 
@@ -1224,7 +1295,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
             if (columnKey === props.subdivideColumn) continue;
 
-            // A histogram of a value column counts the rows in each bin.
+            // A column of categories already a value is left as one.
             if (isCategoryColumn(column.ColumnFormat)) {
 
                 if (baseValueHeadings.indexOf(columnKey) !== -1) continue;
@@ -1233,14 +1304,6 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                     text: () => column.Heading,
                     action: () => setXAxis(XAxisType.Category, columnKey),
                     ticked: () => isXAxis(XAxisType.Category, columnKey)
-                });
-            }
-            else if (valueColumns.indexOf(columnKey) !== -1) {
-
-                numberItems.push({
-                    text: () => column.Heading,
-                    action: () => setXAxis(XAxisType.Number, columnKey),
-                    ticked: () => isXAxis(XAxisType.Number, columnKey)
                 });
             }
         }
