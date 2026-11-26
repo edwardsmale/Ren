@@ -1,0 +1,53 @@
+<div class="ren-function-editor-widget ren-value-expression-editor">
+    <div class="ren-function-editor-widget__parameters">
+        <span class="ren-function-editor-widget__parameters-caption"
+              title="Each line is a condition, e.g. value != 0, value * value < 100 or
+rowVals.Qty > 1.  A row is kept where every line holds.
+
+Compare with = (or ==), !=, <, <=, > and >=, and combine conditions with and, or
+and not (or &amp;&amp;, || and !).  Work out numbers with + - * / % and ^, and with
+abs, round, floor, ceil, sqrt, min and max.  Text goes in quotes, e.g.
+rowVals.Brand = &quot;Paper&quot;.
+
+Click a parameter to insert it at the cursor.
+
+Typing the first two letters of a parameter lists the parameters that start with
+them.  Typing rowVals (or a . or [ after it) lists the column IDs it can be read
+by.  Ctrl+Space lists them again; Tab or Enter takes the one selected, and Escape
+closes the list."
+        >Parameters:</span>
+        <span class="ren-function-editor-widget__parameter js-ren-function-editor-parameter"
+              title="The value the histogram bins.">
+            <span class="ren-function-editor-widget__parameter-name">value</span>
+        </span>
+        <span class="ren-function-editor-widget__parameter js-ren-function-editor-parameter"
+              title="The other values in the same row, keyed by column ID and by column heading.
+Read one with rowVals.OrderCount, or with rowVals[&quot;Order Count&quot;] where the key
+has spaces or other characters a name cannot.  A blank reads as equal only to
+another blank.">
+            <span class="ren-function-editor-widget__parameter-name">rowVals</span>
+        </span>
+    </div>
+    <div class="ren-function-editor-widget__description js-ren-value-expression-editor-label"
+         hidden></div>
+    <div class="ren-function-editor-widget__edit-box">
+        <textarea class="ren-function-editor-widget__edit-textarea qa-ren-value-expression-editor-textarea"
+                  spellcheck="false"></textarea>
+        <pre class="ren-function-editor-widget__highlight-pre" aria-hidden="true"></pre>
+        <pre class="ren-function-editor-widget__highlight-pre ren-function-editor-widget__caret-mirror js-ren-function-editor-caret-mirror"
+             aria-hidden="true"></pre>
+    </div>
+    <div class="ren-value-expression-editor__error js-ren-value-expression-editor-error qa-ren-value-expression-editor-error"
+         hidden></div>
+    <div class="ren-function-editor-widget__buttons">
+        <div></div>
+        <div></div>
+        <div class="ren-function-editor-widget__close-buttons">
+            <button class="js-ren-value-expression-editor-ok qa-ren-value-expression-editor-ok"
+                    title="Apply the change and close the popup (Ctrl+Enter)">OK</button>
+            <button class="js-ren-value-expression-editor-cancel qa-ren-value-expression-editor-cancel">Cancel</button>
+            <button class="js-ren-value-expression-editor-apply qa-ren-value-expression-editor-apply"
+                    title="Apply the change without closing the popup (Alt+Enter)">Apply</button>
+        </div>
+    </div>
+</div>

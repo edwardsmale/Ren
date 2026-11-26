@@ -1364,7 +1364,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
         const HistogramFilter = Ren.DateValueChart_HistogramFilter;
 
-        Ren.CreateTextEditorPopupWindow(
+        Ren.ValueExpressionEditorWindow.open(
             "Filter Values of " + slotAxis.columnHeading,
             (slotAxis.valueFilters ?? []).join("\n"),
             text => {
@@ -1384,10 +1384,10 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                 rebuildVisualisation();
             },
             {
-                width: 360,
-                height: 190,
-                label: "Rows are kept whose value meets every line, e.g. value != 0",
-                validate: HistogramFilter.getValueFiltersError
+                label: "Rows are kept whose value meets every line",
+                tabularData,
+                validate: text =>
+                    HistogramFilter.getValueFiltersError(text, tabularData?.columnResolver)
             }
         );
     };

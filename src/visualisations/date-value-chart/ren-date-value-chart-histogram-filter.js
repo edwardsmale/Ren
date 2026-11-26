@@ -14,7 +14,8 @@
  *
  * A histogram can also be filtered by the number each row is binned by, keeping only the rows
  * whose number meets conditions typed one per line, such as "value != 0" to leave out the zeros
- * that would otherwise dwarf the rest (see Ren.ValueExpression).  They are kept as
+ * that would otherwise dwarf the rest, or "rowVals.Qty > 1" to test another of the row's values
+ * (see Ren.ValueExpression).  They are kept as
  * visualisation.xValueFilters.  Unlike the filter's values, they are applied before the bins are
  * worked out, the x axis spanning only the numbers drawn.
  */
@@ -104,9 +105,10 @@ Ren.DateValueChart_HistogramFilter = (() => {
     const parseValueFilters = (text) => readValueFilters(String(text ?? "").split("\n"));
 
     /**
-     * Gets the error in the first of the conditions typed that can't be compiled, or null.
+     * Gets the error in the first of the conditions typed that can't be compiled, or that reads a
+     * column columnResolver, where given, doesn't know, or null.
      */
-    const getValueFiltersError = (text) => {
+    const getValueFiltersError = (text, columnResolver) => {
 
         const lines = String(text ?? "").split("\n");
         const isSeveral = parseValueFilters(text).length > 1;
@@ -115,12 +117,60 @@ Ren.DateValueChart_HistogramFilter = (() => {
 
             if (lines[i].trim() === "") continue;
 
-            const error = Ren.ValueExpression.compile(lines[i]).error;
+            const compiled = Ren.ValueExpression.compile(lines[i]);
+            let error = compiled.error;
+
+            for (let c = 0; !error && columnResolver && c < compiled.columns.length; c++) {
+
+                if (columnResolver.getColumnIndex(compiled.columns[c]) == null) {
+                    error = "There's no column " + compiled.columns[c];
+                }
+            }
 
             if (error) return isSeveral ? "Line " + (i + 1) + ": " + error : error;
         }
 
         return null;
+    };
+
+    /**
+     * Gets the columns the conditions read from rowVals, each once, as typed.
+     */
+    const getValueFilterColumns = (filters) => {
+
+        const columns = [];
+
+        for (let i = 0; i < (filters ?? []).length; i++) {
+
+            const filterColumns = Ren.ValueExpression.compile(filters[i]).columns;
+
+            for (let c = 0; c < filterColumns.length; c++) {
+                if (columns.indexOf(filterColumns[c]) === -1) columns.push(filterColumns[c]);
+            }
+        }
+
+        return columns;
+    };
+
+    /**
+     * Gets the key each column the conditions read is held by in a chart's rows, by the column as
+     * typed, leaving out those columnResolver doesn't know.
+     */
+    const getValueFilterRowKeys = (filters, columnResolver) => {
+
+        const rowKeys = {};
+        const columns = getValueFilterColumns(filters);
+
+        for (let i = 0; i < columns.length; i++) {
+
+            const columnIndex = columnResolver.getColumnIndex(columns[i]);
+
+            if (columnIndex != null) {
+                rowKeys[columns[i]] = columnResolver.getColumnIdOrHeading(columnIndex);
+            }
+        }
+
+        return rowKeys;
     };
 
     /**
@@ -130,9 +180,11 @@ Ren.DateValueChart_HistogramFilter = (() => {
 
     /**
      * Gets the rows whose number in a column meets every condition, those without a number being
-     * left out where there are any.  A condition that can't be compiled is passed over.
+     * left out where there are any.  A condition that can't be compiled is passed over.  rowKeys
+     * maps each column the conditions read from rowVals to its key in the rows (see
+     * getValueFilterRowKeys), a column it leaves out reading as blank.
      */
-    const filterRowsByValue = (rows, columnKey, filters) => {
+    const filterRowsByValue = (rows, columnKey, filters, rowKeys) => {
 
         if (!filters || filters.length === 0) return rows;
 
@@ -148,6 +200,10 @@ Ren.DateValueChart_HistogramFilter = (() => {
         if (tests.length === 0) return rows;
 
         const readNumber = Ren.DateValueChart_SlotAxis.readNumber;
+        const columns = Object.keys(rowKeys ?? {});
+
+        // Refilled for each row rather than built afresh.
+        const rowVals = {};
 
         return rows.filter(row => {
 
@@ -155,8 +211,10 @@ Ren.DateValueChart_HistogramFilter = (() => {
 
             if (number == null || !isFinite(number)) return false;
 
+            for (let c = 0; c < columns.length; c++) rowVals[columns[c]] = row[rowKeys[columns[c]]];
+
             for (let i = 0; i < tests.length; i++) {
-                if (!tests[i](number)) return false;
+                if (!tests[i](number, rowVals)) return false;
             }
 
             return true;
@@ -272,6 +330,8 @@ Ren.DateValueChart_HistogramFilter = (() => {
         parseValueFilters,
         getValueFiltersError,
         getValueFiltersLabel,
+        getValueFilterColumns,
+        getValueFilterRowKeys,
         filterRowsByValue,
         getValueLabel,
         getValuesLabel,

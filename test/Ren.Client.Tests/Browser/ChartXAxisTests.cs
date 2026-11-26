@@ -187,7 +187,7 @@ public class ChartXAxisTests : BrowserTest
         await CreateHistogramAsync();
 
         var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
-        var editor = Ren.Root.Locator(".ren-text-editor-popup");
+        var editor = Ren.Root.Locator(".ren-value-expression-editor");
         var okButton = editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true });
 
         async Task<int> CountAsync() =>
@@ -200,7 +200,7 @@ public class ChartXAxisTests : BrowserTest
         await items.Filter(new() { HasTextString = "Filter values" }).ClickAsync();
         await editor.Locator("textarea").FillAsync("value != 70\nvalue <");
         await okButton.ClickAsync();
-        await Expect(editor.Locator(".ren-text-editor-popup__error")).ToContainTextAsync("Line 2: ");
+        await Expect(editor.Locator(".ren-value-expression-editor__error")).ToContainTextAsync("Line 2: ");
         await Poll(CountAsync).ToBe(8);
 
         // 70 and 190 are the least and greatest, so the bins are worked out from the rest.
@@ -234,6 +234,18 @@ public class ChartXAxisTests : BrowserTest
         await editor.Locator("textarea").FillAsync("value * value < 10000");
         await okButton.ClickAsync();
         await Poll(CountAsync).ToBe(3);
+
+        // Typing rowVals and a dot lists the columns it can be read by, Tab taking the first.
+        await PickerLabelled("Filter values:").ClickAsync();
+        await editor.Locator("textarea").FillAsync("");
+        await editor.Locator("textarea").PressSequentiallyAsync("rowVals.Cat");
+
+        var suggestions = Ren.Root.Locator(".qa-ren-function-editor-auto-complete-item");
+
+        await Expect(suggestions.First).ToContainTextAsync("Category");
+        await editor.Locator("textarea").PressAsync("Tab");
+        await Poll(() => editor.Locator("textarea").InputValueAsync())
+            .ToMatch(@"^rowVals(\.|\[).*Category");
     }
 
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]

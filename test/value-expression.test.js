@@ -103,6 +103,56 @@ describe("Ren.ValueExpression", () => {
     test("compile_NeverEvaluatesScript", () => {
 
         expect(getError("alert(1) > 0")).toMatch(/^"alert" isn't known/);
-        expect(getError("value.constructor > 0")).toBe("\".\" isn't understood");
+        expect(getError("value.constructor > 0")).toBe("Didn't expect \".\"");
+    });
+
+    test("compile_RowVals_ReadTheRowsOtherValues", () => {
+
+        const compiled = ValueExpression.compile(
+            "rowVals.Qty > 1 and rowVals[\"Order Qty\"] * value < 100 or rowVals['and'] = 1"
+        );
+
+        expect(compiled.error).toBeNull();
+        expect(compiled.columns).toEqual(["Qty", "Order Qty", "and"]);
+        expect(compiled.test(5, { "Qty": 2, "Order Qty": "10" })).toBe(true);
+        expect(compiled.test(5, { "Qty": 2, "Order Qty": 20 })).toBe(false);
+        expect(compiled.test(5, { "Qty": 1, "Order Qty": 10 })).toBe(false);
+        expect(compiled.test(5, { "and": "1" })).toBe(true);
+
+        // Without the row, its values read as blank.
+        expect(compiled.test(5)).toBe(false);
+    });
+
+    test("compile_RowValsText_ComparesAsText", () => {
+
+        const compiled = ValueExpression.compile("rowVals.Brand = \"Paper\" and value > 0");
+
+        expect(compiled.test(1, { Brand: "Paper" })).toBe(true);
+        expect(compiled.test(1, { Brand: "Pens" })).toBe(false);
+        expect(compiled.test(1, { Brand: "  Paper " })).toBe(true);
+        expect(ValueExpression.compile("rowVals.Brand < 'Q'").test(1, { Brand: "Paper" })).toBe(true);
+        expect(ValueExpression.compile("rowVals.Brand > 0").test(1, { Brand: "Paper" })).toBe(false);
+        expect(ValueExpression.compile("rowVals.Brand != 0").test(1, { Brand: "Paper" })).toBe(true);
+    });
+
+    test("compile_RowValsBlank_EqualsOnlyBlank", () => {
+
+        const isBlank = ValueExpression.compile("rowVals.Qty = rowVals.Missing");
+        const isPositive = ValueExpression.compile("rowVals.Qty > 0");
+
+        expect(isBlank.test(1, { Qty: "" })).toBe(true);
+        expect(isBlank.test(1, { Qty: 0 })).toBe(false);
+        expect(isPositive.test(1, { Qty: null })).toBe(false);
+        expect(ValueExpression.compile("rowVals.Qty + 1 > 0").test(1, { Qty: "x" })).toBe(false);
+    });
+
+    test("compile_MalformedRowVals_IsAnError", () => {
+
+        expect(getError("rowVals > 1")).toMatch(/^Follow rowVals with a column/);
+        expect(getError("rowVals.1 > 1")).toBe("Expected a column after \"rowVals.\" but found \"1\"");
+        expect(getError("rowVals[Qty] > 1")).toMatch(/^Expected a column in quotes/);
+        expect(getError("rowVals[\"Qty\" > 1")).toBe("Expected \"]\" but found \">\"");
+        expect(getError("rowVals[\"Qty] > 1")).toBe("Text starting \" isn't closed");
+        expect(getError("rowVals.Brand")).toMatch(/^Compare value/);
     });
 });

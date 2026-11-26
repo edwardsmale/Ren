@@ -1,0 +1,21 @@
+// Laid out as the function editor is (see ren-function-editor-widget.scss), for a few short lines.
+.ren-value-expression-editor
+{
+    .ren-function-editor-widget__edit-box
+    {
+        flex-basis: 4rem;
+    }
+
+    &__error
+    {
+        flex-shrink: 0;
+        margin: 0.25rem 0.5rem 0;
+        color: #c00;
+        font-size: 0.875rem;
+
+        &[hidden]
+        {
+            display: none;
+        }
+    }
+}

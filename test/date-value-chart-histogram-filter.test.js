@@ -120,4 +120,40 @@ describe("Ren.DateValueChart_HistogramFilter", () => {
         // A condition that can't be compiled is passed over.
         expect(HistogramFilter.filterRowsByValue(sizedRows, "Size", ["value >"])).toBe(sizedRows);
     });
+
+    test("filterRowsByValue_RowVals_ReadByTheirKeysInTheRows", () => {
+
+        const rows = [
+            { Size: 1, col7: "Paper" },
+            { Size: 2, col7: "Pens" },
+            { Size: 3, col7: "Paper" }
+        ];
+
+        const filters = ["rowVals.Brand = \"Paper\"", "value > 1"];
+
+        expect(HistogramFilter.filterRowsByValue(rows, "Size", filters, { Brand: "col7" }))
+            .toEqual([{ Size: 3, col7: "Paper" }]);
+
+        // A column without a key reads as blank.
+        expect(HistogramFilter.filterRowsByValue(rows, "Size", filters, {})).toEqual([]);
+    });
+
+    test("getValueFilterRowKeys_KeysTheColumnsTheConditionsRead", () => {
+
+        const columnResolver = {
+            getColumnIndex: column => ({ Brand: 7, col7: 7, Size: 1 })[column] ?? null,
+            getColumnIdOrHeading: columnIndex => "col" + columnIndex
+        };
+
+        const filters = ["rowVals.Brand = 'Paper'", "rowVals[\"Size\"] > 1 and rowVals.Brand != ''"];
+
+        expect(HistogramFilter.getValueFilterColumns(filters)).toEqual(["Brand", "Size"]);
+        expect(HistogramFilter.getValueFilterRowKeys(filters.concat("rowVals.Nope > 1"), columnResolver))
+            .toEqual({ Brand: "col7", Size: "col1" });
+
+        expect(HistogramFilter.getValueFiltersError("rowVals.Nope > 1", columnResolver))
+            .toBe("There's no column Nope");
+        expect(HistogramFilter.getValueFiltersError("rowVals.Brand = 'Paper'", columnResolver))
+            .toBeNull();
+    });
 });

@@ -556,9 +556,7 @@ Ren.FilterCompareOperators = (() => {
     // Builds the blank / not-blank test for a cell (whitespace-only counts as blank).
     // A cell holding no number never meets the condition.  One that can't be compiled gives no
     // test, so is passed over as an unknown operator is.
-    const buildExpressionTest = (value) => {
-
-        const compiled = Ren.ValueExpression.compile(value);
+    const buildExpressionTest = (compiled) => {
 
         if (!compiled.test) return null;
 
@@ -568,6 +566,15 @@ Ren.FilterCompareOperators = (() => {
 
             return !isNaN(number) && compiled.test(number);
         };
+    };
+
+    // The counterpart of buildExpressionTest for a condition reading the row's other values, as
+    // (value, rowVals) => boolean, with a format function's first two arguments.
+    const buildExpressionRowTest = (compiled) => (cell, rowVals) => {
+
+        const number = toNumber(cell);
+
+        return !isNaN(number) && compiled.test(number, rowVals);
     };
 
     const buildBlankTest = (operatorId) => {
@@ -783,10 +790,11 @@ Ren.FilterCompareOperators = (() => {
      * Compiles a compare predicate into a per-row test over a column's normalised string value, or
      * null for an unknown operator.  A ranking operator gives a makeScanTest(allValues) to build
      * from the whole column instead, and the custom function operator its source for the caller to
-     * run per row.
+     * run per row.  An expression reading rowVals gives a rowTest(value, rowVals) for the caller to
+     * run per row in place of that source.
      *
      * @returns {{ needsRow: boolean, needsScan: boolean, test: ?function, makeScanTest: ?function,
-     *     functionSpecification: ?string }|null}
+     *     functionSpecification: ?string, rowTest: ?function }|null}
      */
     const compile = (predicate) => {
 
@@ -818,6 +826,24 @@ Ren.FilterCompareOperators = (() => {
             };
         }
 
+        // A condition reading the row's other values through rowVals is tested against the row,
+        // which the caller supplies to its rowTest as it does to a custom function.
+        const compiledExpression = descriptor.group === "Expression"
+            ? Ren.ValueExpression.compile(predicate.value)
+            : null;
+
+        if (compiledExpression?.test && compiledExpression.columns.length > 0) {
+
+            return {
+                needsRow: true,
+                needsScan: false,
+                test: null,
+                makeScanTest: null,
+                functionSpecification: null,
+                rowTest: buildExpressionRowTest(compiledExpression)
+            };
+        }
+
         let test = null;
 
         switch (descriptor.group) {
@@ -828,7 +854,7 @@ Ren.FilterCompareOperators = (() => {
                 test = buildDateTest(predicate.operator, predicate.value, predicate.value2);
                 break;
             case "Blank": test = buildBlankTest(predicate.operator); break;
-            case "Expression": test = buildExpressionTest(predicate.value); break;
+            case "Expression": test = buildExpressionTest(compiledExpression); break;
         }
 
         if (!test) return null;

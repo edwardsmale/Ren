@@ -134,6 +134,15 @@ Ren.DateValueChart_InputColumns = (() => {
             addColumn(columnIndexes, columnResolver, visualisation.histogramFilter.column);
         }
 
+        // The columns a histogram's value filters read through rowVals.
+        if (visualisation.xValueFilters) {
+
+            const HistogramFilter = Ren.DateValueChart_HistogramFilter;
+            const filters = HistogramFilter.readValueFilters(visualisation.xValueFilters);
+
+            addColumns(columnIndexes, columnResolver, HistogramFilter.getValueFilterColumns(filters));
+        }
+
         const settings = visualisation.chartDataGroupingSettings;
 
         if (settings) {

@@ -833,7 +833,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 ? HistogramFilter.filterRowsByValue(
                     calculatedRows,
                     slotAxis.columnKey,
-                    slotAxis.valueFilters
+                    slotAxis.valueFilters,
+                    slotAxis.valueFilterRowKeys
                 )
                 : calculatedRows;
             const rows = HistogramFilter.filterRows(includedRows, filter);

@@ -452,16 +452,17 @@ Ren.FilterPredicates = (() => {
     // The shared body of compileRowFunction and its group-row counterpart: a function specification
     // compiled into (rowToken) => isIncluded, where getCompressedValues(rowToken) is the row of
     // compressed values the function reads through rowVals.  A group's values are a row like any
-    // other, so nothing below cares which it was handed.
+    // other, so nothing below cares which it was handed.  specification may instead be a function
+    // already built, such as a compare expression's rowTest.
     const compileFunctionOverValues = (
         specification, tabularData, valueColumn, getCompressedValues, paras
     ) => {
 
-        let filterFunction;
+        let filterFunction = typeof specification === "function" ? specification : null;
 
         try {
 
-            filterFunction = Ren.FormatFunctions.createFunction(specification, paras);
+            filterFunction ??= Ren.FormatFunctions.createFunction(specification, paras);
         }
         catch (e) {
 
@@ -590,7 +591,7 @@ Ren.FilterPredicates = (() => {
         if (compiled.needsRow) {
 
             return compileRowFunction(
-                compiled.functionSpecification,
+                compiled.rowTest ?? compiled.functionSpecification,
                 tabularData,
                 predicate.column,
                 paras
@@ -884,7 +885,14 @@ Ren.FilterPredicates = (() => {
             case "includeCombinations":
                 return compileCombination(predicate, true, buildReaders) ?? alwaysIncluded;
 
-            case "compare":
+            case "compare": {
+
+                // A compare expression reading rowVals reads the row object as them, by the keys
+                // it holds its values by.
+                const rowTest = Ren.FilterCompareOperators.compile(predicate)?.rowTest;
+
+                if (rowTest) return (dataRow) => rowTest(dataRow[predicate.column], dataRow);
+
                 return compileCompare(
                     predicate,
                     (column, calcFunction) =>
@@ -892,6 +900,7 @@ Ren.FilterPredicates = (() => {
                     (reader) => enumerateRowObjectColumnValues(rows, reader),
                     paras
                 ) ?? alwaysIncluded;
+            }
 
             case "function":
             case "includeRowIndexes":
@@ -914,7 +923,7 @@ Ren.FilterPredicates = (() => {
         if (compiled.needsRow) {
 
             return compileGroupFunction(
-                compiled.functionSpecification,
+                compiled.rowTest ?? compiled.functionSpecification,
                 tabularData,
                 predicate.column,
                 paras

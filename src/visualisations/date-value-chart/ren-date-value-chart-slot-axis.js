@@ -403,6 +403,10 @@ Ren.DateValueChart_SlotAxis = (() => {
         if (columnIndex == null) return null;
 
         const columnKey = columnResolver.getColumnIdOrHeading(columnIndex);
+        const HistogramFilter = Ren.DateValueChart_HistogramFilter;
+        const valueFilters = visualisation.xAxisType === XAxisType.Number
+            ? HistogramFilter.readValueFilters(visualisation.xValueFilters)
+            : [];
 
         return {
             type: visualisation.xAxisType,
@@ -412,11 +416,10 @@ Ren.DateValueChart_SlotAxis = (() => {
             categoryOrder: visualisation.categoryOrder === "Name" ? "Name" : "Value",
             range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange),
             filter: visualisation.xAxisType === XAxisType.Number
-                ? Ren.DateValueChart_HistogramFilter.getSettings(visualisation, columnResolver, columnKey)
+                ? HistogramFilter.getSettings(visualisation, columnResolver, columnKey)
                 : null,
-            valueFilters: visualisation.xAxisType === XAxisType.Number
-                ? Ren.DateValueChart_HistogramFilter.readValueFilters(visualisation.xValueFilters)
-                : []
+            valueFilters,
+            valueFilterRowKeys: HistogramFilter.getValueFilterRowKeys(valueFilters, columnResolver)
         };
     };
 

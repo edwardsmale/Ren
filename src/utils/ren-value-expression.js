@@ -3,13 +3,17 @@
  * test, without eval.  The token value stands for the number tested.  A condition may use:
  *
  *     numbers                 0, 2.5, 1e3
+ *     text                    "Paper" or 'Paper'
+ *     the row's other values  rowVals.Qty or rowVals["Order Qty"], by column heading or ID
  *     arithmetic              + - * / % ^ and brackets, ^ raising to a power
  *     comparisons             < <= > >= = == != <>, chained as in 0 < value < 10
  *     logic                   and or not, or && || !
  *     functions               abs, round, floor, ceil, sqrt, min, max
  *
- * Names are matched ignoring case.  A condition must come out true or false, so "value" alone is
- * refused rather than read as "value is not 0".
+ * Names other than columns' are matched ignoring case.  A condition must come out true or false, so
+ * "value" alone is refused rather than read as "value is not 0".  A row's value reads as a number
+ * where it holds one, as null where it is blank, and otherwise as text.  Text and null compare only
+ * as equal or not, besides text with text, and arithmetic on either gives no number.
  */
 Ren.ValueExpression = (() => {
 
@@ -23,10 +27,12 @@ Ren.ValueExpression = (() => {
         max: { arity: 2, apply: Math.max }
     };
 
+    const ROW_VALUES_NAME = "rowvals";
+
     // Longest first, so "<=" is read as one token rather than "<" then "=".
     const SYMBOLS = [
         "<=", ">=", "==", "!=", "<>", "&&", "||",
-        "<", ">", "=", "!", "+", "-", "*", "/", "%", "^", "(", ")", ","
+        "<", ">", "=", "!", "+", "-", "*", "/", "%", "^", "(", ")", ",", ".", "[", "]"
     ];
 
     const WORD_SYMBOLS = { and: "&&", or: "||", not: "!" };
@@ -41,6 +47,8 @@ Ren.ValueExpression = (() => {
         "!=": (a, b) => a !== b,
         "<>": (a, b) => a !== b
     };
+
+    const EQUALITIES = { "=": true, "==": true, "!=": true, "<>": true };
 
     const ARITHMETIC = {
         "+": (a, b) => a + b,
@@ -61,7 +69,36 @@ Ren.ValueExpression = (() => {
 
     const describe = (token) => token.kind === "end" ? "the end" : "\"" + token.text + "\"";
 
-    // Splits a condition into numbers, names and symbols, each with the text it was read from.
+    const asNumber = (operand) => typeof operand === "number" ? operand : NaN;
+
+    // Reads a row's value as a number where it holds one, null where it is blank, else as text.
+    const readCell = (cell) => {
+
+        if (cell === null || cell === undefined) return null;
+        if (typeof cell === "number") return cell;
+        if (typeof cell === "boolean") return cell ? 1 : 0;
+
+        const text = String(cell).trim();
+
+        if (text === "") return null;
+
+        const number = Number(text);
+
+        return isNaN(number) ? text : number;
+    };
+
+    // Numbers compare as numbers and text as text, ordinally.  Otherwise only equality holds.
+    const compareOperands = (symbol, a, b) => {
+
+        if (typeof a === typeof b && a !== null) return COMPARISONS[symbol](a, b);
+
+        if (EQUALITIES[symbol]) return COMPARISONS[symbol](a, b);
+
+        return false;
+    };
+
+    // Splits a condition into numbers, text, names and symbols, each with the text it was read
+    // from.
     const tokenise = (text) => {
 
         const tokens = [];
@@ -77,7 +114,31 @@ Ren.ValueExpression = (() => {
                 continue;
             }
 
-            const number = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(text.slice(index));
+            if (char === "\"" || char === "'") {
+
+                let end = index + 1;
+                let value = "";
+
+                while (end < text.length && text[end] !== char) {
+
+                    if (text[end] === "\\" && end + 1 < text.length) end++;
+
+                    value += text[end];
+                    end++;
+                }
+
+                if (end >= text.length) fail("Text starting " + char + " isn't closed");
+
+                tokens.push({ kind: "text", text: text.slice(index, end + 1), value });
+                index = end + 1;
+                continue;
+            }
+
+            // Straight after a name, as in rowVals.1, a dot reads the name's member, not a number.
+            const isAfterName = tokens.length > 0 && tokens[tokens.length - 1].kind === "name";
+            const number = char === "." && isAfterName
+                ? null
+                : /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(text.slice(index));
 
             if (number) {
 
@@ -118,9 +179,9 @@ Ren.ValueExpression = (() => {
         return tokens;
     };
 
-    // Parses the tokens by recursive descent into nodes of { evaluate(value), isCondition }, the
-    // loosest binding rule first.
-    const parse = (tokens) => {
+    // Parses the tokens by recursive descent into nodes of { evaluate(value, rowVals), isCondition
+    // }, the loosest binding rule first, noting in columns each column of rowVals read.
+    const parse = (tokens, columns) => {
 
         let position = 0;
 
@@ -132,7 +193,9 @@ Ren.ValueExpression = (() => {
 
         const expect = (symbol) => {
 
-            if (!isSymbol(symbol)) fail("Expected \"" + symbol + "\" but found " + describe(peek()));
+            if (!isSymbol(symbol)) {
+                fail("Expected \"" + symbol + "\" but found " + describe(peek()));
+            }
 
             take();
         };
@@ -162,7 +225,8 @@ Ren.ValueExpression = (() => {
                 const leftNode = left;
 
                 left = {
-                    evaluate: value => leftNode.evaluate(value) || right.evaluate(value),
+                    evaluate: (value, rowVals) =>
+                        leftNode.evaluate(value, rowVals) || right.evaluate(value, rowVals),
                     isCondition: true
                 };
             }
@@ -185,7 +249,8 @@ Ren.ValueExpression = (() => {
                 const leftNode = left;
 
                 left = {
-                    evaluate: value => leftNode.evaluate(value) && right.evaluate(value),
+                    evaluate: (value, rowVals) =>
+                        leftNode.evaluate(value, rowVals) && right.evaluate(value, rowVals),
                     isCondition: true
                 };
             }
@@ -202,7 +267,10 @@ Ren.ValueExpression = (() => {
 
             if (!operand.isCondition) fail("\"" + symbol + "\" needs a comparison after it");
 
-            return { evaluate: value => !operand.evaluate(value), isCondition: true };
+            return {
+                evaluate: (value, rowVals) => !operand.evaluate(value, rowVals),
+                isCondition: true
+            };
         };
 
         // A chain such as a < b < c holds where each neighbouring pair does.
@@ -210,7 +278,7 @@ Ren.ValueExpression = (() => {
 
             const first = parseAdditive();
             const operands = [first];
-            const comparisons = [];
+            const symbols = [];
 
             while (peek().kind === "symbol" && COMPARISONS[peek().symbol]) {
 
@@ -220,21 +288,21 @@ Ren.ValueExpression = (() => {
                 requireNumber(operands[operands.length - 1], token.text);
                 requireNumber(operand, token.text);
 
-                comparisons.push(COMPARISONS[token.symbol]);
+                symbols.push(token.symbol);
                 operands.push(operand);
             }
 
-            if (comparisons.length === 0) return first;
+            if (symbols.length === 0) return first;
 
-            const evaluate = (value) => {
+            const evaluate = (value, rowVals) => {
 
-                let left = operands[0].evaluate(value);
+                let left = operands[0].evaluate(value, rowVals);
 
-                for (let i = 0; i < comparisons.length; i++) {
+                for (let i = 0; i < symbols.length; i++) {
 
-                    const right = operands[i + 1].evaluate(value);
+                    const right = operands[i + 1].evaluate(value, rowVals);
 
-                    if (!comparisons[i](left, right)) return false;
+                    if (!compareOperands(symbols[i], left, right)) return false;
 
                     left = right;
                 }
@@ -261,7 +329,10 @@ Ren.ValueExpression = (() => {
                 const apply = ARITHMETIC[token.symbol];
 
                 left = {
-                    evaluate: value => apply(leftNode.evaluate(value), right.evaluate(value)),
+                    evaluate: (value, rowVals) => apply(
+                        asNumber(leftNode.evaluate(value, rowVals)),
+                        asNumber(right.evaluate(value, rowVals))
+                    ),
                     isCondition: false
                 };
             }
@@ -282,9 +353,12 @@ Ren.ValueExpression = (() => {
 
             requireNumber(operand, token.text);
 
-            if (token.symbol === "+") return operand;
-
-            return { evaluate: value => -operand.evaluate(value), isCondition: false };
+            return {
+                evaluate: token.symbol === "+"
+                    ? (value, rowVals) => asNumber(operand.evaluate(value, rowVals))
+                    : (value, rowVals) => -asNumber(operand.evaluate(value, rowVals)),
+                isCondition: false
+            };
         };
 
         // Binds tighter than a sign, so -value^2 is -(value^2), and to the right, so 2^3^2 is
@@ -303,7 +377,10 @@ Ren.ValueExpression = (() => {
             requireNumber(exponent, "^");
 
             return {
-                evaluate: value => Math.pow(base.evaluate(value), exponent.evaluate(value)),
+                evaluate: (value, rowVals) => Math.pow(
+                    asNumber(base.evaluate(value, rowVals)),
+                    asNumber(exponent.evaluate(value, rowVals))
+                ),
                 isCondition: false
             };
         };
@@ -312,13 +389,13 @@ Ren.ValueExpression = (() => {
 
             const token = peek();
 
-            if (token.kind === "number") {
+            if (token.kind === "number" || token.kind === "text") {
 
                 take();
 
-                const number = token.value;
+                const constant = token.value;
 
-                return { evaluate: () => number, isCondition: false };
+                return { evaluate: () => constant, isCondition: false };
             }
 
             if (token.kind === "name") return parseName();
@@ -337,15 +414,71 @@ Ren.ValueExpression = (() => {
             return fail("Expected a number or value but found " + describe(token));
         };
 
+        // Reads the column after rowVals, as .Name or ["Name"].
+        const parseColumn = () => {
+
+            let column;
+
+            if (isSymbol(".")) {
+
+                take();
+
+                const token = take();
+
+                // A word such as "and" is a column's name here rather than logic.
+                const isWord = token.kind === "name" ||
+                    (token.kind === "symbol" && /^[a-z_]/i.test(token.text));
+
+                if (!isWord) {
+                    fail("Expected a column after \"rowVals.\" but found " + describe(token));
+                }
+
+                column = token.text;
+            }
+            else if (isSymbol("[")) {
+
+                take();
+
+                const token = take();
+
+                if (token.kind !== "text") {
+
+                    fail("Expected a column in quotes after \"rowVals[\" but found "
+                        + describe(token));
+                }
+
+                expect("]");
+
+                column = token.value;
+            }
+            else {
+
+                fail("Follow rowVals with a column, as in rowVals.Qty or rowVals[\"Order Qty\"]");
+            }
+
+            if (columns.indexOf(column) === -1) columns.push(column);
+
+            return {
+                evaluate: (value, rowVals) => rowVals ? readCell(rowVals[column]) : null,
+                isCondition: false
+            };
+        };
+
         const parseName = () => {
 
             const token = take();
 
-            if (token.name === "value") return { evaluate: value => value, isCondition: false };
+            if (token.name === "value") {
+                return { evaluate: value => value, isCondition: false };
+            }
+
+            if (token.name === ROW_VALUES_NAME) return parseColumn();
 
             const func = FUNCTIONS[token.name];
 
-            if (!func) fail("\"" + token.text + "\" isn't known: use value for the value tested");
+            if (!func) {
+                fail("\"" + token.text + "\" isn't known: use value for the value tested");
+            }
 
             expect("(");
 
@@ -365,13 +498,15 @@ Ren.ValueExpression = (() => {
 
             if (args.length !== func.arity) {
 
-                fail(token.name + " takes " + func.arity + " number" + (func.arity === 1 ? "" : "s"));
+                const plural = func.arity === 1 ? "" : "s";
+
+                fail(token.name + " takes " + func.arity + " number" + plural);
             }
 
             return {
-                evaluate: value => func.apply(
-                    args[0].evaluate(value),
-                    args.length > 1 ? args[1].evaluate(value) : undefined
+                evaluate: (value, rowVals) => func.apply(
+                    asNumber(args[0].evaluate(value, rowVals)),
+                    args.length > 1 ? asNumber(args[1].evaluate(value, rowVals)) : undefined
                 ),
                 isCondition: false
             };
@@ -387,10 +522,11 @@ Ren.ValueExpression = (() => {
     };
 
     /**
-     * Compiles a condition into test(value), true where a number meets it, or gets the error found
-     * in it.
+     * Compiles a condition into test(value, rowVals), true where a number meets it, rowVals holding
+     * the row's values by column, or gets the error found in it.  columns names each column the
+     * condition reads from rowVals, as typed.
      *
-     * @returns {{ test: ?function(number): boolean, error: ?string }}
+     * @returns {{ test: ?function(number, ?Object): boolean, columns: string[], error: ?string }}
      */
     const compile = (text) => {
 
@@ -400,15 +536,20 @@ Ren.ValueExpression = (() => {
 
             if (tokens.length === 1) fail("Enter a condition, such as value > 0");
 
-            const root = parse(tokens);
+            const columns = [];
+            const root = parse(tokens, columns);
 
-            return { test: value => !!root.evaluate(value), error: null };
+            return {
+                test: (value, rowVals) => !!root.evaluate(value, rowVals),
+                columns,
+                error: null
+            };
         }
         catch (error) {
 
             if (!error.isValueExpressionError) throw error;
 
-            return { test: null, error: error.message };
+            return { test: null, columns: [], error: error.message };
         }
     };
 
