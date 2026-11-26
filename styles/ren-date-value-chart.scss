@@ -150,12 +150,12 @@
     opacity: 1;
 }
 
-// A histogram's filter selector, at its plot's top right (see DateValueChart_HistogramFilter): a
+// A chart's filter selector, at its plot's top right (see DateValueChart_ChartFilter): a
 // chip naming the values shown behind a filter symbol, as a cross filter's chip does (see
 // ren-visualisation-cross-filter-indicators.scss), for those looking at the chart, with a pencil on
 // hover for those changing it.  Showing every row, it names nothing worth reading, so shows only
 // while the chart is hovered or focused, as the pickers do.
-.ren-date-value-chart-histogram-filter
+.ren-date-value-chart-chart-filter
 {
     position: absolute;
     z-index: 2;
@@ -240,8 +240,8 @@
         }
     }
 }
-.ren-visualisation:hover > .ren-date-value-chart-histogram-filter--showing-all,
-.ren-visualisation--focused > .ren-date-value-chart-histogram-filter--showing-all
+.ren-visualisation:hover > .ren-date-value-chart-chart-filter--showing-all,
+.ren-visualisation--focused > .ren-date-value-chart-chart-filter--showing-all
 {
     opacity: 1;
 }

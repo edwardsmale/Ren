@@ -94,6 +94,42 @@ Ren.DateValueChart_ColumnPickers = (() => {
     };
 
     /**
+     * Appends the pickers of the chart's filter by a column and by its value, where it has them,
+     * the value of the column shown being chosen from a selector on the plot.
+     */
+    const appendFilterPickers = (container, visualisation, pickers) => {
+
+        if (pickers.hasChartFilter()) {
+
+            appendPicker(
+                container,
+                visualisation,
+                "Filter by:",
+                pickers.getFilterColumn() ?? "None",
+                "Change the column the data is filtered by",
+                "buildFilterColumnMenuItems"
+            );
+        }
+
+        if (pickers.hasValueFilters()) {
+
+            const valueFilters = pickers.getValueFilters();
+
+            appendPicker(
+                container,
+                visualisation,
+                "Filter values:",
+                valueFilters.length === 0
+                    ? "None"
+                    : Ren.DateValueChart_ChartFilter.getValueFiltersLabel(valueFilters),
+                "Change the conditions a row's value must meet, such as value != 0",
+                null,
+                () => latestPickersByVisualisation.get(visualisation).openValueFiltersEditor()
+            );
+        }
+    };
+
+    /**
      * Draws the pickers on the chart's element, replacing any drawn before.  pickers is what the
      * chart's menu items know of its columns (see ContextMenuItems_DateValueChart_SeriesColumns).
      */
@@ -112,32 +148,9 @@ Ren.DateValueChart_ColumnPickers = (() => {
         const hasSplitColumn = pickers.hasSplitColumn();
         const container = Ren.HtmlUtils.create("div")._addClass(CLASS_NAME);
 
-        // A histogram is filtered by a column in place of being split by one, the value shown
-        // chosen from a selector on the plot.
+        // A histogram has no split, its filters coming first in its place.
         if (pickers.isHistogram()) {
-
-            appendPicker(
-                container,
-                visualisation,
-                "Filter by:",
-                pickers.getFilterColumn() ?? "None",
-                "Change the column the data is filtered by",
-                "buildFilterColumnMenuItems"
-            );
-
-            const valueFilters = pickers.getValueFilters();
-
-            appendPicker(
-                container,
-                visualisation,
-                "Filter values:",
-                valueFilters.length === 0
-                    ? "None"
-                    : Ren.DateValueChart_HistogramFilter.getValueFiltersLabel(valueFilters),
-                "Change the conditions a row's value must meet, such as value != 0",
-                null,
-                () => latestPickersByVisualisation.get(visualisation).openValueFiltersEditor()
-            );
+            appendFilterPickers(container, visualisation, pickers);
         }
         else if (hasSplitColumn) {
 
@@ -189,6 +202,8 @@ Ren.DateValueChart_ColumnPickers = (() => {
             );
         }
 
+        if (!pickers.isHistogram()) appendFilterPickers(container, visualisation, pickers);
+
         Ren.DateValueChart_SeriesLimit.render(props, container);
 
         if (valueColumn != null) {
@@ -207,7 +222,7 @@ Ren.DateValueChart_ColumnPickers = (() => {
 
         element.appendChild(container);
 
-        Ren.DateValueChart_HistogramFilter.render(
+        Ren.DateValueChart_ChartFilter.render(
             visualisation,
             props,
             e => openMenu(e, visualisation, "buildFilterValueMenuItems")

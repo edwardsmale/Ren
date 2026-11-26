@@ -827,12 +827,32 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         }
     };
 
-    // A histogram is filtered by a column in place of being split by one.
+    // Names the conditions the chart's values are filtered by, where there are any.
+    const getFilterValuesText = () => {
+
+        const valueFilters = props.chartFilter?.valueFilters ?? [];
+
+        if (valueFilters.length === 0) return "Filter values...";
+
+        const filtersText = Ren.DateValueChart_ChartFilter.getValueFiltersLabel(valueFilters);
+
+        return "Filter values (" + filtersText + ")...";
+    };
+
+    const filterValuesMenuItem = {
+        section: "Chart data",
+        text: getFilterValuesText,
+        id: "chart-filter-values",
+        title: "Keeps only the rows whose value meets the conditions typed",
+        visible: () => props.chartFilter?.valueColumnKey != null,
+        action: () => openValueFiltersEditor()
+    };
+
     const filterByMenuItem = {
         section: "Chart data",
         text: "Filter by",
-        id: "histogram-filter-by",
-        visible: () => isHistogram(),
+        id: "chart-filter-column",
+        visible: () => !!props.chartFilter,
         get submenu() {
 
             return buildFilterColumnMenuItems();
@@ -1052,10 +1072,12 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         isHistogram: () => isHistogram(),
         getHistogramColumn: () => props.slotAxis?.columnHeading ?? null,
         buildHistogramColumnMenuItems: () => buildHistogramColumnItems(),
-        getFilterColumn: () => props.slotAxis?.filter?.columnHeading ?? null,
+        hasChartFilter: () => !!props.chartFilter,
+        getFilterColumn: () => props.chartFilter?.filter?.columnHeading ?? null,
         buildFilterColumnMenuItems: () => buildFilterColumnMenuItems(),
         buildFilterValueMenuItems: () => buildFilterValueMenuItems(),
-        getValueFilters: () => props.slotAxis?.valueFilters ?? [],
+        hasValueFilters: () => props.chartFilter?.valueColumnKey != null,
+        getValueFilters: () => props.chartFilter?.valueFilters ?? [],
         openValueFiltersEditor: () => openValueFiltersEditor(),
         getBinWidth: () => props.slotAxis?.binWidth ?? null,
         openBinWidthEditor: point => openBinWidthEditor(point)
@@ -1168,6 +1190,17 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             delete visualisation.xRange;
         }
 
+        // A histogram's conditions test the numbers it bins, and another chart's its value, so
+        // they are dropped where what they test changes.
+        const wasHistogram = visualisation.xAxisType === SlotAxis.XAxisType.Number;
+        const isHistogramNow = xAxisType === SlotAxis.XAxisType.Number;
+
+        if ((wasHistogram || isHistogramNow)
+            && (wasHistogram !== isHistogramNow || visualisation.xColumn !== columnKey)) {
+
+            delete visualisation.filterValues;
+        }
+
         if (!SlotAxis.isSlotAxisType(xAxisType)) {
 
             delete visualisation.xAxisType;
@@ -1178,12 +1211,9 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             return;
         }
 
-        // A bin width chosen for one column's numbers is unlikely to suit another's, nor the
-        // conditions its numbers were filtered by.
+        // A bin width chosen for one column's numbers is unlikely to suit another's.
         if (visualisation.xColumn !== columnKey) {
-
             delete visualisation.xBinWidth;
-            delete visualisation.xValueFilters;
         }
 
         visualisation.xAxisType = xAxisType;
@@ -1235,29 +1265,29 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     };
 
     /**
-     * Filters a histogram by a column, showing every row until values are chosen, or stops
+     * Filters the chart by a column, showing every row until values are chosen, or stops
      * filtering it when passed null.
      */
     const setFilterColumn = (columnKey) => {
 
         if (columnKey == null) {
-            delete visualisation.histogramFilter;
+            delete visualisation.filterBy;
         }
         else {
 
-            visualisation.histogramFilter = { column: columnKey };
+            visualisation.filterBy = { column: columnKey };
         }
 
         rebuildVisualisation();
     };
 
     /**
-     * Shows the rows of a histogram holding any of the given values of its filter's column, or
+     * Shows the rows of the chart holding any of the given values of its filter's column, or
      * every row when given none.
      */
     const setFilterValues = (values) => {
 
-        const filter = visualisation.histogramFilter;
+        const filter = visualisation.filterBy;
 
         if (!filter) return;
 
@@ -1273,12 +1303,12 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     };
 
     /**
-     * Adds a value to those a histogram's filter shows, or takes it away where it is shown.
+     * Adds a value to those the chart's filter shows, or takes it away where it is shown.
      */
     const toggleFilterValue = (value) => {
 
-        const values = Ren.DateValueChart_HistogramFilter
-            .readStoredValues(visualisation.histogramFilter?.values);
+        const values = Ren.DateValueChart_ChartFilter
+            .readStoredValues(visualisation.filterBy?.values);
         const index = values.indexOf(value);
 
         if (index === -1) {
@@ -1292,10 +1322,10 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         setFilterValues(values);
     };
 
-    const getFilterColumnKey = () => props.slotAxis?.filter?.columnKey ?? null;
+    const getFilterColumnKey = () => props.chartFilter?.filter?.columnKey ?? null;
 
     /**
-     * Builds the menu items of the columns a histogram can be filtered by, those of categories,
+     * Builds the menu items of the columns the chart can be filtered by, those of categories,
      * listed by the type of their values.
      */
     const buildFilterColumnMenuItems = () => {
@@ -1303,7 +1333,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         const items = [
             {
                 text: "None",
-                id: "histogram-filter-by-none",
+                id: "chart-filter-column-none",
                 action: () => setFilterColumn(null),
                 ticked: () => getFilterColumnKey() == null
             },
@@ -1332,53 +1362,37 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
         appendColumnTypeGroups(items, groups);
 
-        items.push(Ren.MENU_SEPARATOR, {
-            text: () => {
-
-                const valueFilters = props.slotAxis?.valueFilters ?? [];
-
-                if (valueFilters.length === 0) return "Filter values...";
-
-                const filtersText = Ren.DateValueChart_HistogramFilter
-                    .getValueFiltersLabel(valueFilters);
-
-                return "Filter values (" + filtersText + ")...";
-            },
-            id: "histogram-filter-values",
-            title: "Keeps only the rows whose value meets conditions such as value != 0",
-            action: () => openValueFiltersEditor()
-        });
-
         return items;
     };
 
     /**
-     * Opens a window for the conditions a histogram's values are filtered by, typed one per line.
+     * Opens a window for the conditions the chart's values are filtered by, typed one per line.
      * A condition that can't be compiled is refused, keeping the window open.
      */
     const openValueFiltersEditor = () => {
 
-        const slotAxis = props.slotAxis;
+        const chartFilter = props.chartFilter;
 
-        if (!slotAxis) return;
+        if (chartFilter?.valueColumnKey == null) return;
 
-        const HistogramFilter = Ren.DateValueChart_HistogramFilter;
+        const ChartFilter = Ren.DateValueChart_ChartFilter;
 
         Ren.ValueExpressionEditorWindow.open(
-            "Filter Values of " + slotAxis.columnHeading,
-            (slotAxis.valueFilters ?? []).join("\n"),
+            "Filter Values of " + getColumnLabel(chartFilter.valueColumnKey),
+            chartFilter.valueFilters.join("\n"),
             text => {
 
                 // Where the text arrives from elsewhere than this window, such as the settings
                 // window, the conditions that can't be compiled are dropped.
-                const filters = HistogramFilter.parseValueFilters(text)
+                const filters = ChartFilter.parseValueFilters(text)
                     .filter(filter => !Ren.ValueExpression.compile(filter).error);
 
                 if (filters.length === 0) {
-                    delete visualisation.xValueFilters;
+                    delete visualisation.filterValues;
                 }
                 else {
-                    visualisation.xValueFilters = filters;
+
+                    visualisation.filterValues = filters;
                 }
 
                 rebuildVisualisation();
@@ -1387,27 +1401,27 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                 label: "Rows are kept whose value meets every line",
                 tabularData,
                 validate: text =>
-                    HistogramFilter.getValueFiltersError(text, tabularData?.columnResolver)
+                    ChartFilter.getValueFiltersError(text, tabularData?.columnResolver)
             }
         );
     };
 
     /**
-     * Builds the menu items of the values a histogram's filter can show, after one showing every
+     * Builds the menu items of the values the chart's filter can show, after one showing every
      * row.  Several can be ticked, so the menu stays open as each is.
      */
     const buildFilterValueMenuItems = () => {
 
-        const filter = props.slotAxis?.filter;
+        const filter = props.chartFilter?.filter;
 
         if (!filter) return [];
 
-        const HistogramFilter = Ren.DateValueChart_HistogramFilter;
+        const ChartFilter = Ren.DateValueChart_ChartFilter;
 
         const items = [
             {
-                text: HistogramFilter.SHOW_ALL_TEXT,
-                id: "histogram-filter-show-all",
+                text: ChartFilter.SHOW_ALL_TEXT,
+                id: "chart-filter-show-all",
                 action: () => setFilterValues([]),
                 ticked: () => filter.values.length === 0
             },
@@ -1417,7 +1431,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         for (const value of filter.options) {
 
             items.push({
-                text: HistogramFilter.getValueLabel(value),
+                text: ChartFilter.getValueLabel(value),
                 action: () => toggleFilterValue(value),
                 ticked: () => filter.values.indexOf(value) !== -1,
                 keepsMenuOpen: true
@@ -1638,6 +1652,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         reinstateRemovedSeriesMenuItem,
         splitDataMenuItem,
         filterByMenuItem,
+        filterValuesMenuItem,
         subdivideDataMenuItem,
         columnPickers
     };

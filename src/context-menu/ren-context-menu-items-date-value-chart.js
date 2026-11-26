@@ -543,13 +543,23 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
 
             ensureInputColumns();
 
+            const columnResolver = tabularData?.columnResolver;
+            const valueHeadings = getBaseValueHeadings();
+
             props.chartGroupingEntry = Ren.DateValueChart_GroupingApplyer.initGroupingEntry(
                 visualisation.chartDataGroupingSettings,
                 props.dateHeading,
-                getBaseValueHeadings(),
-                tabularData?.columnResolver,
+                valueHeadings,
+                columnResolver,
                 Ren.ReportInputParameters.getInputParameters(visualisation.containingReport),
-                tabularData?.ColumnModelFormats
+                tabularData?.ColumnModelFormats,
+                null,
+                Ren.DateValueChart_ChartFilter.getEntrySettings(
+                    visualisation,
+                    columnResolver,
+                    Ren.DateValueChart_SlotAxis.getSlotAxisSettings(visualisation, columnResolver),
+                    valueHeadings
+                )
             );
 
             Ren.DateValueChart_MultiChart.applyChartRange(props, props.chartGroupingEntry);
@@ -586,6 +596,10 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
                 );
 
                 props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(
+                    props.chartGroupingEntry
+                );
+
+                props.chartFilter = Ren.DateValueChart_ChartFilter.getProps(
                     props.chartGroupingEntry
                 );
 
@@ -947,6 +961,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             reinstateRemovedSeriesMenuItem,
             splitDataMenuItem,
             subdivideDataMenuItem,
+            filterValuesMenuItem,
             dateColumnMenuItem,
             xAxisMenuItem,
             columnPickers
@@ -1122,6 +1137,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             crossFilteringMenuItem,
             subdivideDataMenuItem,
             filterByMenuItem,
+            filterValuesMenuItem,
             { section: "Chart data", text: "-" },
             showAllSeriesMenuItem,
             showOtherSeriesMenuItem,

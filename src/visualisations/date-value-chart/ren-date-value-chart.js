@@ -405,9 +405,8 @@ Ren.CreateDateValueChart = (() => {
         }
 
         // A grouping level outside the date one splits the data into a series per value of its
-        // column, so that column is never a value column itself.  A histogram is filtered by a
-        // column instead (see Ren.DateValueChart_HistogramFilter), its split kept for when it is
-        // drawn over dates or categories again.
+        // column, so that column is never a value column itself.  A histogram has no split, its
+        // split kept for when it is drawn over dates or categories again.
         const splitColumnKey = slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number
             ? null
             : Ren.DateValueChart_SeriesSplit.getSplitColumnKey(
@@ -480,7 +479,13 @@ Ren.CreateDateValueChart = (() => {
                 columnResolver,
                 Ren.ReportInputParameters.getInputParameters(visualisation.containingReport),
                 tabularData?.ColumnModelFormats,
-                slotAxis
+                slotAxis,
+                Ren.DateValueChart_ChartFilter.getEntrySettings(
+                    visualisation,
+                    columnResolver,
+                    slotAxis,
+                    candidateValueHeadings
+                )
             )
             : null;
 
@@ -547,6 +552,7 @@ Ren.CreateDateValueChart = (() => {
         props.binPeriod = groupingEntry?.binPeriod;
         props.isAllTime = Ren.DateValueChart_GroupingApplyer.hasNoDates(groupingEntry);
         props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(groupingEntry);
+        props.chartFilter = Ren.DateValueChart_ChartFilter.getProps(groupingEntry);
         props.allTimeExtent = groupingEntry?.allTimeExtent ?? null;
 
         // Carried so prepareData can hold the date axis to the filtered range.

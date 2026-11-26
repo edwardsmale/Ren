@@ -437,7 +437,8 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         id: "series-name-in-bars",
         // Left out of the settings window, rather than greyed out, where there are no bars.
         omitWhenHidden: true,
-        title: "Writes the series' name up each of its bars, shortened where a bar is too short",
+        title: "Writes the series' name, or each bar's category, up each of its bars, shortened"
+            + " where a bar is too short",
         visible: () => getTargetSeriesIndexes().some(
             seriesIndex => getSeriesPropertyAt(seriesIndex, "chartType", null)
                 === Ren.SeriesChartTypeEnum.Bar

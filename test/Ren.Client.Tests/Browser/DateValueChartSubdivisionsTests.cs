@@ -388,7 +388,9 @@ public class DateValueChartSubdivisionsTests : BrowserTest
 
         Expect(splitItems).Not.ToContain("Search Terms");
 
-        await Page.Keyboard.PressAsync("Escape");
+        // Click away to close the context menu.
+        await Page.Mouse.ClickAsync(5, 5);
+        await Expect(Ren.Root.Locator(".ren-context-menu")).ToHaveCountAsync(0);
         await SubdivideByAsync("None");
 
         await Expect(Ren.Root.Locator(BarMark)).ToHaveCountAsync(0);

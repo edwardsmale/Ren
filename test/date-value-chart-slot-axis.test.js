@@ -318,47 +318,4 @@ describe("Ren.DateValueChart_SlotAxis", () => {
         expect([3, 5, 7, 10].map(size => isExcluded({ Size: size })))
             .toEqual([true, false, false, true]);
     });
-
-    test("buildSlotPredicates_NumberWithValueFilters_KeepsOnlyTheRowsMeetingThem", () => {
-
-        const slotAxis = {
-            type: "Number",
-            labels: ["0–10"],
-            binWidth: 10,
-            firstEdge: 0,
-            valueFilters: ["value != 0", "value % 2 = 1"]
-        };
-
-        const predicates = SlotAxis.buildSlotPredicates(slotAxis, "Size", SlotAxis.getSlotDate(0));
-
-        const compare = { type: "compare", column: "Size", operator: "valueExpression" };
-
-        expect(predicates.slice(2)).toEqual([
-            { ...compare, value: "value != 0", slot: 2 },
-            { ...compare, value: "value % 2 = 1", slot: 3 }
-        ]);
-
-        const isExcluded = Ren.FilterPredicates.compileRowObjectPredicates(predicates, []);
-
-        expect([0, 1, 2, 3, null].map(size => isExcluded({ Size: size })))
-            .toEqual([true, false, true, false, true]);
-    });
-
-    test("buildSlotPredicates_ValueFiltersReadingRowVals_TestTheWholeRow", () => {
-
-        const slotAxis = {
-            type: "Number",
-            labels: ["0–10"],
-            binWidth: 10,
-            firstEdge: 0,
-            valueFilters: ["rowVals.Shape = 'Round' and value > 1"]
-        };
-
-        const predicates = SlotAxis.buildSlotPredicates(slotAxis, "Size", SlotAxis.getSlotDate(0));
-        const isExcluded = Ren.FilterPredicates.compileRowObjectPredicates(predicates, []);
-
-        expect(isExcluded({ Size: 2, Shape: "Round" })).toBe(false);
-        expect(isExcluded({ Size: 2, Shape: "Square" })).toBe(true);
-        expect(isExcluded({ Size: 1, Shape: "Round" })).toBe(true);
-    });
 });

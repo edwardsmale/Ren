@@ -314,7 +314,7 @@ Ren.FilterCompareOperators = (() => {
         },
 
         // Holds where a number meets a condition such as "value != 0" (see Ren.ValueExpression).
-        // Written for a histogram's value filters as its bins are drilled into; its group is not
+        // Written for a chart's value filters as its data points are drilled into; its group is not
         // among GROUPS, so the pickers don't offer it.
         {
             id: "valueExpression",

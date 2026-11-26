@@ -130,17 +130,17 @@ Ren.DateValueChart_InputColumns = (() => {
             addColumn(columnIndexes, columnResolver, Ren.DateValueChart_RowCount.COUNT_COLUMN);
         }
 
-        if (visualisation.histogramFilter?.column != null) {
-            addColumn(columnIndexes, columnResolver, visualisation.histogramFilter.column);
+        if (visualisation.filterBy?.column != null) {
+            addColumn(columnIndexes, columnResolver, visualisation.filterBy.column);
         }
 
-        // The columns a histogram's value filters read through rowVals.
-        if (visualisation.xValueFilters) {
+        // The columns the chart's value filters read through rowVals.
+        if (visualisation.filterValues) {
 
-            const HistogramFilter = Ren.DateValueChart_HistogramFilter;
-            const filters = HistogramFilter.readValueFilters(visualisation.xValueFilters);
+            const ChartFilter = Ren.DateValueChart_ChartFilter;
+            const filters = ChartFilter.readValueFilters(visualisation.filterValues);
 
-            addColumns(columnIndexes, columnResolver, HistogramFilter.getValueFilterColumns(filters));
+            addColumns(columnIndexes, columnResolver, ChartFilter.getValueFilterColumns(filters));
         }
 
         const settings = visualisation.chartDataGroupingSettings;

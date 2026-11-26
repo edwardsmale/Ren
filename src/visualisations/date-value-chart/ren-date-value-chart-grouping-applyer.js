@@ -244,12 +244,14 @@ Ren.DateValueChart_GroupingApplyer = (() => {
      * @param {Object} slotAxis - Where the chart is drawn across a category or number column
      *   rather than dates, its settings (see Ren.DateValueChart_SlotAxis.getSlotAxisSettings),
      *   whose slots the rows are binned into in place of dates.
+     * @param {Object} chartFilter - What the chart is filtered by (see
+     *   Ren.DateValueChart_ChartFilter.getEntrySettings), applied to the rows before any grouping.
      * @returns {Object|null} A compiled grouping entry ready for applyGrouping, or null if no valid
      *   settings.
      */
     const initGroupingEntry = (
         chartDataGroupingSettings, dateHeading, valueHeadings, columnResolver, paras, columnFormats,
-        slotAxis
+        slotAxis, chartFilter
     ) => {
 
         // The saved settings name their columns alone, so the indexes are rebuilt from the names.
@@ -273,8 +275,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         // A further grouping level splits the data into a series per value of its column (see
         // Ren.DateValueChart_SeriesSplit).  Rows are keyed by column ID or heading, which is the
         // form the split entry names its column in, so the rows can be read by it directly.
-        // A histogram is filtered by a column instead (see Ren.DateValueChart_HistogramFilter), its
-        // split kept for when it is drawn over dates or categories again.
+        // A histogram has no split, its split kept for when it is drawn over dates or categories
+        // again.
         const splitColumnKey = slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number
             ? null
             : Ren.DateValueChart_SeriesSplit.getSplitColumnKey(chartDataGroupingSettings, columnResolver);
@@ -384,6 +386,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 : getBinPeriod(chartDataGroupingSettings),
             isAllTime,
             slotAxis: slotAxis ?? null,
+            chartFilter: chartFilter ?? null,
             dateRange: dateEntry?.dateRange ?? null,
             excludePartialLeadingPeriod: !!dateEntry?.excludePartialLeadingPeriod,
             excludePartialTrailingPeriod: !!dateEntry?.excludePartialTrailingPeriod,
@@ -394,7 +397,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 chartDataGroupingSettings,
                 dateHeading,
                 valueHeadings
-            ) + "|" + (splitColumn?.format ?? "") + (slotAxis ? "|" + JSON.stringify(slotAxis) : ""),
+            ) + "|" + (splitColumn?.format ?? "") + (slotAxis ? "|" + JSON.stringify(slotAxis) : "")
+                + (chartFilter ? "|" + JSON.stringify(chartFilter) : ""),
             binFunctionName: slotAxis
                 ? SLOT_BIN_FUNCTION
                 : isAllTime
@@ -432,7 +436,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             slotFullExtent: null,
             slotShownExtent: null,
             slotStep: null,
-            slotFilterValues: null
+            filterOptions: null
         };
     };
 
@@ -827,17 +831,10 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             // axis keeps still as its filter changes, and only the rows its filter keeps are
             // counted into them.
             const slotAxis = groupingEntry.slotAxis;
-            const filter = slotAxis?.filter ?? null;
-            const HistogramFilter = Ren.DateValueChart_HistogramFilter;
-            const includedRows = slotAxis
-                ? HistogramFilter.filterRowsByValue(
-                    calculatedRows,
-                    slotAxis.columnKey,
-                    slotAxis.valueFilters,
-                    slotAxis.valueFilterRowKeys
-                )
-                : calculatedRows;
-            const rows = HistogramFilter.filterRows(includedRows, filter);
+            const chartFilter = groupingEntry.chartFilter;
+            const filter = chartFilter?.filter ?? null;
+            const { includedRows, rows } =
+                Ren.DateValueChart_ChartFilter.applyEntrySettings(calculatedRows, chartFilter);
 
             // Ranked by the first value column over every row, so the date range does not change
             // which values have a series of their own.  A split keeping every value still keeps
@@ -866,8 +863,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 keptSplitValues,
                 splitValues,
                 slots: slotAxis ? buildSlots(includedRows, groupingEntry) : null,
-                filterValues: filter
-                    ? HistogramFilter.getValues(includedRows, filter.columnKey)
+                filterOptions: filter
+                    ? Ren.DateValueChart_ChartFilter.getValues(includedRows, filter.columnKey)
                     : null,
                 seriesColumns: splitColumnKey
                     ? Ren.DateValueChart_SeriesSplit.buildSeriesColumns(
@@ -960,7 +957,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 groups: grouped.groups,
                 groupOrder: grouped.groupOrder,
                 slots: calculated.slots,
-                filterValues: calculated.filterValues,
+                filterOptions: calculated.filterOptions,
 
                 // Filled in as each bin is first drawn, so a chart zoomed into a month of ten
                 // years of data aggregates that month alone.
@@ -1005,6 +1002,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     const selectBinKeys = (bins, groupingEntry) => {
 
         groupingEntry.seriesColumns = bins.seriesColumns;
+        groupingEntry.filterOptions = bins.filterOptions ?? null;
 
         // A slot axis has no dates for a range to choose among.
         if (groupingEntry.slotAxis) {
@@ -1021,7 +1019,6 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             groupingEntry.slotFullExtent = slots?.fullExtent ?? null;
             groupingEntry.slotShownExtent = slots?.shownExtent ?? null;
             groupingEntry.slotStep = slots?.step ?? null;
-            groupingEntry.slotFilterValues = bins.filterValues ?? null;
             groupingEntry.resolvedDateRange = null;
 
             return bins.groupOrder;

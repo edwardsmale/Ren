@@ -403,10 +403,6 @@ Ren.DateValueChart_SlotAxis = (() => {
         if (columnIndex == null) return null;
 
         const columnKey = columnResolver.getColumnIdOrHeading(columnIndex);
-        const HistogramFilter = Ren.DateValueChart_HistogramFilter;
-        const valueFilters = visualisation.xAxisType === XAxisType.Number
-            ? HistogramFilter.readValueFilters(visualisation.xValueFilters)
-            : [];
 
         return {
             type: visualisation.xAxisType,
@@ -414,12 +410,7 @@ Ren.DateValueChart_SlotAxis = (() => {
             columnHeading: columnResolver.getColumnHeading(columnIndex),
             binWidth: visualisation.xBinWidth > 0 ? Number(visualisation.xBinWidth) : null,
             categoryOrder: visualisation.categoryOrder === "Name" ? "Name" : "Value",
-            range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange),
-            filter: visualisation.xAxisType === XAxisType.Number
-                ? HistogramFilter.getSettings(visualisation, columnResolver, columnKey)
-                : null,
-            valueFilters,
-            valueFilterRowKeys: HistogramFilter.getValueFilterRowKeys(valueFilters, columnResolver)
+            range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange)
         };
     };
 
@@ -441,17 +432,7 @@ Ren.DateValueChart_SlotAxis = (() => {
             keptValues: groupingEntry.slotKeptValues ?? null,
             fullExtent: groupingEntry.slotFullExtent ?? null,
             shownExtent: groupingEntry.slotShownExtent ?? null,
-            step: groupingEntry.slotStep ?? null,
-            valueFilters: groupingEntry.slotAxis.valueFilters ?? [],
-
-            // A histogram's filter, with the values it can be set to as its options.
-            filter: groupingEntry.slotAxis.filter
-                ? {
-
-                    ...groupingEntry.slotAxis.filter,
-                    options: groupingEntry.slotFilterValues ?? []
-                }
-                : null
+            step: groupingEntry.slotStep ?? null
         }
         : null;
 
@@ -472,25 +453,10 @@ Ren.DateValueChart_SlotAxis = (() => {
             const high = low + slotAxis.binWidth;
 
             // In slots of their own, as two compare filters on a column in one slot are ORed.
-            const predicates = [
+            return [
                 { type: "compare", column, operator: "greaterThanOrEqual", value: formatEdge(low) },
                 { type: "compare", column, operator: "lessThan", value: formatEdge(high), slot: 1 }
             ];
-
-            const valueFilters = slotAxis.valueFilters ?? [];
-
-            for (let i = 0; i < valueFilters.length; i++) {
-
-                predicates.push({
-                    type: "compare",
-                    column,
-                    operator: "valueExpression",
-                    value: valueFilters[i],
-                    slot: 2 + i
-                });
-            }
-
-            return predicates;
         }
 
         const values = slotAxis.values ?? [];

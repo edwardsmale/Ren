@@ -33,6 +33,23 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(1);
     }
 
+    [TestMethod("a chart across a text column's categories names each bar by its category")]
+    public async Task AChartAcrossATextColumnsCategoriesNamesEachBarByItsCategory()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Categories of", "Category");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+
+        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 1, "Labels", "Names in bars");
+
+        var names = Ren.Root.Locator(".ren-bar-series-name-label");
+
+        await Poll(async () => (await names.EvaluateAllAsync<string[]>(
+            "labels => labels.map(label => label.getAttribute('data-full-name'))")))
+            .ToEqual(new[] { "Nuts", "Screws" });
+    }
+
     [TestMethod("a histogram of a number column counts the rows in each bin")]
     public async Task AHistogramOfANumberColumnCountsTheRowsInEachBin()
     {
@@ -131,7 +148,7 @@ public class ChartXAxisTests : BrowserTest
         await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Histogram of", "Order Lines");
         await Poll(async () => (await DateValueChart.XAxisLabelsAsync(Ren))[0]).ToBe("70");
 
-        var selector = Ren.Root.Locator(".ren-date-value-chart-histogram-filter");
+        var selector = Ren.Root.Locator(".ren-date-value-chart-chart-filter");
         var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
 
         async Task<int> CountAsync() =>
@@ -149,7 +166,7 @@ public class ChartXAxisTests : BrowserTest
         await Expect(selector).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("--showing-all"));
         await Poll(async () => await PickerLabelled("Filter by:").TextContentAsync() ?? "").ToContain("Category");
 
-        var selectorValue = selector.Locator(".ren-date-value-chart-histogram-filter__value");
+        var selectorValue = selector.Locator(".ren-date-value-chart-chart-filter__value");
 
         await selector.ClickAsync();
         await Poll(() => items.AllTextContentsAsync()).ToEqual(new[] { "Show all", "Nuts", "Screws" });
@@ -163,7 +180,7 @@ public class ChartXAxisTests : BrowserTest
 
         Expect(await Page.EvaluateAsync<string>("""
             () => JSON.stringify(Ren.VisualisationCollection.getVisualisations()
-                .find(visualisation => visualisation.xAxisType !== undefined).histogramFilter)
+                .find(visualisation => visualisation.xAxisType !== undefined).filterBy)
             """)).ToBe("{\"column\":\"Category\",\"values\":[\"Nuts\"]}");
 
         // The menu stays open, so more values can be ticked, each named on the plot.
@@ -195,9 +212,14 @@ public class ChartXAxisTests : BrowserTest
 
         await Poll(CountAsync).ToBe(8);
 
-        // A condition that can't be read is refused, the editor staying open to show why.
+        // The Filter by picker offers only columns, the chart's own menu offering the editor.
         await PickerLabelled("Filter by:").ClickAsync();
-        await items.Filter(new() { HasTextString = "Filter values" }).ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Category");
+        Expect(string.Join("|", await items.AllTextContentsAsync())).Not.ToContain("Filter values");
+        await Page.Mouse.ClickAsync(5, 5);
+
+        // A condition that can't be read is refused, the editor staying open to show why.
+        await DateValueChart.ClickMenuPathAsync(Ren, "Filter values...");
         await editor.Locator("textarea").FillAsync("value != 70\nvalue <");
         await okButton.ClickAsync();
         await Expect(editor.Locator(".ren-value-expression-editor__error")).ToContainTextAsync("Line 2: ");
@@ -212,15 +234,12 @@ public class ChartXAxisTests : BrowserTest
 
         Expect(await Page.EvaluateAsync<string>("""
             () => JSON.stringify(Ren.VisualisationCollection.getVisualisations()
-                .find(visualisation => visualisation.xAxisType !== undefined).xValueFilters)
+                .find(visualisation => visualisation.xAxisType !== undefined).filterValues)
             """)).ToBe("[\"value != 70\",\"value < 190\"]");
 
         // The menu and the picker name the conditions, and the editor opens with them.
         await Expect(PickerLabelled("Filter values:")).ToContainTextAsync("value != 70; value < 190");
-        await PickerLabelled("Filter by:").ClickAsync();
-        await Poll(() => items.AllTextContentsAsync())
-            .ToContain("Filter values (value != 70; value < 190)...");
-        await items.Filter(new() { HasTextString = "Filter values" }).ClickAsync();
+        await DateValueChart.ClickMenuPathAsync(Ren, "Filter values (value != 70; value < 190)...");
         Expect(await editor.Locator("textarea").InputValueAsync()).ToBe("value != 70\nvalue < 190");
 
         await editor.Locator("textarea").FillAsync("");
@@ -246,6 +265,47 @@ public class ChartXAxisTests : BrowserTest
         await editor.Locator("textarea").PressAsync("Tab");
         await Poll(() => editor.Locator("textarea").InputValueAsync())
             .ToMatch(@"^rowVals(\.|\[).*Category");
+    }
+
+    [TestMethod("a chart over dates is filtered by a column's values and by conditions on its value")]
+    public async Task AChartOverDatesIsFilteredByAColumnsValuesAndByConditionsOnItsValue()
+    {
+        await CreateChartAsync("Order Date", "Order Lines");
+
+        var selector = Ren.Root.Locator(".ren-date-value-chart-chart-filter");
+        var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
+        var editor = Ren.Root.Locator(".ren-value-expression-editor");
+
+        async Task<int> TotalAsync() => (int)Math.Round((await ValuesAsync()).Sum(value =>
+            double.TryParse(value.Replace(",", ""), out var number) ? number : 0));
+
+        await Poll(TotalAsync).ToBe(960);
+
+        await PickerLabelled("Filter by:").ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToContain("Category");
+        await items.Filter(new() { HasTextString = "Category" }).ClickAsync();
+
+        await Poll(async () => await selector.TextContentAsync() ?? "").ToContain("Show all");
+        await selector.ClickAsync();
+        await Poll(() => items.AllTextContentsAsync()).ToEqual(new[] { "Show all", "Nuts", "Screws" });
+        await items.Filter(new() { HasTextString = "Nuts" }).ClickAsync();
+        await Poll(TotalAsync).ToBe(605);
+
+        await items.Filter(new() { HasTextString = "Show all" }).ClickAsync();
+        await Poll(TotalAsync).ToBe(960);
+        await Page.Mouse.ClickAsync(5, 5);
+
+        // Its value is its value column's, 190 being the greatest of the order lines.
+        await DateValueChart.ClickMenuPathAsync(Ren, "Filter values...");
+        await editor.Locator("textarea").FillAsync("value < 190");
+        await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
+        await Poll(TotalAsync).ToBe(770);
+        await Expect(PickerLabelled("Filter values:")).ToContainTextAsync("value < 190");
+
+        Expect(await Page.EvaluateAsync<string>("""
+            () => JSON.stringify(Ren.VisualisationCollection.getVisualisations()
+                .find(visualisation => visualisation.filterValues !== undefined).filterValues)
+            """)).ToBe("[\"value < 190\"]");
     }
 
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]

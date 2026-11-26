@@ -304,6 +304,8 @@ Ren.DateValueChart_DataPointGrid = (() => {
 
     const getColumnIdOrHeading = (tabularData, heading) => {
 
+        if (heading == null) return null;
+
         const columnIndex = tabularData.findColumnIndex(heading);
         const columnModel = columnIndex >= 0 ? tabularData.ColumnModels[columnIndex] : null;
 
@@ -333,26 +335,9 @@ Ren.DateValueChart_DataPointGrid = (() => {
 
             const slotColumn = getColumnIdOrHeading(tabularData, props.slotAxis.columnHeading);
 
-            const predicates = slotColumn
+            return slotColumn
                 ? Ren.DateValueChart_SlotAxis.buildSlotPredicates(props.slotAxis, slotColumn, date)
                 : null;
-
-            // A histogram's bin counts only the rows its filter keeps.
-            const filter = props.slotAxis.filter;
-            const filterColumn = predicates && filter?.values.length > 0
-                ? getColumnIdOrHeading(tabularData, filter.columnHeading)
-                : null;
-
-            return filterColumn
-                ? [
-                    ...predicates,
-                    {
-                        type: "includeCombinations",
-                        columns: [filterColumn],
-                        tuples: filter.values.map(value => [value])
-                    }
-                ]
-                : predicates;
         }
 
         if (!column) return null;
@@ -934,6 +919,15 @@ Ren.DateValueChart_DataPointGrid = (() => {
         if (Array.isArray(periodPredicate)) filters.predicates.push(...periodPredicate);
         else if (periodPredicate) filters.predicates.push(periodPredicate);
         if (splitPredicate) filters.predicates.push(splitPredicate);
+
+        // A data point is drawn only from the rows the chart's own filter keeps.
+        const chartFilter = props.chartFilter;
+
+        filters.predicates.push(...Ren.DateValueChart_ChartFilter.buildPredicates(
+            chartFilter,
+            getColumnIdOrHeading(tabularData, chartFilter?.valueColumnHeading),
+            getColumnIdOrHeading(tabularData, chartFilter?.filter?.columnHeading)
+        ));
 
         const subdivideColumn = subdivision
             ? getColumnIdOrHeading(tabularData, props.subdivideColumn)

@@ -1,5 +1,6 @@
 /**
- * Writes a bar series' name up each of its bars, from the bottom left, for a series set to show it.
+ * Writes a bar series' name up each of its bars, from the bottom left, for a series set to show it,
+ * or, across a column's categories, each bar's category.
  * The names are drawn with the chart and placed once the style updater has scaled it, as only then
  * are the bars' and names' on-screen sizes known.  A name too long for its bar is shortened with an
  * ellipsis, and one its bar is too narrow or short for, or that would run into a value label, is
@@ -30,8 +31,8 @@ Ren.DateValueChart_BarSeriesNames = (() => {
     const getDiagnostics = () => lastResult;
 
     /**
-     * Draws a series' name, unplaced, for each of its bars.  The names go into the series' group
-     * in the value label layer, so they fade and hide with its value labels.
+     * Draws a series' name, or each bar's category, unplaced, for each of its bars.  The names go
+     * into the series' group in the value label layer, so they fade and hide with its value labels.
      *
      * @param {Element} seriesGroup - The group the series' bars are drawn in.
      * @param {number} seriesIndex - The series' 0-based index.
@@ -43,9 +44,13 @@ Ren.DateValueChart_BarSeriesNames = (() => {
 
         if (!series || series.showNameInBars !== true) return;
 
-        const name = series.label || props.valueHeadings[seriesIndex];
+        const SlotAxis = Ren.DateValueChart_SlotAxis;
+        const seriesName = series.label || props.valueHeadings[seriesIndex];
 
-        if (!name) return;
+        // Across a column's categories, each bar is named by its category rather than the series.
+        const getName = props.slotAxis?.type === SlotAxis.XAxisType.Category
+            ? row => (row ? SlotAxis.getSlotLabel(props, row[props.dateHeading]) : null)
+            : () => seriesName;
 
         // An overlayed estimate's extra part is left out, as the bar it tops carries the name.
         const barNodes = seriesGroup.querySelectorAll(
@@ -64,6 +69,10 @@ Ren.DateValueChart_BarSeriesNames = (() => {
         for (let i = 0; i < barNodes.length; i++) {
 
             const row = Ren.Svg.getDatum(barNodes[i]);
+            const name = getName(row);
+
+            if (!name) continue;
+
             const value = row ? valueFn(row) : null;
 
             // The wrapper's datum is the bar it names.

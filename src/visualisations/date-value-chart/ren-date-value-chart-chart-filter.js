@@ -1,27 +1,27 @@
 /**
- * A histogram's filter: a column whose values it can be narrowed to some of, in place of the split
- * a chart drawn over dates or categories has, which would stack a histogram's counts into a tangle
- * of series.  It is chosen from the "Filter by:" picker (see Ren.DateValueChart_ColumnPickers) and
- * kept as visualisation.histogramFilter, { column, values }, values unset to show every row.
+ * A chart's filter: a column whose values it can be narrowed to some of, chosen from the "Filter
+ * by:" picker (see Ren.DateValueChart_ColumnPickers) and kept as visualisation.filterBy, { column,
+ * values }, values unset to show every row.  A histogram is filtered by a column in place of the
+ * split other charts have, which would stack its counts into a tangle of series.
  *
  * The values are chosen from a selector drawn at the plot's top right, which reads as a chip naming
  * the values shown, for those looking at the chart, and opens a menu of the column's values when
  * clicked, for those working with it.  Showing every row, it names nothing worth reading, so shows
  * only while the chart is hovered.
  *
- * The bins are worked out from every row, so that the x axis keeps still as the values change,
- * and only the rows holding one of the values are counted into them.
+ * A histogram's bins are worked out from every row, so that the x axis keeps still as the values
+ * change, and only the rows holding one of the values are counted into them.
  *
- * A histogram can also be filtered by the number each row is binned by, keeping only the rows
- * whose number meets conditions typed one per line, such as "value != 0" to leave out the zeros
- * that would otherwise dwarf the rest, or "rowVals.Qty > 1" to test another of the row's values
- * (see Ren.ValueExpression).  They are kept as
- * visualisation.xValueFilters.  Unlike the filter's values, they are applied before the bins are
- * worked out, the x axis spanning only the numbers drawn.
+ * A chart can also be filtered by each row's value, keeping only the rows whose value meets
+ * conditions typed one per line, such as "value != 0" to leave out the zeros, or "rowVals.Qty > 1"
+ * to test another of the row's values (see Ren.ValueExpression).  A histogram's value is the
+ * number it bins, and another chart's its first value column's.  They are kept as
+ * visualisation.filterValues.  Unlike the filter's values, they are applied before a histogram's
+ * bins are worked out, the x axis spanning only the numbers drawn.
  */
-Ren.DateValueChart_HistogramFilter = (() => {
+Ren.DateValueChart_ChartFilter = (() => {
 
-    const CLASS_NAME = "ren-date-value-chart-histogram-filter";
+    const CLASS_NAME = "ren-date-value-chart-chart-filter";
     const SHOW_ALL_TEXT = "Show all";
 
     // Clear of the plot's edges, and of the pickers above it.
@@ -37,13 +37,13 @@ Ren.DateValueChart_HistogramFilter = (() => {
         : [];
 
     /**
-     * Gets a histogram's filter as it is drawn from, as { columnKey, columnHeading, values },
-     * values in order of name as the menu lists them, or empty to show every row, or null where it
-     * has none, its column is gone, or the column is the one the histogram bins.
+     * Gets a chart's filter as it is drawn from, as { columnKey, columnHeading, values }, values
+     * in order of name as the menu lists them, or empty to show every row, or null where it has
+     * none, its column is gone, or the column is the one the chart is drawn across.
      */
-    const getSettings = (visualisation, columnResolver, binnedColumnKey) => {
+    const getSettings = (visualisation, columnResolver, slotColumnKey) => {
 
-        const column = visualisation?.histogramFilter?.column;
+        const column = visualisation?.filterBy?.column;
 
         if (column == null || !columnResolver) return null;
 
@@ -53,12 +53,12 @@ Ren.DateValueChart_HistogramFilter = (() => {
 
         const columnKey = columnResolver.getColumnIdOrHeading(columnIndex);
 
-        if (columnKey === binnedColumnKey) return null;
+        if (columnKey === slotColumnKey) return null;
 
         return {
             columnKey,
             columnHeading: columnResolver.getColumnHeading(columnIndex),
-            values: readStoredValues(visualisation.histogramFilter.values).sort(nameCollator.compare)
+            values: readStoredValues(visualisation.filterBy.values).sort(nameCollator.compare)
         };
     };
 
@@ -81,7 +81,7 @@ Ren.DateValueChart_HistogramFilter = (() => {
     };
 
     /**
-     * Gets the conditions a histogram's values are filtered by, each once, from those stored.
+     * Gets the conditions a chart's values are filtered by, each once, from those stored.
      */
     const readValueFilters = (filters) => {
 
@@ -222,6 +222,111 @@ Ren.DateValueChart_HistogramFilter = (() => {
     };
 
     /**
+     * Gets what a chart is filtered by, as its grouping entry holds it: { filter, valueFilters,
+     * valueFilterRowKeys, valueColumnKey, valueColumnHeading }, the value column being the one the
+     * conditions read as value.  slotAxis is what the chart is drawn across, if not dates (see
+     * Ren.DateValueChart_SlotAxis.getSlotAxisSettings), and valueHeadings its value columns.
+     */
+    const getEntrySettings = (visualisation, columnResolver, slotAxis, valueHeadings) => {
+
+        if (!columnResolver) return null;
+
+        const valueFilters = readValueFilters(visualisation?.filterValues);
+        const isHistogram = slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number;
+        const valueColumnKey = isHistogram ? slotAxis.columnKey : valueHeadings?.[0] ?? null;
+        const valueColumnIndex = valueColumnKey != null
+            ? columnResolver.getColumnIndex(valueColumnKey)
+            : null;
+
+        return {
+            filter: getSettings(visualisation, columnResolver, slotAxis?.columnKey ?? null),
+            valueFilters: valueColumnKey != null ? valueFilters : [],
+            valueFilterRowKeys: getValueFilterRowKeys(valueFilters, columnResolver),
+            valueColumnKey,
+            valueColumnHeading: valueColumnIndex != null
+                ? columnResolver.getColumnHeading(valueColumnIndex)
+                : valueColumnKey
+        };
+    };
+
+    /**
+     * Gets the rows a chart's filter keeps, as { includedRows, rows }: those whose value meets its
+     * conditions, and of those, the ones holding one of its column's values chosen.
+     */
+    const applyEntrySettings = (rows, chartFilter) => {
+
+        if (!chartFilter) return { includedRows: rows, rows };
+
+        const includedRows = filterRowsByValue(
+            rows,
+            chartFilter.valueColumnKey,
+            chartFilter.valueFilters,
+            chartFilter.valueFilterRowKeys
+        );
+
+        return { includedRows, rows: filterRows(includedRows, chartFilter.filter) };
+    };
+
+    /**
+     * Gets what the chart is drawn from of a compiled entry's filter, as props.chartFilter, its
+     * filter's options being the values its column holds, or null where the entry has none.
+     */
+    const getProps = (groupingEntry) => {
+
+        const chartFilter = groupingEntry?.chartFilter;
+
+        if (!chartFilter) return null;
+
+        return {
+            filter: chartFilter.filter
+                ? { ...chartFilter.filter, options: groupingEntry.filterOptions ?? [] }
+                : null,
+            valueFilters: chartFilter.valueFilters,
+            valueColumnKey: chartFilter.valueColumnKey,
+            valueColumnHeading: chartFilter.valueColumnHeading
+        };
+    };
+
+    /**
+     * Gets the row filter predicates keeping the rows a chart's filter keeps, from props.chartFilter
+     * (see getProps), valueColumn and filterColumn naming its value column and its filter's
+     * column in the data.  Each condition is in a slot of its own, as compare filters on a column
+     * in one slot are ORed, clear of those of a histogram's bin on the same column.
+     */
+    const buildPredicates = (chartFilter, valueColumn, filterColumn) => {
+
+        const predicates = [];
+
+        if (!chartFilter) return predicates;
+
+        const valueFilters = valueColumn ? chartFilter.valueFilters ?? [] : [];
+
+        for (let i = 0; i < valueFilters.length; i++) {
+
+            predicates.push({
+                type: "compare",
+                column: valueColumn,
+                operator: "valueExpression",
+                value: valueFilters[i],
+                slot: 2 + i
+            });
+        }
+
+        const filter = chartFilter.filter;
+
+        if (filterColumn && filter?.values.length > 0) {
+
+            predicates.push({
+                type: "includeCombinations",
+                columns: [filterColumn],
+                tuples: filter.values.map(value => [value])
+            });
+        }
+
+        return predicates;
+    };
+
+    /**
      * Gets a value as the selector and its menu name it.
      */
     const getValueLabel = (value) => Ren.ValueDisplayLabel(value);
@@ -269,8 +374,8 @@ Ren.DateValueChart_HistogramFilter = (() => {
     };
 
     /**
-     * Draws the selector on the chart's element, replacing any drawn before, where the chart is a
-     * histogram with a filter.
+     * Draws the selector on the chart's element, replacing any drawn before, where the chart has a
+     * filter.
      *
      * @param {Function} openMenu - Opens the menu of values, given the click.
      */
@@ -282,7 +387,7 @@ Ren.DateValueChart_HistogramFilter = (() => {
 
         element.querySelector(":scope > ." + CLASS_NAME)?.remove();
 
-        const filter = Ren.DateValueChart_SlotAxis.isHistogram(props) ? props.slotAxis.filter : null;
+        const filter = props.chartFilter?.filter ?? null;
 
         if (!filter) return;
 
@@ -333,6 +438,10 @@ Ren.DateValueChart_HistogramFilter = (() => {
         getValueFilterColumns,
         getValueFilterRowKeys,
         filterRowsByValue,
+        getEntrySettings,
+        applyEntrySettings,
+        getProps,
+        buildPredicates,
         getValueLabel,
         getValuesLabel,
         place,

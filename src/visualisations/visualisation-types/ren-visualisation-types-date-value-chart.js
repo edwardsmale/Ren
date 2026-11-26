@@ -22,17 +22,16 @@ Ren.VisualisationTypes_DateValueChart = {
         xBinWidth: "Number",
         categoryOrder: "String",
 
-        // The conditions a histogram's rows must meet by their number in xColumn, such as
-        // "value != 0" (see Ren.DateValueChart_HistogramFilter).
-        xValueFilters: "Array",
 
         // The part of a bar chart's or histogram's x axis shown, where it is zoomed in (see
         // Ren.DateValueChart_SlotRange).
         xRange: "Object",
 
-        // The column a histogram is filtered by, and the values of it shown, as { column, values },
-        // values unset to show every row (see Ren.DateValueChart_HistogramFilter).
-        histogramFilter: "Object",
+        // The column the chart is filtered by, and the values of it shown, as { column, values },
+        // values unset to show every row, and the conditions a row's value must meet, such as
+        // "value != 0" (see Ren.DateValueChart_ChartFilter).
+        filterBy: "Object",
+        filterValues: "Array",
 
         // The screen pixels left clear between periods, half at either side of each, narrowing
         // its bars to keep one period's apart from the next's.  0 by default.
@@ -359,32 +358,24 @@ Ren.VisualisationTypes_DateValueChart = {
                     : undefined
         },
         {
-            name: "xValueFilters",
-            transform: (xValueFilters, visualisation) => {
+            name: "filterValues",
+            transform: (filterValues) => {
 
-                if (visualisation?.xAxisType !== Ren.DateValueChart_SlotAxis.XAxisType.Number) {
-                    return undefined;
-                }
-
-                const filters = Ren.DateValueChart_HistogramFilter.readValueFilters(xValueFilters);
+                const filters = Ren.DateValueChart_ChartFilter.readValueFilters(filterValues);
 
                 return filters.length > 0 ? filters : undefined;
             }
         },
         {
-            name: "histogramFilter",
-            transform: (histogramFilter, visualisation) => {
+            name: "filterBy",
+            transform: (filterBy) => {
 
-                if (visualisation?.xAxisType !== Ren.DateValueChart_SlotAxis.XAxisType.Number) {
-                    return undefined;
-                }
-
-                const column = histogramFilter?.column;
+                const column = filterBy?.column;
 
                 if (typeof column !== "string") return undefined;
 
-                const values = Ren.DateValueChart_HistogramFilter
-                    .readStoredValues(histogramFilter.values);
+                const values = Ren.DateValueChart_ChartFilter
+                    .readStoredValues(filterBy.values);
 
                 return values.length > 0 ? { column, values } : { column };
             }

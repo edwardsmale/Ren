@@ -104,6 +104,10 @@ Ren.CreateDateValueChart_PrepareData = (() => {
                     props.chartGroupingEntry
                 );
 
+                props.chartFilter = Ren.DateValueChart_ChartFilter.getProps(
+                    props.chartGroupingEntry
+                );
+
                 props.allTimeExtent = props.chartGroupingEntry.allTimeExtent;
             }
         }
