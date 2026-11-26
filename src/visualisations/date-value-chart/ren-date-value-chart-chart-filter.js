@@ -7,8 +7,8 @@
  * The values are chosen from a selector drawn at the plot's top right, which reads as a chip naming
  * the values shown, for those looking at the chart, and opens a menu of the column's values when
  * clicked, for those working with it.  Showing every row, it names nothing worth reading, so shows
- * only while the chart is hovered.  Held still for a moment, it can be dragged anywhere, even off
- * the chart, and is kept there as visualisation.filterChipPosition, { left, top }.
+ * only while the chart is hovered.  It can be dragged anywhere, even off the chart, and is kept
+ * there as visualisation.filterChipPosition, { left, top }.
  *
  * A histogram's bins are worked out from every row, so that the x axis keeps still as the values
  * change, and only the rows holding one of the values are counted into them.
@@ -28,10 +28,8 @@ Ren.DateValueChart_ChartFilter = (() => {
     // Clear of the plot's edges, and of the pickers above it.
     const INSET_PX = 4;
 
-    // How long the selector is held still before it can be dragged, and how far it may move
-    // meanwhile.
-    const DRAG_HOLD_MS = 250;
-    const DRAG_HOLD_TOLERANCE_PX = 3;
+    // How far the selector is moved while pressed before it's dragged rather than clicked.
+    const DRAG_THRESHOLD_PX = 4;
 
     // On the page while the selector is dragged, for the cursor shown wherever it's moved.
     const DRAGGING_CLASS_NAME = CLASS_NAME + "-dragging";
@@ -669,13 +667,13 @@ Ren.DateValueChart_ChartFilter = (() => {
     };
 
     /**
-     * Lets the selector be dragged once the press on it has been held still for DRAG_HOLD_MS,
-     * keeping where it's dropped as the chart's filterChipPosition.  A press that moves sooner, or
-     * ends sooner, is left to be a click.
+     * Lets the selector be dragged once the press on it has moved further than DRAG_THRESHOLD_PX,
+     * keeping where it's dropped as the chart's filterChipPosition.  A press that ends sooner is
+     * left to be a click.
      *
      * @param {Function} onDragged - Called as the drag starts.
      */
-    const startHold = (record, downEvent, onDragged) => {
+    const startPress = (record, downEvent, onDragged) => {
 
         const element = record.element;
         const selector = record.selector;
@@ -706,8 +704,6 @@ Ren.DateValueChart_ChartFilter = (() => {
             onDragged();
         };
 
-        const holdTimer = setTimeout(startDrag, DRAG_HOLD_MS);
-
         const getPosition = (moveEvent) => ({
             left: Math.round(start.left + (moveEvent.clientX - startX) / scale),
             top: Math.round(start.top + (moveEvent.clientY - startY) / scale)
@@ -715,7 +711,6 @@ Ren.DateValueChart_ChartFilter = (() => {
 
         const finish = () => {
 
-            clearTimeout(holdTimer);
             document.removeEventListener("mousemove", onMouseMove);
             document.removeEventListener("mouseup", onMouseUp);
             selector.classList.remove(CLASS_NAME + "--dragging");
@@ -727,13 +722,15 @@ Ren.DateValueChart_ChartFilter = (() => {
 
             if (!start) {
 
-                if (Math.abs(moveEvent.clientX - startX) > DRAG_HOLD_TOLERANCE_PX
-                    || Math.abs(moveEvent.clientY - startY) > DRAG_HOLD_TOLERANCE_PX) {
+                if (Math.abs(moveEvent.clientX - startX) <= DRAG_THRESHOLD_PX
+                    && Math.abs(moveEvent.clientY - startY) <= DRAG_THRESHOLD_PX) {
 
-                    clearTimeout(holdTimer);
+                    return;
                 }
 
-                return;
+                startDrag();
+
+                if (!start) return;
             }
 
             // A redraw during the drag replaces the selector.
@@ -942,7 +939,7 @@ Ren.DateValueChart_ChartFilter = (() => {
             e.stopPropagation();
             isDragged = false;
 
-            if (e.button === 0) startHold(record, e, () => isDragged = true);
+            if (e.button === 0) startPress(record, e, () => isDragged = true);
         });
 
         selector.addEventListener("click", e => {

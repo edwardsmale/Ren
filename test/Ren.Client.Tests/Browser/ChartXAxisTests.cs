@@ -308,8 +308,8 @@ public class ChartXAxisTests : BrowserTest
             """)).ToBe("[\"value < 190\"]");
     }
 
-    [TestMethod("a chart's filter chip held still is dragged anywhere, even off the chart, and kept there")]
-    public async Task AChartsFilterChipHeldStillIsDraggedAnywhereAndKeptThere()
+    [TestMethod("a chart's filter chip is dragged anywhere, even off the chart, and kept there")]
+    public async Task AChartsFilterChipIsDraggedAnywhereAndKeptThere()
     {
         await CreateChartAsync("Order Date", "Order Lines");
 
@@ -329,20 +329,25 @@ public class ChartXAxisTests : BrowserTest
 
         async Task<LocatorBoundingBoxResult> BoxAsync() => (await selector.BoundingBoxAsync())!;
 
-        // Moved before it's held long enough, it stays put.
+        // Moved only a little while pressed, it's clicked rather than dragged.
         var before = await BoxAsync();
+        var centreX = before.X + before.Width / 2;
+        var centreY = before.Y + before.Height / 2;
 
-        await selector.HoverAsync();
+        await Page.Mouse.MoveAsync(centreX, centreY);
         await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(before.X - 60, before.Y + before.Height / 2, new() { Steps = 4 });
+        await Page.Mouse.MoveAsync(centreX - 3, centreY + 2);
         await Page.Mouse.UpAsync();
-        await Page.Mouse.ClickAsync(5, 5);
 
+        await Poll(() => items.AllTextContentsAsync()).ToEqual(new[] { "Show all", "Nuts", "Screws" });
         Expect((await BoxAsync()).X).ToBe(before.X);
         Expect(await StoredPositionAsync()).ToBe("null");
 
-        // Held still, it's dragged to below the chart's popup window, with a grabbing hand, though
-        // the window clips what's in it.
+        // Click away to close the context menu.
+        await Page.Mouse.ClickAsync(5, 5);
+
+        // Moved further, it's dragged to below the chart's popup window, with a grabbing hand,
+        // though the window clips what's in it.
         const string ChartElement = """
             Ren.VisualisationCollection.getVisualisations()
                 .find(visualisation => visualisation.filterBy !== undefined).element
@@ -356,9 +361,9 @@ public class ChartXAxisTests : BrowserTest
 
         Task<string> CursorAsync() => Page.EvaluateAsync<string>("() => getComputedStyle(document.body).cursor");
 
-        await selector.HoverAsync();
+        await Page.Mouse.MoveAsync(centreX, centreY);
         await Page.Mouse.DownAsync();
-        await Page.WaitForTimeoutAsync(400);
+        await Page.Mouse.MoveAsync(centreX - 10, centreY);
         await Expect(selector).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("--dragging"));
         Expect(await CursorAsync()).ToBe("grabbing");
         await Page.Mouse.MoveAsync(
