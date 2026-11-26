@@ -85,10 +85,17 @@ Ren.DateValueChart_DateTickFormat = (() => {
 
     /**
      * Gets the tick format for a chart's date axis, which leaves an all-time chart's one tick
-     * unlabelled, as there is no date on it to tell apart from another.
+     * unlabelled, as there is no date on it to tell apart from another.  A histogram's axis is a
+     * scale of numbers, so its ticks are labelled with the bins' edges rather than their ranges.
      */
-    const getAxisTickFormat = (props) =>
-        props.isAllTime && !props.slotAxis ? () => null : getChartTickFormat(props);
+    const getAxisTickFormat = (props) => {
+
+        if (Ren.DateValueChart_SlotAxis.isHistogram(props)) {
+            return date => Ren.DateValueChart_SlotAxis.getEdgeLabel(props, date) ?? "";
+        }
+
+        return props.isAllTime && !props.slotAxis ? () => null : getChartTickFormat(props);
+    };
 
     return {
         getAllTimeLabel,

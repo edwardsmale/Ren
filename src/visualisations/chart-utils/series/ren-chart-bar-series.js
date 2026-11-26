@@ -17,12 +17,17 @@ Ren.ChartBarSeries = (() => {
      *
      * @param {object} props - The chart's rendering values, holding its x scale and date period.
      * @param {Date} date - A date in the period the bar stands for.
+     * A histogram's bars stand edge to edge, as its bins do, so leave no padding.
+     *
      * @param {number} [barPadding] - The padding to leave, where it is not the default.
      */
     const getBarWidth = (props, date, barPadding) => {
 
         const periodWidth = Ren.DateValueChartCalculator.paddedPeriodWidth(props, date);
-        const width = periodWidth * (1 - (barPadding ?? defaultOptions.barPadding));
+        const padding = Ren.DateValueChart_SlotAxis.isHistogram(props)
+            ? 0
+            : barPadding ?? defaultOptions.barPadding;
+        const width = periodWidth * (1 - padding);
 
         return props.barNarrowingRatio ? width * props.barNarrowingRatio : width;
     };

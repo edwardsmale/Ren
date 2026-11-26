@@ -560,11 +560,15 @@ Ren.DateValueChart_Render = (() => {
                     };
                 }
 
-                const originalNarrowingRatio = props.barNarrowingRatio || 1;
+                const originalNarrowingRatio = props.barNarrowingRatio;
+                const isHistogram = Ren.DateValueChart_SlotAxis.isHistogram(props);
+
+                // A histogram's bars fill their bins, whatever width they were dragged to.
+                const narrowingRatio = isHistogram ? 1 : originalNarrowingRatio || 1;
 
                 props.barNarrowingRatio = slotCount > 1
-                    ? originalNarrowingRatio / slotCount
-                    : originalNarrowingRatio;
+                    ? narrowingRatio / slotCount
+                    : narrowingRatio;
 
                 // Taken from the bar series itself, so everything lined up with the bars shares
                 // their width.  A slot's share of the period is already in the narrowing ratio.
@@ -607,7 +611,7 @@ Ren.DateValueChart_Render = (() => {
 
                                 const centerDate = crossValueFn(d);
                                 const periodWidth = Ren.DateValueChartCalculator.paddedPeriodWidth(props, d[props.dateHeading]);
-                                const availableWidth = periodWidth * (1 - 0.04);
+                                const availableWidth = isHistogram ? periodWidth : periodWidth * (1 - 0.04);
                                 const barPixelWidth = availableWidth / slotCount;
                                 const barPixelOffset = (slot - (slotCount - 1) / 2) * barPixelWidth;
                                 const centerPixel = props.xScale.getPixel(centerDate);
@@ -949,8 +953,9 @@ Ren.DateValueChart_Render = (() => {
                         );
                     }
 
-                    // Width is dragged from the bars' sides, which stacked bars do not have free.
-                    if (barGroup && !isStacked) {
+                    // Width is dragged from the bars' sides, which stacked bars do not have free,
+                    // and a histogram's bars are as wide as their bins.
+                    if (barGroup && !isStacked && !isHistogram) {
 
                         const handleSize = 8;
 

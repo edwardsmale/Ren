@@ -23,6 +23,7 @@ Ren.DateValueChart_Axes = (() => {
         wrapAllTickTextElementsInGElements(props);
 
         const ticks = props.chartGroup.querySelectorAll(".ren-x-axis g.tick");
+        const isHistogram = Ren.DateValueChart_SlotAxis.isHistogram(props);
 
         for (let index = 0; index < ticks.length; index++) {
 
@@ -31,11 +32,11 @@ Ren.DateValueChart_Axes = (() => {
             // A tick drawn as a mark alone has no label to place.
             if (!wrapper) continue;
 
-            // Centre the x-axis labels based on each period's length (periods vary in length).
-            const periodWidth = Ren.DateValueChartCalculator.periodWidth(
-                props,
-                Ren.Svg.getDatum(ticks[index])
-            );
+            // Centre the x-axis labels based on each period's length (periods vary in length).  A
+            // histogram's labels are its bins' edges, so stay at their ticks.
+            const periodWidth = isHistogram
+                ? 0
+                : Ren.DateValueChartCalculator.periodWidth(props, Ren.Svg.getDatum(ticks[index]));
 
             wrapper.setAttribute("transform", `translate(${periodWidth / 2} 0)`);
 
@@ -59,7 +60,8 @@ Ren.DateValueChart_Axes = (() => {
      *
      * A period the data only partly fills is drawn from where the axis starts rather than from the
      * period's own start, so the axis' start stands in as that period's tick and its bar is
-     * labelled like any other.  Nothing is ticked at the axis' end: no period starts there.
+     * labelled like any other.  Nothing is ticked at the axis' end, as no period starts there,
+     * except on a histogram, whose last bin's right edge is labelled there.
      */
     const getTickDates = (props, timeInterval) => {
 
@@ -79,6 +81,12 @@ Ren.DateValueChart_Axes = (() => {
         const tickDates = timeInterval.getPeriodStarts(domain[0], domain[1]).filter(startsPeriod);
 
         if (tickDates.length === 0 || tickDates[0] > domain[0]) tickDates.unshift(domain[0]);
+
+        if (Ren.DateValueChart_SlotAxis.isHistogram(props)
+            && tickDates[tickDates.length - 1] < domain[1]) {
+
+            tickDates.push(domain[1]);
+        }
 
         return tickDates;
     };

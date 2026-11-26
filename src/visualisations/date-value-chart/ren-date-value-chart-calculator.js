@@ -78,9 +78,12 @@ Ren.DateValueChartCalculator = (() => {
     /**
      * The width of a period the bars standing for it share: the period's width less the gap the
      * chart leaves between periods (periodGap, in screen pixels), half of it at either side, so
-     * that one period's bars stand clear of the next's.
+     * that one period's bars stand clear of the next's.  A histogram's bins stand edge to edge
+     * whatever gap is set.
      */
     const paddedPeriodWidth = (props, date) => {
+
+        if (Ren.DateValueChart_SlotAxis.isHistogram(props)) return periodWidth(props, date);
 
         const gapPx = Number(props.periodGap) || 0;
         const gap = gapPx > 0 ? gapPx / (props.scaleX || 1) : 0;

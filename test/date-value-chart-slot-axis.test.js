@@ -222,6 +222,31 @@ describe("Ren.DateValueChart_SlotAxis", () => {
         expect(format(Ren.DateUtils.parseDateTimeUniversal(SlotAxis.getSlotDate(5)))).toBe("");
     });
 
+    test("getAxisTickFormat_Histogram_LabelsBinEdges", () => {
+
+        const props = {
+            slotAxis: { type: "Number", labels: ["0–5", "5–10"], binWidth: 5, firstEdge: 0 },
+            isAllTime: true
+        };
+        const format = Ren.DateValueChart_DateTickFormat.getAxisTickFormat(props);
+        const at = index => format(Ren.DateUtils.parseDateTimeUniversal(SlotAxis.getSlotDate(index)));
+
+        expect([0, 1, 2].map(at)).toEqual(["0", "5", "10"]);
+        expect(at(3)).toBe("");
+
+        // Elsewhere, such as in tooltips, a bin is still named by its range.
+        const chartFormat = Ren.DateValueChart_DateTickFormat.getChartTickFormat(props);
+
+        expect(chartFormat(Ren.DateUtils.parseDateTimeUniversal(SlotAxis.getSlotDate(1)))).toBe("5–10");
+    });
+
+    test("isHistogram_NumberAxisOnly", () => {
+
+        expect(SlotAxis.isHistogram({ slotAxis: { type: "Number" } })).toBe(true);
+        expect(SlotAxis.isHistogram({ slotAxis: { type: "Category" } })).toBe(false);
+        expect(SlotAxis.isHistogram({})).toBe(false);
+    });
+
     test("buildSlotPredicates_Category_IncludesItsValue", () => {
 
         const slotAxis = { type: "Category", labels: ["Alpha", "Beta"], values: ["Alpha", "Beta"] };
