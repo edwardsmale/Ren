@@ -1055,6 +1055,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         getFilterColumn: () => props.slotAxis?.filter?.columnHeading ?? null,
         buildFilterColumnMenuItems: () => buildFilterColumnMenuItems(),
         buildFilterValueMenuItems: () => buildFilterValueMenuItems(),
+        getExcludedValues: () => props.slotAxis?.excludedValues ?? [],
+        openExcludedValuesEditor: () => openExcludedValuesEditor(),
         getBinWidth: () => props.slotAxis?.binWidth ?? null,
         openBinWidthEditor: point => openBinWidthEditor(point)
     };

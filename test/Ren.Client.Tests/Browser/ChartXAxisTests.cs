@@ -119,6 +119,7 @@ public class ChartXAxisTests : BrowserTest
         Expect(await PickerLabelled("Subdivide by:").CountAsync()).ToBe(0);
         Expect(await PickerLabelled("Split by:").CountAsync()).ToBe(0);
         Expect(await PickerLabelled("Filter by:").TextContentAsync() ?? "").ToContain("None");
+        Expect(await PickerLabelled("Exclude:").TextContentAsync() ?? "").ToContain("None");
     }
 
     [TestMethod("a histogram filtered by a column counts the rows of the values chosen on its plot")]
@@ -211,7 +212,8 @@ public class ChartXAxisTests : BrowserTest
                 .find(visualisation => visualisation.xAxisType !== undefined).xExcludedValues)
             """)).ToBe("[70,190]");
 
-        // The menu names the values excluded, and the editor opens with them.
+        // The menu and the picker name the values excluded, and the editor opens with them.
+        await Expect(PickerLabelled("Exclude:")).ToContainTextAsync("70, 190");
         await PickerLabelled("Filter by:").ClickAsync();
         await Poll(() => items.AllTextContentsAsync()).ToContain("Exclude values (70, 190)...");
         await items.Filter(new() { HasTextString = "Exclude values" }).ClickAsync();
@@ -221,6 +223,13 @@ public class ChartXAxisTests : BrowserTest
         await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
         await Poll(CountAsync).ToBe(8);
+        await Expect(PickerLabelled("Exclude:")).ToContainTextAsync("None");
+
+        // The picker opens the editor too.
+        await PickerLabelled("Exclude:").ClickAsync();
+        await editor.Locator("textarea").FillAsync("70, 190");
+        await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(80, 160));
     }
 
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]
