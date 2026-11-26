@@ -53,7 +53,7 @@ Ren.DateValueChart_ContextMenu_XAxis = (props, visualisation) => {
                     id: "scale-behaviour-x",
                     submenu: [
                         {
-                            text: "Always Update",
+                            text: "Always update",
                             action: () => setUpdateXScaleBehaviour("AlwaysUpdate"),
                             ticked: () => getUpdateXScaleBehaviour() === "AlwaysUpdate"
                         },

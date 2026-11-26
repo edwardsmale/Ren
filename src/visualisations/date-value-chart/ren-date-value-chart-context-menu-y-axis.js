@@ -579,10 +579,11 @@ Ren.DateValueChart_ContextMenu_YAxis = (props, visualisation) => {
                     text: "Scale behaviour",
                     id: "scale-behaviour-" + idSuffix,
                     submenu: [
-                        scaleBehaviourItem("Always Update", "AlwaysUpdate"),
-                        scaleBehaviourItem("Always Update (1/3)", "AlwaysUpdateOneThird"),
-                        scaleBehaviourItem("Always Update (Halfway)", "AlwaysUpdateHalfway"),
-                        scaleBehaviourItem("Always Update (2/3)", "AlwaysUpdateTwoThirds"),
+                        scaleBehaviourItem("Always update", "AlwaysUpdate"),
+                        scaleBehaviourItem("Always update (2/3)", "AlwaysUpdateTwoThirds"),
+                        scaleBehaviourItem("Always update (Halfway)", "AlwaysUpdateHalfway"),
+                        scaleBehaviourItem("Always update (1/3)", "AlwaysUpdateOneThird"),
+                        Ren.MENU_SEPARATOR,
                         scaleBehaviourItem("Fixed", "Fixed"),
                         scaleBehaviourItem("Ratchet", "Ratchet")
                     ]
