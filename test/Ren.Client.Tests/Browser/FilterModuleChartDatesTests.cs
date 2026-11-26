@@ -38,7 +38,7 @@ public class FilterModuleChartDatesTests : BrowserTest
 
         // As in a report, a slider beneath the pies steps back through the earlier years.
         foreach (var chart in visualisations
-            .Where(visualisation => (string?)visualisation!["visualisationTypeName"] == "DateValueChart"))
+            .Where(visualisation => (string?)visualisation!["visualisationTypeName"] == "Chart"))
             chart!["multiChartSlider"] = true;
 
         if (followChartDates) modules[0]!["followChartDates"] = true;

@@ -100,7 +100,7 @@ __Other common attributes__
 
 __The elements__
 
-The visualisations are `ren-grid`, `ren-key-value-grid`, `ren-date-value-chart`, `ren-calendar`,
+The visualisations are `ren-grid`, `ren-key-value-grid`, `ren-chart`, `ren-calendar`,
 `ren-word-cloud`, `ren-change-chart`, `ren-stat-bar`, `ren-filter-module`, `ren-filters-bar`,
 `ren-paging-bar`, `ren-date-selector`, `ren-date-range-summary`, `ren-content-module`,
 `ren-format-function-content-module`, `ren-html-content`, `ren-tabbed-module`,

@@ -1085,15 +1085,155 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         section: "Dates",
         text: "Date column",
         id: "date-column",
-        visible: () => !!visualisation.chartDataGroupingSettings && !!tabularData?.columnResolver,
+        visible: () => !!visualisation.chartDataGroupingSettings && !!tabularData?.columnResolver
+            && !Ren.DateValueChart_SlotAxis.isSlotAxisType(visualisation.xAxisType),
         get submenu() {
 
             return buildDateColumnMenuItems();
         }
     };
 
+    const SlotAxis = Ren.DateValueChart_SlotAxis;
+
+    /**
+     * Draws the chart across dates, passing no type, or across a column's categories or a
+     * histogram of its numbers.  A split by that same column is dropped, as it would draw each
+     * category's bar in a series of its own.
+     */
+    const setXAxis = (xAxisType, columnKey) => {
+
+        if (!SlotAxis.isSlotAxisType(xAxisType)) {
+
+            delete visualisation.xAxisType;
+            delete visualisation.xColumn;
+
+            rebuildVisualisation();
+
+            return;
+        }
+
+        visualisation.xAxisType = xAxisType;
+        visualisation.xColumn = columnKey;
+
+        const columnIndex = tabularData?.columnResolver?.getColumnIndex(columnKey) ?? null;
+
+        if (columnIndex != null && columnIndex === getCurrentSplitColumnIndex()) {
+
+            setSplitColumn(null);
+
+            return;
+        }
+
+        rebuildVisualisation();
+    };
+
+    const isXAxis = (xAxisType, columnKey) => visualisation.xAxisType === xAxisType
+        && (columnKey === undefined || visualisation.xColumn === columnKey);
+
+    // Dates, then a bar chart of each text column, then a histogram of each number column.
+    const buildXAxisMenuItems = () => {
+
+        const XAxisType = SlotAxis.XAxisType;
+        const items = [
+            {
+                text: "Dates",
+                id: "x-axis-dates",
+                action: () => setXAxis(XAxisType.Date),
+                ticked: () => !SlotAxis.isSlotAxisType(visualisation.xAxisType)
+            }
+        ];
+
+        const baseValueHeadings = getBaseValueHeadings();
+        const valueColumns = Ren.DateValueChart_InputColumns.getValueColumns(tabularData);
+        const categoryItems = [];
+        const numberItems = [];
+
+        for (let i = 0; i < tabularData.ColumnModels.length; i++) {
+
+            const column = tabularData.ColumnModels[i];
+
+            if (Ren.DateValueChart_InputColumns.isInternalColumn(column)) continue;
+
+            const columnKey = column.ColumnIdOrHeading;
+
+            if (columnKey === props.subdivideColumn) continue;
+
+            // A histogram of a value column counts the rows in each bin.
+            if (isCategoryColumn(column.ColumnFormat)) {
+
+                if (baseValueHeadings.indexOf(columnKey) !== -1) continue;
+
+                categoryItems.push({
+                    text: () => column.Heading,
+                    action: () => setXAxis(XAxisType.Category, columnKey),
+                    ticked: () => isXAxis(XAxisType.Category, columnKey)
+                });
+            }
+            else if (valueColumns.indexOf(columnKey) !== -1) {
+
+                numberItems.push({
+                    text: () => column.Heading,
+                    action: () => setXAxis(XAxisType.Number, columnKey),
+                    ticked: () => isXAxis(XAxisType.Number, columnKey)
+                });
+            }
+        }
+
+        if (categoryItems.length) {
+
+            items.push(Ren.MENU_SEPARATOR, {
+                text: "Categories of",
+                id: "x-axis-categories",
+                submenu: categoryItems
+            });
+        }
+
+        if (numberItems.length) {
+
+            items.push(
+                categoryItems.length ? null : Ren.MENU_SEPARATOR,
+                {
+                    text: "Histogram of",
+                    id: "x-axis-histogram",
+                    submenu: numberItems
+                }
+            );
+        }
+
+        items.push(
+            Ren.MENU_SEPARATOR,
+            {
+                text: "Order categories by name",
+                id: "x-axis-order-by-name",
+                visible: () => isXAxis(XAxisType.Category),
+                action: () => {
+
+                    if (visualisation.categoryOrder === "Name") delete visualisation.categoryOrder;
+                    else visualisation.categoryOrder = "Name";
+
+                    rebuildVisualisation();
+                },
+                ticked: () => visualisation.categoryOrder === "Name"
+            }
+        );
+
+        return items.filter(item => item !== null);
+    };
+
+    const xAxisMenuItem = {
+        section: "Dates",
+        text: "X axis",
+        id: "x-axis",
+        visible: () => !!visualisation.chartDataGroupingSettings && !!tabularData?.columnResolver,
+        get submenu() {
+
+            return buildXAxisMenuItems();
+        }
+    };
+
     return {
         dateColumnMenuItem,
+        xAxisMenuItem,
         dataColumnMenuItem,
         addDataSeriesMenuItem,
         assignAxisMenuItem,

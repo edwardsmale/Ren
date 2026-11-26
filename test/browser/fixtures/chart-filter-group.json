@@ -2,7 +2,7 @@
     "settingsVersion": "Fox",
     "visualisations": [
         {
-            "visualisationTypeName": "DateValueChart",
+            "visualisationTypeName": "Chart",
             "sqlFilename": "FilterModuleTests",
             "dataSourceUri": "/test/browser/fixtures/ported/data/FilterModuleTests",
             "reportContext": {
@@ -11,7 +11,7 @@
             },
             "dataGroupingSettingsGroup": "Chart 1",
             "gridStateGroup": "report-context-ChartFilterGroup Chart 1",
-            "visualisationSettingsGroup": "DateValueChart-Chart-1",
+            "visualisationSettingsGroup": "Chart-Chart-1",
             "filterGroup": "Shared filters",
             "clientSide": true,
             "dataTabGroup": "",

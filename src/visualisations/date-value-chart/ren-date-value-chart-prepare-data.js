@@ -96,7 +96,12 @@ Ren.CreateDateValueChart_PrepareData = (() => {
 
                 props.chartDateRange = props.chartGroupingEntry.resolvedDateRange;
                 props.binPeriod = props.chartGroupingEntry.binPeriod;
-                props.isAllTime = !!props.chartGroupingEntry.isAllTime;
+                props.isAllTime = Ren.DateValueChart_GroupingApplyer.hasNoDates(
+                    props.chartGroupingEntry
+                );
+                props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(
+                    props.chartGroupingEntry
+                );
                 props.allTimeExtent = props.chartGroupingEntry.allTimeExtent;
             }
         }

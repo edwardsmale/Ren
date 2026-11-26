@@ -164,7 +164,9 @@ Ren.DataGridCellSelection_DoubleClickVisualisationCreator = (
             text: "Key/Value Grid"
         }];
 
-        const visualisationTypeName = dataGroupingSettings.doubleClick?.visualisationTypeName;
+        const visualisationTypeName = Ren.VisualisationTypes.getCanonicalTypeName(
+            dataGroupingSettings.doubleClick?.visualisationTypeName
+        );
 
         if (visualisationTypeName && visualisationTypeName !== DEFAULT_VISUALISATION_TYPE_NAME) {
 
@@ -215,7 +217,8 @@ Ren.DataGridCellSelection_DoubleClickVisualisationCreator = (
 
         const doubleClick = dataGroupingSettings.doubleClick;
 
-        if (visualisationTypeName === doubleClick?.visualisationTypeName &&
+        if (visualisationTypeName ===
+            Ren.VisualisationTypes.getCanonicalTypeName(doubleClick?.visualisationTypeName) &&
             isVisualisableRow(rowIndex)) {
 
             if (!doubleClick.reportName && !doubleClick.sqlFilename) {

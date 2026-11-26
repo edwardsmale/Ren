@@ -2,7 +2,7 @@ describe("Ren.RenElementParser", () => {
 
     const parse = (attributes) => {
 
-        const element = document.createElement("ren-date-value-chart");
+        const element = document.createElement("ren-chart");
 
         for (const name in attributes) element.setAttribute(name, attributes[name]);
 

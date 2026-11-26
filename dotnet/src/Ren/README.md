@@ -15,7 +15,7 @@ has to serve the data.
 <script src="/ren/ren.js"></script>
 
 <ren-grid src="/data/sales" show-row-and-column-headings />
-<ren-date-value-chart src="/data/sales" />
+<ren-chart src="/data/sales" />
 ```
 
 [Quick start](https://github.com/edwardsmale/Ren/blob/main/docs/quick-start.md) · [Security](https://github.com/edwardsmale/Ren/blob/main/docs/security.md) · [Examples](https://github.com/edwardsmale/Ren/tree/main/examples) ·

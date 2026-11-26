@@ -30,8 +30,25 @@ Ren.ReportSettings_VisualisationPropertiesCollection = (() => {
 
         for (const visualisationKey in visualisationProperties) {
 
-            allVisualisationProperties[visualisationKey] = visualisationProperties[visualisationKey];
+            allVisualisationProperties[getCanonicalKey(visualisationKey)] =
+                visualisationProperties[visualisationKey];
         }
+    };
+
+    /**
+     * Gets a key derived from a type name the type once had as it is now derived (see
+     * Ren.VisualisationPropertiesTransformer.getVisualisationKey), so that properties saved under
+     * the old name are still found.  An element ID is left as it is.
+     */
+    const getCanonicalKey = (visualisationKey) => {
+
+        const spaceIndex = visualisationKey.indexOf(" ");
+        const typeName = spaceIndex === -1 ? visualisationKey : visualisationKey.substring(0, spaceIndex);
+        const canonicalTypeName = Ren.VisualisationTypes.getCanonicalTypeName(typeName);
+
+        if (canonicalTypeName === typeName) return visualisationKey;
+
+        return canonicalTypeName + visualisationKey.substring(typeName.length);
     };
 
     /**

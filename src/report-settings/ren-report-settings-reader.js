@@ -228,6 +228,11 @@ Ren.ReportSettingsReader = (() => {
 
         settings.visualisations ??= [];
         settings.dataSources ??= [];
+
+        for (let i = 0; i < settings.visualisations.length; i++) {
+
+            Ren.VisualisationTypes.normaliseTypeName(settings.visualisations[i]);
+        }
     };
 
     const applyPageReportSettingsDefaults = (settings) => {

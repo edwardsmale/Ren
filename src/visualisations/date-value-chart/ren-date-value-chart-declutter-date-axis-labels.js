@@ -332,6 +332,18 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
      */
     const chooseTicksToLabel = (ticks, props, result) => {
 
+        // A chart's categories or bins have no steps of their own, so are thinned evenly.
+        if (props.slotAxis) {
+
+            const allFitting = fitAroundWideTicks(ticks);
+
+            if (allFitting !== null) return allFitting;
+
+            result.level = "slot-thinned";
+
+            return thinToWhatFits(ticks);
+        }
+
         // Labels pre-thinned to a step (see getLabellableDates) are that step's plus the coarser
         // steps' firsts, which together make no step at all, so are stepped from that one on.
         const firstLevelIndex = props.dateAxisLabelLevelIndex ?? -1;
@@ -382,7 +394,7 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
      * @returns {object} { times, levelIndex }: the times (as milliseconds) to label and the step
      *     they were thinned to (-1 for none), or null to label every tick.
      */
-    const getLabellableDates = (dates, datePeriod, availableWidthPx) => {
+    const getLabellableDates = (dates, datePeriod, availableWidthPx, isSlotAxis = false) => {
 
         const maxLabels = Math.max(
             MIN_LABELS_LABELLED,
@@ -395,7 +407,8 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
 
         for (let i = 0; i < dates.length; i++) ticks.push({ date: dates[i] });
 
-        const levels = getLevels(datePeriod);
+        // A slot axis is thinned evenly, its slots having no steps of dates to be thinned by.
+        const levels = isSlotAxis ? [] : getLevels(datePeriod);
         let levelIndex = -1;
         let coarsest = ticks;
 

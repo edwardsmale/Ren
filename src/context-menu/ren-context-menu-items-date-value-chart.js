@@ -581,7 +581,12 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
                 props.previousYearInputData = normalisedInput;
                 props.chartDateRange = props.chartGroupingEntry?.resolvedDateRange ?? null;
                 props.binPeriod = props.chartGroupingEntry?.binPeriod;
-                props.isAllTime = !!props.chartGroupingEntry?.isAllTime;
+                props.isAllTime = Ren.DateValueChart_GroupingApplyer.hasNoDates(
+                    props.chartGroupingEntry
+                );
+                props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(
+                    props.chartGroupingEntry
+                );
                 props.allTimeExtent = props.chartGroupingEntry?.allTimeExtent ?? null;
             }
         };
@@ -623,6 +628,9 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
          * what the series are, so the columns have to be detected and the data aggregated afresh.
          */
         const rebuildVisualisation = () => {
+
+            // Such as the row count, read where the x axis takes the only value column.
+            ensureInputColumns();
 
             props.skipExtentRecalculation = false;
             Ren.VisualisationSettingsSynchroniser.commitChange(visualisation, props.redrawVisualisation);
@@ -938,6 +946,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             splitDataMenuItem,
             subdivideDataMenuItem,
             dateColumnMenuItem,
+            xAxisMenuItem,
             columnPickers
         } = Ren.ContextMenuItems_DateValueChart_SeriesColumns(chart);
 
@@ -1404,7 +1413,8 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
 
             // Everything the date axis decides, kept together so that there is one place to look
             // for a date: how the dates are binned, which of them are drawn, and what they are
-            // annotated with, after the column they are of.
+            // annotated with, after the column they are of, and what is drawn instead of them.
+            xAxisMenuItem,
             dateColumnMenuItem,
             changeDateGroupingMenuItem,
             dateRangeMenuItem,

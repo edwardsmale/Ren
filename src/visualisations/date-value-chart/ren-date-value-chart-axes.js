@@ -214,7 +214,8 @@ Ren.DateValueChart_Axes = (() => {
             ? Ren.DateValueChart_DeclutterDateAxisLabels.getLabellableDates(
                 tickDates,
                 props.datePeriod,
-                props.innerWidth * (props.scaleX || 1)
+                props.innerWidth * (props.scaleX || 1),
+                !!props.slotAxis
             )
             : null;
         const labelledTimes = labellable ? labellable.times : null;

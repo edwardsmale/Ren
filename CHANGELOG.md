@@ -4,6 +4,11 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Rename date/value charts to charts: `<ren-chart>` replaces `<ren-date-value-chart>`; `DateValueChart` settings still load.
+- Let charts plot across a text column's categories (bar charts) or a number column's bins (histograms).
+
 ## 1.2.7 (2026-11-26)
 
 - Add `openInNewTab` to link tiles, toggled by "Open in new tab" on the tile's menu.

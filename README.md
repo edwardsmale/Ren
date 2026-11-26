@@ -15,7 +15,7 @@ has to serve the data.
 <script src="/ren/ren.js"></script>
 
 <ren-grid src="/data/sales" show-row-and-column-headings />
-<ren-date-value-chart src="/data/sales" />
+<ren-chart src="/data/sales" />
 ```
 
 [Quick start](docs/quick-start.md) · [Security](docs/security.md) · [Examples](examples/) ·
@@ -38,9 +38,10 @@ has to serve the data.
 
 ### Charts
 
-- **Date/value charts**: line, bar, stacked, pie and multi-charts, with trend lines,
+- **Charts**: line, bar, stacked, pie and multi-charts, with trend lines,
   previous-year comparisons, date markers, crosshairs and hover values.  Select date ranges on
-  them, or export them as images.
+  them, or export them as images.  Plot them across dates, a column's categories (bar charts) or
+  a column's numbers (histograms).
 - **Change charts**, showing how each row moved between two periods.
 - **Calendars**, **word clouds**, **stat bars** and **key-value grids**.
 - **Cross-filtering**: click a series or a period to filter everything else on the page.

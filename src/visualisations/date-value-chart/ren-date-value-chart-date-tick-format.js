@@ -75,18 +75,20 @@ Ren.DateValueChart_DateTickFormat = (() => {
             : null) || "All time";
 
     /**
-     * Gets the tick format for a chart's dates: the one for the period it draws, or for an
-     * all-time chart, its label whatever the date.
+     * Gets the tick format for a chart's dates: the one for the period it draws, for a chart drawn
+     * across categories or bins, the slot's label, or for an all-time chart, its label whatever
+     * the date.
      */
-    const getChartTickFormat = (props) =>
-        props.isAllTime ? () => getAllTimeLabel(props) : getTickFormat(props.datePeriod);
+    const getChartTickFormat = (props) => props.slotAxis
+        ? date => Ren.DateValueChart_SlotAxis.getSlotLabel(props, date) ?? ""
+        : props.isAllTime ? () => getAllTimeLabel(props) : getTickFormat(props.datePeriod);
 
     /**
      * Gets the tick format for a chart's date axis, which leaves an all-time chart's one tick
      * unlabelled, as there is no date on it to tell apart from another.
      */
     const getAxisTickFormat = (props) =>
-        props.isAllTime ? () => null : getChartTickFormat(props);
+        props.isAllTime && !props.slotAxis ? () => null : getChartTickFormat(props);
 
     return {
         getAllTimeLabel,

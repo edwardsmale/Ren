@@ -1,6 +1,6 @@
 Ren.VisualisationTypes_DateValueChart = {
-    visualisationTypeName: "DateValueChart",
-    tagName: "ren-date-value-chart",
+    visualisationTypeName: "Chart",
+    tagName: "ren-chart",
     supportsEffects: true,
     supportsFocusMode: true,
     availableOptions: {
@@ -12,6 +12,15 @@ Ren.VisualisationTypes_DateValueChart = {
         valueHeadings: "Array",
         selectedColumns: "Array",
         barNarrowingRatio: "Number",
+
+        // What the chart is drawn across: "Date" (the default), "Category", a bar per value of
+        // xColumn, or "Number", a histogram of xColumn's values in bins xBinWidth wide (unset, a
+        // round width giving about a dozen bins).  Categories are ordered by their first value,
+        // greatest first, or by name where categoryOrder is "Name".
+        xAxisType: "String",
+        xColumn: "String",
+        xBinWidth: "Number",
+        categoryOrder: "String",
 
         // The screen pixels left clear between periods, half at either side of each, narrowing
         // its bars to keep one period's apart from the next's.  0 by default.
@@ -315,6 +324,24 @@ Ren.VisualisationTypes_DateValueChart = {
         "shadeLines",
         "lineShadingOpacity",
         "subdivideColumn",
+        {
+            name: "xAxisType",
+            transform: (xAxisType) =>
+                Ren.DateValueChart_SlotAxis.isSlotAxisType(xAxisType) ? xAxisType : undefined
+        },
+        {
+            // Kept only while it is drawn across, so a chart switched back to dates forgets it.
+            name: "xColumn",
+            transform: (xColumn, visualisation) =>
+                Ren.DateValueChart_SlotAxis.isSlotAxisType(visualisation?.xAxisType)
+                    ? xColumn
+                    : undefined
+        },
+        { name: "xBinWidth", transform: (xBinWidth) => xBinWidth > 0 ? xBinWidth : undefined },
+        {
+            name: "categoryOrder",
+            transform: (categoryOrder) => categoryOrder === "Name" ? categoryOrder : undefined
+        },
         "subdivisionLabels",
         "subdivisionLabelPlacement",
         {

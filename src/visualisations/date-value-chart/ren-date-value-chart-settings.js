@@ -2,7 +2,7 @@
  * The date/value chart's chart-wide settings, each with its default and how it is saved, so that
  * the props it is drawn from, its persistedProperties and its context menu's toggles all take a
  * setting's default from one place.  A setting added here must also be declared in the chart's
- * availableOptions, to be set by a <ren-date-value-chart> attribute, and, unless it is never saved,
+ * availableOptions, to be set by a <ren-chart> attribute, and, unless it is never saved,
  * listed in its persistedProperties, as date-value-chart-settings.test.js checks.
  */
 Ren.DateValueChart_Settings = (() => {
@@ -43,7 +43,7 @@ Ren.DateValueChart_Settings = (() => {
 
     /**
      * A number, left undefined when unset, for the code drawing it to apply its own default.
-     * Numbers are read from a <ren-date-value-chart> attribute's text.
+     * Numbers are read from a <ren-chart> attribute's text.
      */
     const numberSetting = (name, saved = Saved.always) => ({
         name,
@@ -70,7 +70,7 @@ Ren.DateValueChart_Settings = (() => {
     });
 
     /**
-     * Reads a setting a <ren-date-value-chart> attribute states by its enum key name.
+     * Reads a setting a <ren-chart> attribute states by its enum key name.
      */
     const readEnum = (enumObject, defaultValue) => value => typeof value === "string"
         ? Ren.ObjectUtils.getEnumValue(enumObject, value)

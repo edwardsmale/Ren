@@ -117,7 +117,7 @@ Ren.CreateDateValueChartCreator = (() => {
         const dataGroupingSettingsGroup =
             Ren.BegottenVisualisationSettingsGroupProvider.getSettingsGroup(
                 sourceDataGridVisualisation,
-                "DateValueChart"
+                "Chart"
             );
 
         // The source grid's filterGroup, so filters applied to the grid propagate to the chart.
@@ -139,7 +139,7 @@ Ren.CreateDateValueChartCreator = (() => {
             sqlFilename: sourceDataGridVisualisation.sqlFilename,
             dataGroupingSettingsGroup,
             filterGroup,
-            visualisationTypeName: "DateValueChart",
+            visualisationTypeName: "Chart",
             isPopup: true,
             selectedColumns: columns,
             sourceVisualisation: sourceDataGridVisualisation,

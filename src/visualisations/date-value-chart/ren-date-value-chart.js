@@ -331,13 +331,18 @@ Ren.CreateDateValueChart = (() => {
 
         const GroupingEntries = Ren.DateValueChart_GroupingEntries;
         const isGroupingNew = !visualisation.chartDataGroupingSettings;
-        const hasDateGrouping =
-            !!GroupingEntries.getDateEntry(visualisation.chartDataGroupingSettings);
-        const detectedDateHeading =
-            findDateColumn(inputData, selectedColumns, visualisation, columnResolver);
+
+        // A chart drawn across a category or number column has no dates, whatever its grouping
+        // holds, so that switching back to dates finds them as they were.
+        const slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisSettings(visualisation, columnResolver);
+        const hasDateGrouping = !slotAxis
+            && !!GroupingEntries.getDateEntry(visualisation.chartDataGroupingSettings);
+        const detectedDateHeading = slotAxis
+            ? null
+            : findDateColumn(inputData, selectedColumns, visualisation, columnResolver);
 
         // Without a resolver no grouping is made, and the rows are drawn by their own dates.
-        const isDateRequired = !columnResolver || hasDateGrouping;
+        const isDateRequired = !slotAxis && (!columnResolver || hasDateGrouping);
 
         if (!detectedDateHeading && isDateRequired) return "Could not detect date column.";
 
@@ -385,7 +390,7 @@ Ren.CreateDateValueChart = (() => {
                 ?? Ren.DateValueChart_SeriesSplit.getInitialSplitColumn(
                     inputData,
                     selectedColumns,
-                    props.dateHeading,
+                    slotAxis ? slotAxis.columnKey : props.dateHeading,
                     column => columns[resolveColumnKey(columnResolver, column)]
                 );
 
@@ -414,14 +419,20 @@ Ren.CreateDateValueChart = (() => {
             ? columnResolver.getColumnIndex(props.dateHeading)
             : null;
 
+        const slotColumnIndex = slotAxis ? columnResolver.getColumnIndex(slotAxis.columnKey) : null;
+
         const isDateOrSplitColumn = (heading) => {
 
             if (heading === detectedDateHeading) return true;
+            if (slotAxis && heading === slotAxis.columnKey) return true;
 
             const columnIndex = columnResolver?.getColumnIndex(heading) ?? null;
 
-            return columnIndex != null
-                && (columnIndex === dateColumnIndex || columnIndex === splitColumnIndex);
+            return columnIndex != null && (
+                columnIndex === dateColumnIndex ||
+                columnIndex === splitColumnIndex ||
+                columnIndex === slotColumnIndex
+            );
         };
 
         // A column of dates the chart is not grouped by, such as one it was grouped by until the
@@ -460,7 +471,8 @@ Ren.CreateDateValueChart = (() => {
                 candidateValueHeadings,
                 columnResolver,
                 Ren.ReportInputParameters.getInputParameters(visualisation.containingReport),
-                tabularData?.ColumnModelFormats
+                tabularData?.ColumnModelFormats,
+                slotAxis
             )
             : null;
 
@@ -525,7 +537,8 @@ Ren.CreateDateValueChart = (() => {
         // otherwise have run to more points than the chart can draw.  The entry is compiled
         // afresh here on every draw, so zooming back in reinstates the settings' own bins.
         props.binPeriod = groupingEntry?.binPeriod;
-        props.isAllTime = !!groupingEntry?.isAllTime;
+        props.isAllTime = Ren.DateValueChart_GroupingApplyer.hasNoDates(groupingEntry);
+        props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(groupingEntry);
         props.allTimeExtent = groupingEntry?.allTimeExtent ?? null;
 
         // Carried so prepareData can hold the date axis to the filtered range.
@@ -580,6 +593,10 @@ Ren.CreateDateValueChart = (() => {
         // Added back once the series the data holds have theirs (see addSeries).
         const otherSeriesSettings = Ren.DateValueChart_OtherSeries.extractSettings(visualisation);
 
+        // Rows counted where the x axis takes the only value column are named by neither the
+        // series nor the selected columns, so are kept as they are.
+        const isNamedBySettings = !(slotAxis && candidateValueHeadings[0] === countColumn);
+
         // Split series come and go with the data, so rather than being filtered to the saved
         // series they are ordered by the most each reaches over every date.  Their settings follow
         // them by column, below.
@@ -593,13 +610,14 @@ Ren.CreateDateValueChart = (() => {
         }
         // Series column names are authoritative; selectedColumns serves settings that pre-date
         // them.
-        else if (visualisation.series && visualisation.series.length > 0 && visualisation.series[0].column) {
+        else if (isNamedBySettings && visualisation.series && visualisation.series.length > 0 && visualisation.series[0].column) {
 
             props.valueHeadings = visualisation.series
                 .map(s => s.column)
                 .filter(h => props.valueHeadings.includes(h));
         }
-        else if (visualisation.selectedColumns && visualisation.selectedColumns.length > 0) {
+        else if (isNamedBySettings
+            && visualisation.selectedColumns && visualisation.selectedColumns.length > 0) {
 
             props.valueHeadings = visualisation.selectedColumns
                 .filter(h => h !== props.dateHeading && props.valueHeadings.includes(h));
@@ -893,13 +911,18 @@ Ren.CreateDateValueChart = (() => {
         // The bin function sets the plotted points' granularity, so the period comes from it rather
         // than from raw data that may be finer (e.g. daily rows under monthly bars).  All time's
         // one point is drawn a year wide, which fills the axis.
-        const periodFromBin = props.isAllTime
-            ? Ren.DatePeriodEnum.Year
-            : props.binPeriod ?? Ren.DateValueChart_GroupingApplyer.getBinPeriod(
-                visualisation.chartDataGroupingSettings
-            );
+        // A slot axis draws each category or bin a day wide.
+        const periodFromBin = props.slotAxis
+            ? Ren.DatePeriodEnum.Day
+            : props.isAllTime
+                ? Ren.DatePeriodEnum.Year
+                : props.binPeriod ?? Ren.DateValueChart_GroupingApplyer.getBinPeriod(
+                    visualisation.chartDataGroupingSettings
+                );
 
-        const specifiedPeriod = Ren.DatePeriodEnum.Parse(visualisation.datePeriod);
+        const specifiedPeriod = props.slotAxis
+            ? Ren.DatePeriodEnum.Auto
+            : Ren.DatePeriodEnum.Parse(visualisation.datePeriod);
 
         if (specifiedPeriod === Ren.DatePeriodEnum.Auto) {
 
@@ -1081,7 +1104,7 @@ Ren.CreateDateValueChart = (() => {
     });
 
     return Ren.BaseVisualisationCreator({
-        visualisationName: "DateValueChart",
+        visualisationName: "Chart",
         detectColumns,
         getInitialisation,
         renderVisualisation,

@@ -300,15 +300,15 @@
             "visualisationWidth": "60rem"
         },
         {
-            "visualisationTypeName": "DateValueChart",
+            "visualisationTypeName": "Chart",
             "dataSourceUri": "/test/browser/fixtures/readme/sales.json",
             "reportContext": {
                 "reportContextGuid": "report-context-Readme",
                 "reportName": "Readme"
             },
-            "dataGroupingSettingsGroup": "Sales -|- GridSet -|- DateValueChart",
+            "dataGroupingSettingsGroup": "Sales -|- GridSet -|- Chart",
             "gridStateGroup": "report-context-Readme Sales 1[1]",
-            "visualisationSettingsGroup": "DateValueChart-Readme-Revenue",
+            "visualisationSettingsGroup": "Chart-Readme-Revenue",
             "axisLabelFontSize": 11,
             "barLayout": "SideBySide",
             "barNarrowingRatio": 0.9275,
@@ -460,15 +460,15 @@
             "visualisationWidth": "81rem"
         },
         {
-            "visualisationTypeName": "DateValueChart",
+            "visualisationTypeName": "Chart",
             "dataSourceUri": "/test/browser/fixtures/readme/sales.json",
             "reportContext": {
                 "reportContextGuid": "report-context-Readme",
                 "reportName": "Readme"
             },
-            "dataGroupingSettingsGroup": "Sales -|- GridSet -|- DateValueChart -|- Orders",
+            "dataGroupingSettingsGroup": "Sales -|- GridSet -|- Chart -|- Orders",
             "gridStateGroup": "report-context-Readme Sales 1[2]",
-            "visualisationSettingsGroup": "DateValueChart-Readme-Orders",
+            "visualisationSettingsGroup": "Chart-Readme-Orders",
             "axisLabelFontSize": 11,
             "barLayout": "Overlayed",
             "barNarrowingRatio": 0.6887,
@@ -607,15 +607,15 @@
             "visualisationWidth": "81rem"
         },
         {
-            "visualisationTypeName": "DateValueChart",
+            "visualisationTypeName": "Chart",
             "dataSourceUri": "/test/browser/fixtures/readme/sales.json",
             "reportContext": {
                 "reportContextGuid": "report-context-Readme",
                 "reportName": "Readme"
             },
-            "dataGroupingSettingsGroup": "Sales -|- GridSet -|- DateValueChart -|- Pies",
+            "dataGroupingSettingsGroup": "Sales -|- GridSet -|- Chart -|- Pies",
             "gridStateGroup": "report-context-Readme Sales 1[3]",
-            "visualisationSettingsGroup": "DateValueChart-Readme-Pies",
+            "visualisationSettingsGroup": "Chart-Readme-Pies",
             "axisLabelFontSize": 11,
             "barLayout": "SideBySide",
             "barNarrowingRatio": 0.9275,

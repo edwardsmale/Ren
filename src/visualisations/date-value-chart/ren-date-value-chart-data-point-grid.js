@@ -328,6 +328,16 @@ Ren.DateValueChart_DataPointGrid = (() => {
 
         const column = getColumnIdOrHeading(tabularData, props.dateHeading);
 
+        // A slot's rows are those of its category or bin, its date being no date of theirs.
+        if (props.slotAxis) {
+
+            const slotColumn = getColumnIdOrHeading(tabularData, props.slotAxis.columnHeading);
+
+            return slotColumn
+                ? Ren.DateValueChart_SlotAxis.buildSlotPredicates(props.slotAxis, slotColumn, date)
+                : null;
+        }
+
         if (!column) return null;
 
         // All time's one point covers the dates it was merged from.
@@ -449,10 +459,12 @@ Ren.DateValueChart_DataPointGrid = (() => {
 
         const titlePeriod = Ren.DateValueChart_GroupingApplyer.getEffectiveBinPeriod(props)
             ?? props.datePeriod;
-        const dateLabel = props.isAllTime
-            ? Ren.DateValueChart_DateTickFormat.getAllTimeLabel(props)
-            : Ren.DateValueChart_DateTickFormat.getTickFormat(titlePeriod)(date)
-                .replace(/\n/g, " ");
+        const dateLabel = props.slotAxis
+            ? Ren.DateValueChart_SlotAxis.getSlotLabel(props, date) ?? ""
+            : props.isAllTime
+                ? Ren.DateValueChart_DateTickFormat.getAllTimeLabel(props)
+                : Ren.DateValueChart_DateTickFormat.getTickFormat(titlePeriod)(date)
+                    .replace(/\n/g, " ");
         const seriesLabel = props.series[seriesIndex]?.label || props.valueHeadings[seriesIndex];
 
         return dateLabel + " " + seriesLabel;
@@ -901,7 +913,9 @@ Ren.DateValueChart_DataPointGrid = (() => {
         const periodPredicate = buildPeriodPredicate(props, tabularData, date);
         const splitPredicate = buildSplitPredicate(props, seriesIndex);
 
-        if (periodPredicate) filters.predicates.push(periodPredicate);
+        // A slot's filter is a list, as a bin of a histogram is filtered on both its edges.
+        if (Array.isArray(periodPredicate)) filters.predicates.push(...periodPredicate);
+        else if (periodPredicate) filters.predicates.push(periodPredicate);
         if (splitPredicate) filters.predicates.push(splitPredicate);
 
         const subdivideColumn = subdivision

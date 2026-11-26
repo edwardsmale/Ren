@@ -156,7 +156,7 @@ Ren.ShowPopupVisualisation = (visualisation, container) => {
             // Ctrl + wheel zooms a date/value chart's dates, and scaling its popup too confuses the
             // two.  A multi-chart's charts keep to their own periods, so it scales the popup.
             // Asked on each wheel, as the chart can be switched to or from a multi-chart.
-            disableWheelZoom: () => visualisation.visualisationTypeName === "DateValueChart"
+            disableWheelZoom: () => visualisation.visualisationTypeName === "Chart"
                 && !Ren.DateValueChart_MultiChart.isMultiChart(visualisation),
             onPopInChanged,
             place,

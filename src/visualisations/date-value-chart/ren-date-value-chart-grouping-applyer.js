@@ -8,10 +8,21 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     const ALL_TIME_CALC_FUNCTION = "date-all-time";
     const ALL_TIME_BIN_FUNCTION = "date-day-start";
 
+    // What the bins of a chart drawn across a category or number column are held under, in place
+    // of a bin function's name.
+    const SLOT_BIN_FUNCTION = "x-slot";
+
     /**
      * Gets a value indicating whether a date-grouping calc function puts every date in one group.
      */
     const isAllTimeCalcFunction = (calcFunctionName) => calcFunctionName === ALL_TIME_CALC_FUNCTION;
+
+    /**
+     * Gets a value indicating whether a compiled entry draws no dates: an all-time chart's one
+     * point, or a chart drawn across a category or number column, for which the features that are
+     * only of dates are left off.
+     */
+    const hasNoDates = (groupingEntry) => !!groupingEntry?.isAllTime || !!groupingEntry?.slotAxis;
 
     /**
      * Gets the chart grouping's date entry, or null where the chart has no date column.
@@ -230,11 +241,15 @@ Ren.DateValueChart_GroupingApplyer = (() => {
      * @param {Object} paras - The containing report's parameters, for the functions to use.
      * @param {Array} columnFormats - The data's column formats by column index, which name a split
      *   series of a Boolean or numeric column by its column too.
+     * @param {Object} slotAxis - Where the chart is drawn across a category or number column
+     *   rather than dates, its settings (see Ren.DateValueChart_SlotAxis.getSlotAxisSettings),
+     *   whose slots the rows are binned into in place of dates.
      * @returns {Object|null} A compiled grouping entry ready for applyGrouping, or null if no valid
      *   settings.
      */
     const initGroupingEntry = (
-        chartDataGroupingSettings, dateHeading, valueHeadings, columnResolver, paras, columnFormats
+        chartDataGroupingSettings, dateHeading, valueHeadings, columnResolver, paras, columnFormats,
+        slotAxis
     ) => {
 
         // The saved settings name their columns alone, so the indexes are rebuilt from the names.
@@ -252,7 +267,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         keyColumnsAsRows(aggregationEntry, columnResolver);
 
         // A chart without a date column is drawn as an all-time chart, its rows all given one date.
-        const dateEntry = getDateEntry(chartDataGroupingSettings);
+        const dateEntry = slotAxis ? null : getDateEntry(chartDataGroupingSettings);
         const hasDateColumn = !!dateEntry;
 
         // A further grouping level splits the data into a series per value of its column (see
@@ -270,11 +285,12 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         // Compile the bin function (e.g. date-month-start) for the date column.  An all-time chart
         // bins by day, so a date range can still choose among its dates, and its drawn bins are
         // then merged into one (see mergeBins).
-        const isAllTime = !hasDateColumn || isAllTimeCalcFunction(
+        // A slot axis bins each row into its slot's day itself (see groupRowsByDate).
+        const isAllTime = !slotAxis && (!hasDateColumn || isAllTimeCalcFunction(
             Ren.DerivedDataGroupingSettings.getGroupByCalcFunctionName(dateEntry)
-        );
+        ));
 
-        const binFnSpec = isAllTime
+        const binFnSpec = slotAxis ? null : isAllTime
             ? { name: ALL_TIME_BIN_FUNCTION }
             : dateEntry.groupByCalcFunctions && dateEntry.groupByCalcFunctions[0];
         let compiledBinFunction = null;
@@ -311,6 +327,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             // where the source grid's settings configure it; that would overwrite the date with
             // null.
             if (configuredHeadings[i] === dateHeading) continue;
+            if (slotAxis && configuredHeadings[i] === slotAxis.columnKey) continue;
 
             const colSettings = columns[configuredHeadings[i]] || {};
 
@@ -361,8 +378,11 @@ Ren.DateValueChart_GroupingApplyer = (() => {
 
             // The chart's own client-side date filter, and the period its bins are aligned to,
             // which is what the filter snaps to so no bin is drawn from part of a period.
-            binPeriod: isAllTime ? Ren.DatePeriodEnum.Day : getBinPeriod(chartDataGroupingSettings),
+            binPeriod: isAllTime || slotAxis
+                ? Ren.DatePeriodEnum.Day
+                : getBinPeriod(chartDataGroupingSettings),
             isAllTime,
+            slotAxis: slotAxis ?? null,
             dateRange: dateEntry?.dateRange ?? null,
             excludePartialLeadingPeriod: !!dateEntry?.excludePartialLeadingPeriod,
             excludePartialTrailingPeriod: !!dateEntry?.excludePartialTrailingPeriod,
@@ -373,10 +393,12 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 chartDataGroupingSettings,
                 dateHeading,
                 valueHeadings
-            ) + "|" + (splitColumn?.format ?? ""),
-            binFunctionName: isAllTime
-                ? ALL_TIME_BIN_FUNCTION
-                : Ren.DerivedDataGroupingSettings.getGroupByCalcFunctionName(dateEntry) || "",
+            ) + "|" + (splitColumn?.format ?? "") + (slotAxis ? "|" + JSON.stringify(slotAxis) : ""),
+            binFunctionName: slotAxis
+                ? SLOT_BIN_FUNCTION
+                : isAllTime
+                    ? ALL_TIME_BIN_FUNCTION
+                    : Ren.DerivedDataGroupingSettings.getGroupByCalcFunctionName(dateEntry) || "",
 
             // Applied to each row before any grouping, as the grid applies its own data row
             // calculations before aggregating.
@@ -395,7 +417,15 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             resolvedDateRange: null,
 
             // Filled in by applyGrouping for an all-time entry: the dates its one row covers.
-            allTimeExtent: null
+            allTimeExtent: null,
+
+            // Filled in by applyGrouping for a slot axis: what each slot is labelled with, and
+            // the width of a histogram's bins.
+            slotLabels: null,
+            slotValues: null,
+            slotOtherIndex: null,
+            slotBinWidth: null,
+            slotFirstEdge: null
         };
     };
 
@@ -597,10 +627,23 @@ Ren.DateValueChart_GroupingApplyer = (() => {
      * Groups inputData rows by binned date, in the insertion order of the input.  Each group holds
      * its rows, and - where the data is split - those rows keyed by their split value.
      */
-    const groupRowsByDate = (inputData, groupingEntry, keptSplitValues) => {
+    const groupRowsByDate = (inputData, groupingEntry, keptSplitValues, slots) => {
 
         const { dateHeading, hasDateColumn, compiledBinFunction, splitColumnKey } = groupingEntry;
         const noDateValue = Ren.DateValueChart_GroupingEntries.NO_DATE_VALUE;
+        const SlotAxis = Ren.DateValueChart_SlotAxis;
+
+        // Each slot is drawn at a day of its own (see Ren.DateValueChart_SlotAxis).
+        const getRawDate = slots
+            ? row => {
+
+                const slotIndex = slots.getSlotIndex(row);
+
+                return slotIndex === null ? null : SlotAxis.getSlotDate(slotIndex);
+            }
+            : hasDateColumn
+                ? row => row[dateHeading]
+                : () => noDateValue;
 
         const groups = new Map();
         const groupOrder = [];
@@ -612,7 +655,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         for (let i = 0; i < inputData.length; i++) {
 
             const row = inputData[i];
-            const rawDate = hasDateColumn ? row[dateHeading] : noDateValue;
+            const rawDate = getRawDate(row);
 
             if (rawDate == null) continue;
 
@@ -676,6 +719,9 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 group.rowsBySplitValue.set(splitValue, [row]);
             }
         }
+
+        // Slots are drawn in their own order, which is not the order the rows come in.
+        if (slots) groupOrder.sort();
 
         return { groups, groupOrder };
     };
@@ -796,6 +842,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 rows,
                 keptSplitValues,
                 splitValues,
+                slots: groupingEntry.slotAxis ? buildSlots(rows, groupingEntry) : null,
                 seriesColumns: splitColumnKey
                     ? Ren.DateValueChart_SeriesSplit.buildSeriesColumns(
                         valueHeadings,
@@ -820,6 +867,38 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     };
 
     /**
+     * Gets the slots a chart drawn across a category or number column bins its rows into.  The
+     * categories are ranked by their first value column, aggregated as the chart aggregates it.
+     */
+    const buildSlots = (rows, groupingEntry) => {
+
+        const slotAxis = groupingEntry.slotAxis;
+        const SlotAxis = Ren.DateValueChart_SlotAxis;
+
+        if (slotAxis.type === SlotAxis.XAxisType.Number) {
+
+            return SlotAxis.buildNumberSlots(rows, slotAxis.columnKey, slotAxis.binWidth);
+        }
+
+        const rankHeading = groupingEntry.valueHeadings[0];
+        const rankConfig = groupingEntry.columns[rankHeading];
+
+        return SlotAxis.buildCategorySlots(
+            rows,
+            slotAxis.columnKey,
+            slotAxis.categoryOrder,
+            rankHeading === undefined
+                ? null
+                : categoryRows => aggregateColumn(
+                    categoryRows,
+                    rankHeading,
+                    rankConfig?.aggregationType ?? null,
+                    null
+                )
+        );
+    };
+
+    /**
      * Gets a grouping's bins over every row it is given, with no date range applied: each bin
      * with the rows that fall in it, beside what getCalculatedRows made of those rows.
      *
@@ -836,7 +915,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             const grouped = groupRowsByDate(
                 calculated.rows,
                 groupingEntry,
-                calculated.keptSplitValues
+                calculated.keptSplitValues,
+                calculated.slots
             );
 
             return {
@@ -847,6 +927,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 sourcePeriod: calculated.sourcePeriod,
                 groups: grouped.groups,
                 groupOrder: grouped.groupOrder,
+                slots: calculated.slots,
 
                 // Filled in as each bin is first drawn, so a chart zoomed into a month of ten
                 // years of data aggregates that month alone.
@@ -891,6 +972,21 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     const selectBinKeys = (bins, groupingEntry) => {
 
         groupingEntry.seriesColumns = bins.seriesColumns;
+
+        // A slot axis has no dates for a range to choose among.
+        if (groupingEntry.slotAxis) {
+
+            const slots = bins.slots;
+
+            groupingEntry.slotLabels = slots?.labels ?? [];
+            groupingEntry.slotValues = slots?.values ?? null;
+            groupingEntry.slotOtherIndex = slots?.otherIndex ?? null;
+            groupingEntry.slotBinWidth = slots?.binWidth ?? null;
+            groupingEntry.slotFirstEdge = slots?.firstEdge ?? null;
+            groupingEntry.resolvedDateRange = null;
+
+            return bins.groupOrder;
+        }
 
         const DateRange = Ren.DateValueChart_DateRange;
 
@@ -1295,6 +1391,9 @@ Ren.DateValueChart_GroupingApplyer = (() => {
 
         const period = groupingEntry.binPeriod;
 
+        // A slot axis's slots are not dates, so there is no coarser period to bin them by.
+        if (groupingEntry.slotAxis) return false;
+
         if (period == null || period >= Ren.DatePeriodEnum.Year) return false;
 
         const calcFunctionName = Ren.DatePeriodDetector.getCalcFunctionForPeriod(period + 1);
@@ -1369,6 +1468,9 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         // All time draws a single point however finely its dates are binned.
         if (groupingEntry.isAllTime) return mergeBins(bins, groupingEntry, binKeys);
 
+        // A slot axis holds itself to the slots it can draw (see Ren.DateValueChart_SlotAxis).
+        if (groupingEntry.slotAxis) return aggregateBins(bins, groupingEntry, binKeys);
+
         // Counted before any bin is aggregated, so a draw that is about to be coarsened away
         // costs no more than the binning, which is kept anyway.
         while (
@@ -1392,7 +1494,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
      */
     const getPreviousYearRows = (inputData, groupingEntry) => {
 
-        if (groupingEntry.isAllTime) return [];
+        if (groupingEntry.isAllTime || groupingEntry.slotAxis) return [];
 
         const bins = getBins(inputData, groupingEntry);
         const toDate = value => value instanceof Date
@@ -1494,6 +1596,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     return {
         ALL_TIME_CALC_FUNCTION,
         isAllTimeCalcFunction,
+        hasNoDates,
         getBinPeriod,
         getEffectiveBinPeriod,
         initGroupingEntry,

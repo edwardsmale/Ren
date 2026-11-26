@@ -1,0 +1,354 @@
+/**
+ * Draws a chart across a category or number column rather than dates: a bar chart of each
+ * category's values, or a histogram of a number column's values in bins of equal width.
+ *
+ * The chart is drawn over dates, so each category or bin is given a slot: a day of its own, the
+ * first slot on the day every row of a chart without a date column is given.  The days' bars and
+ * points are drawn as they are for a chart binned by day, and the axis labels the slots with what
+ * they stand for.  The features that only mean something of dates - date ranges, markers, the
+ * previous year and the like - are left off, as they are for an all-time chart.
+ */
+Ren.DateValueChart_SlotAxis = (() => {
+
+    const XAxisType = Object.freeze({
+        Date: "Date",
+        Category: "Category",
+        Number: "Number"
+    });
+
+    // The most categories drawn, the least of the rest gathered into one.
+    const MAX_CATEGORIES = 50;
+
+    // The most bins a histogram is drawn with, its bins widened to keep within it, and how many it
+    // is drawn with where no width is given.
+    const MAX_BINS = 200;
+    const TARGET_BIN_COUNT = 12;
+
+    const OTHER_LABEL = "Other";
+
+    const MS_PER_DAY = 86400000;
+
+    /**
+     * Gets a value indicating whether an x axis type draws slots rather than dates.
+     */
+    const isSlotAxisType = (xAxisType) =>
+        xAxisType === XAxisType.Category || xAxisType === XAxisType.Number;
+
+    /**
+     * Gets the date the slot with the given index is drawn at.
+     */
+    const getSlotDate = (index) => Ren.DateUtils.addDaysToSortableDate(
+        Ren.DateValueChart_GroupingEntries.NO_DATE_VALUE,
+        index
+    );
+
+    /**
+     * Gets the index of the slot a date of the chart's axis falls in, or null for none.
+     */
+    const getSlotIndex = (date) => {
+
+        const time = date instanceof Date
+            ? date.getTime()
+            : Ren.DateUtils.parseDateTimeUniversal(date)?.getTime();
+
+        if (time == null || isNaN(time)) return null;
+
+        const firstTime = Ren.DateUtils.parseDateTimeUniversal(
+            Ren.DateValueChart_GroupingEntries.NO_DATE_VALUE
+        ).getTime();
+
+        // Rounded, as a day the clocks change on is an hour shorter or longer.
+        return Math.round((time - firstTime) / MS_PER_DAY);
+    };
+
+    /**
+     * Gets what the slot a date falls in is labelled with, or null where it is none of the
+     * chart's.
+     */
+    const getSlotLabel = (props, date) => {
+
+        const index = getSlotIndex(date);
+        const labels = props.slotAxis?.labels;
+
+        if (index == null || !labels || index < 0 || index >= labels.length) return null;
+
+        return labels[index];
+    };
+
+    /**
+     * Gets a bin width of 1, 2, 2.5 or 5 times a power of ten that cuts the span into about as many
+     * bins as are drawn by default.
+     */
+    const getNiceBinWidth = (min, max, targetCount = TARGET_BIN_COUNT) => {
+
+        const span = max - min;
+
+        if (!(span > 0)) return 1;
+
+        const rawWidth = span / targetCount;
+        const magnitude = Math.pow(10, Math.floor(Math.log10(rawWidth)));
+        const normalised = rawWidth / magnitude;
+
+        const niceNormalised = normalised <= 1 ? 1
+            : normalised <= 2 ? 2
+                : normalised <= 2.5 ? 2.5
+                    : normalised <= 5 ? 5
+                        : 10;
+
+        return niceNormalised * magnitude;
+    };
+
+    /**
+     * Gets a number written as a bin edge, without the noise of floating point arithmetic.
+     */
+    const formatEdge = (value) => String(Number(value.toPrecision(12)));
+
+    /**
+     * Gets the number a row holds in a column, or null where it holds none.
+     */
+    const readNumber = (row, columnKey) => {
+
+        const value = row[columnKey];
+
+        if (Ren.IsNullOrEmpty(value)) return null;
+
+        const number = typeof value === "number" ? value : Ren.TextUtils.parseFloat(value);
+
+        return number === null || isNaN(number) || !isFinite(number) ? null : number;
+    };
+
+    /**
+     * Gets a histogram's slots: a bin of the given width, or else one of a nice width, for each
+     * step from the bin the least value falls in to that of the greatest, empty bins and all, as
+     * { getSlotIndex(row), labels, binWidth }.  A row holding no number falls in none.
+     */
+    const buildNumberSlots = (rows, columnKey, binWidth) => {
+
+        let min = Infinity;
+        let max = -Infinity;
+
+        for (let i = 0; i < rows.length; i++) {
+
+            const number = readNumber(rows[i], columnKey);
+
+            if (number === null) continue;
+
+            if (number < min) min = number;
+            if (number > max) max = number;
+        }
+
+        if (min === Infinity) {
+
+            return { getSlotIndex: () => null, labels: [], binWidth: null, firstEdge: null };
+        }
+
+        let width = binWidth > 0 ? Number(binWidth) : getNiceBinWidth(min, max);
+
+        // Too narrow a width for the span would draw more bins than can be told apart.
+        if ((max - min) / width >= MAX_BINS) width = getNiceBinWidth(min, max, MAX_BINS / 2);
+
+        const firstBin = Math.floor(min / width);
+        const lastBin = Math.floor(max / width);
+        const labels = [];
+
+        for (let bin = firstBin; bin <= lastBin; bin++) {
+
+            labels.push(formatEdge(bin * width) + "–" + formatEdge((bin + 1) * width));
+        }
+
+        return {
+            getSlotIndex: (row) => {
+
+                const number = readNumber(row, columnKey);
+
+                return number === null ? null : Math.floor(number / width) - firstBin;
+            },
+            labels,
+            binWidth: width,
+            firstEdge: firstBin * width
+        };
+    };
+
+    /**
+     * Gets a bar chart's slots: one per value of the category column, as { getSlotIndex(row),
+     * labels }.  The categories are ordered by rankValueOf(rows), greatest first, or by name where
+     * categoryOrder is "Name".  Past the most that are drawn, the least are gathered into one,
+     * drawn last.
+     */
+    const buildCategorySlots = (rows, columnKey, categoryOrder, rankValueOf) => {
+
+        const rowsByValue = new Map();
+
+        for (let i = 0; i < rows.length; i++) {
+
+            const value = rows[i][columnKey];
+            const key = value === null || value === undefined ? "" : String(value);
+            const valueRows = rowsByValue.get(key);
+
+            if (valueRows) {
+                valueRows.push(rows[i]);
+            }
+            else {
+
+                rowsByValue.set(key, [rows[i]]);
+            }
+        }
+
+        const categories = [];
+
+        rowsByValue.forEach((valueRows, value) => {
+
+            const rank = rankValueOf ? rankValueOf(valueRows) : valueRows.length;
+
+            categories.push({ value, rank: typeof rank === "number" && !isNaN(rank) ? rank : -Infinity });
+        });
+
+        // By value, so that the categories gathered into one are the least whatever the order.
+        categories.sort((a, b) => b.rank - a.rank || compareNames(a.value, b.value));
+
+        const isGathered = categories.length > MAX_CATEGORIES;
+        const kept = isGathered ? categories.slice(0, MAX_CATEGORIES - 1) : categories;
+
+        if (categoryOrder === "Name") kept.sort((a, b) => compareNames(a.value, b.value));
+
+        const indexByValue = new Map();
+        const labels = [];
+        const values = [];
+
+        for (let i = 0; i < kept.length; i++) {
+
+            indexByValue.set(kept[i].value, i);
+            labels.push(Ren.ValueDisplayLabel(kept[i].value));
+            values.push(kept[i].value);
+        }
+
+        const otherIndex = isGathered ? kept.length : null;
+
+        if (isGathered) labels.push(OTHER_LABEL);
+
+        return {
+            getSlotIndex: (row) => {
+
+                const value = row[columnKey];
+                const key = value === null || value === undefined ? "" : String(value);
+                const index = indexByValue.get(key);
+
+                return index !== undefined ? index : otherIndex;
+            },
+            labels,
+            values,
+            otherIndex
+        };
+    };
+
+    const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+    const compareNames = (a, b) => nameCollator.compare(a, b);
+
+    /**
+     * Gets the chart's slot axis settings from the visualisation, resolving its x column, or null
+     * where it is drawn over dates.
+     */
+    const getSlotAxisSettings = (visualisation, columnResolver) => {
+
+        if (!isSlotAxisType(visualisation.xAxisType) || !columnResolver) return null;
+
+        const columnIndex = visualisation.xColumn != null
+            ? columnResolver.getColumnIndex(visualisation.xColumn)
+            : null;
+
+        if (columnIndex == null) return null;
+
+        return {
+            type: visualisation.xAxisType,
+            columnKey: columnResolver.getColumnIdOrHeading(columnIndex),
+            columnHeading: columnResolver.getColumnHeading(columnIndex),
+            binWidth: visualisation.xBinWidth > 0 ? Number(visualisation.xBinWidth) : null,
+            categoryOrder: visualisation.categoryOrder === "Name" ? "Name" : "Value"
+        };
+    };
+
+    /**
+     * Gets what the chart is drawn from of a compiled entry's slot axis, as props.slotAxis, or
+     * null where it is drawn over dates.
+     */
+    const getSlotAxisProps = (groupingEntry) => groupingEntry?.slotAxis
+        ? {
+            type: groupingEntry.slotAxis.type,
+            columnKey: groupingEntry.slotAxis.columnKey,
+            columnHeading: groupingEntry.slotAxis.columnHeading,
+            labels: groupingEntry.slotLabels ?? [],
+            values: groupingEntry.slotValues ?? null,
+            otherIndex: groupingEntry.slotOtherIndex ?? null,
+            binWidth: groupingEntry.slotBinWidth ?? null,
+            firstEdge: groupingEntry.slotFirstEdge ?? null
+        }
+        : null;
+
+    /**
+     * Gets the row filter predicates for the rows a slot was drawn from: those of its category,
+     * those of no drawn category for the slot gathering the rest, or those of its bin.  Null where
+     * the date falls in no slot.
+     */
+    const buildSlotPredicates = (slotAxis, column, date) => {
+
+        const index = getSlotIndex(date);
+
+        if (index == null || index < 0 || index >= slotAxis.labels.length) return null;
+
+        if (slotAxis.type === XAxisType.Number) {
+
+            const low = slotAxis.firstEdge + index * slotAxis.binWidth;
+            const high = low + slotAxis.binWidth;
+
+            // In slots of their own, as two compare filters on a column in one slot are ORed.
+            return [
+                { type: "compare", column, operator: "greaterThanOrEqual", value: formatEdge(low) },
+                { type: "compare", column, operator: "lessThan", value: formatEdge(high), slot: 1 }
+            ];
+        }
+
+        const values = slotAxis.values ?? [];
+
+        if (index === slotAxis.otherIndex) {
+
+            return [{
+                type: "excludeCombinations",
+                columns: [column],
+                tuples: values.map(value => [value])
+            }];
+        }
+
+        return [{ type: "includeCombinations", columns: [column], tuples: [[values[index]]] }];
+    };
+
+    /**
+     * Gets the first of a new chart's selected columns to draw across where it has no date column:
+     * the first holding values that are not numbers, as getInitialSplitColumn would split by.
+     */
+    const getInitialCategoryColumn = (rows, selectedColumns, getColumnSettings) =>
+        Ren.DateValueChart_SeriesSplit.getInitialSplitColumn(
+            rows,
+            selectedColumns,
+            null,
+            getColumnSettings
+        );
+
+    return {
+        XAxisType,
+        MAX_CATEGORIES,
+        MAX_BINS,
+        OTHER_LABEL,
+        isSlotAxisType,
+        getSlotDate,
+        getSlotIndex,
+        getSlotLabel,
+        getNiceBinWidth,
+        buildNumberSlots,
+        buildCategorySlots,
+        getSlotAxisSettings,
+        getSlotAxisProps,
+        buildSlotPredicates,
+        getInitialCategoryColumn
+    };
+})();

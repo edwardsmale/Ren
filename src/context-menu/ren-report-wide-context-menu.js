@@ -394,7 +394,7 @@ Ren.ReportWideContextMenu = (() => {
                         const vis = getTabbedModuleVisualisation();
                         const tab = getClickedTab(vis);
 
-                        if (vis && tab) Ren.TabbedModuleEditor.createVisualisationInTab(vis, tab, "DateValueChart");
+                        if (vis && tab) Ren.TabbedModuleEditor.createVisualisationInTab(vis, tab, "Chart");
                     }
                 },
                 {

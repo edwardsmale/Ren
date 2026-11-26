@@ -168,7 +168,7 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
 
                 Ren.Messages.Requests.createAdHocVisualisation.notify(
                     dataGridGuid,
-                    "DateValueChart",
+                    "Chart",
                     null,
                     options
                 );

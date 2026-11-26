@@ -245,6 +245,8 @@ Ren.VisualisationCollection = (() => {
      */
     const addVisualisation = (visualisation) => {
 
+        Ren.VisualisationTypes.normaliseTypeName(visualisation);
+
         if (visualisation.dataSourceUri) {
             visualisation.dataSourceUri = Ren.UrlUtils.sortDataSourceUriParameters(visualisation.dataSourceUri);
         }

@@ -18,7 +18,7 @@ public class DateValueChartSubdivisionsTests : BrowserTest
     private const string Label = ".ren-subdivision-label";
 
     // The chart is itself a popup, so the rows popup is the one not holding it.
-    private const string RowsPopup = ".ren-report-popup-window:not(:has(.ren-visualisation--date-value-chart))";
+    private const string RowsPopup = ".ren-report-popup-window:not(:has(.ren-visualisation--chart))";
 
     private const string ClickableMenuItem = ".ren-context-menu .ren-context-menu__item--clickable";
 

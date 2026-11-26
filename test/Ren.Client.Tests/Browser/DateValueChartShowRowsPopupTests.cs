@@ -20,7 +20,7 @@ public class DateValueChartShowRowsPopupTests : BrowserTest
     private const string SecondBar = ".ren-bar.ren-vertical[data-series='1'][data-index='1']";
 
     // The chart is itself a popup, so the rows popup is the one not holding it.
-    private const string Popup = ".ren-report-popup-window:not(:has(.ren-visualisation--date-value-chart))";
+    private const string Popup = ".ren-report-popup-window:not(:has(.ren-visualisation--chart))";
 
     private const string ValueColumn = "Unique Searches Per Day";
 

@@ -37,7 +37,7 @@ describe("Ren.VisualisationsTransformer", () => {
         };
 
         const transformed = transform({
-            visualisationTypeName: "DateValueChart",
+            visualisationTypeName: "Chart",
             chartDataGroupingSettings
         });
 
@@ -53,7 +53,7 @@ describe("Ren.VisualisationsTransformer", () => {
     test("transform_MarkupOptionNames_LeftOut", () => {
 
         const transformed = transform({
-            visualisationTypeName: "DateValueChart",
+            visualisationTypeName: "Chart",
             markupOptionNames: ["showAsIndex"]
         });
 

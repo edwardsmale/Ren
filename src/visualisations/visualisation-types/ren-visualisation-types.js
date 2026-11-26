@@ -4,10 +4,10 @@
 Ren.VisualisationTypes = (() => {
 
     const selfClosingTagNames = [
+        "ren-chart",
         "ren-data-source",
         "ren-date-range-summary",
         "ren-date-selector",
-        "ren-date-value-chart",
         "ren-default-dates",
         "ren-embedded-report",
         "ren-filter-module",
@@ -109,20 +109,64 @@ Ren.VisualisationTypes = (() => {
 
     types.forEach(prepareType);
 
+    // The names types once had, which saved settings and hosts may still use.  Only the type name
+    // is kept on: a type's old element names are not read.
+    const typeNameAliases = {
+        DateValueChart: "Chart"
+    };
+
+    /**
+     * Gets the name a type now goes by, from the one given or a name it once had.
+     */
+    const getCanonicalTypeName = (typeName) =>
+        Object.prototype.hasOwnProperty.call(typeNameAliases, typeName)
+            ? typeNameAliases[typeName]
+            : typeName;
+
+    /**
+     * Renames a visualisation read from saved settings or made by a host whose type is given by a
+     * name the type once had, along with the settings group its type shares by default.
+     */
+    const normaliseTypeName = (visualisation) => {
+
+        if (!visualisation) return;
+
+        const typeName = visualisation.visualisationTypeName;
+        const canonicalTypeName = getCanonicalTypeName(typeName);
+
+        if (canonicalTypeName === typeName) return;
+
+        visualisation.visualisationTypeName = canonicalTypeName;
+
+        if (visualisation.visualisationSettingsGroup === typeName + "-None") {
+
+            visualisation.visualisationSettingsGroup = canonicalTypeName + "-None";
+        }
+    };
+
     const getByTagName = (tagName) => types.find(type => type.tagName === tagName.toLowerCase());
-    const getByTypeName = (typeName) => types.find(type => type.visualisationTypeName === typeName);
+
+    const getByTypeName = (typeName) => {
+
+        const canonicalTypeName = getCanonicalTypeName(typeName);
+
+        return types.find(type => type.visualisationTypeName === canonicalTypeName);
+    };
 
     // The host's own defaults for a type, by its visualisationTypeName, kept apart from the type
     // itself, which may be registered after them.
     const registeredDefaultsByTypeName = {};
 
-    const getRegisteredDefaults = (typeName) => registeredDefaultsByTypeName[typeName] || {};
+    const getRegisteredDefaults = (typeName) =>
+        registeredDefaultsByTypeName[getCanonicalTypeName(typeName)] || {};
 
     Ren.Extensions.handle("visualisationDefaults", (registration) => {
 
-        registeredDefaultsByTypeName[registration.typeName] = Object.assign(
+        const typeName = getCanonicalTypeName(registration.typeName);
+
+        registeredDefaultsByTypeName[typeName] = Object.assign(
             {},
-            registeredDefaultsByTypeName[registration.typeName],
+            registeredDefaultsByTypeName[typeName],
             registration.defaults
         );
     });
@@ -163,6 +207,8 @@ Ren.VisualisationTypes = (() => {
     });
 
     return {
+        getCanonicalTypeName,
+        normaliseTypeName,
         getByTagName,
         getByTypeName,
         getRegisteredDefaults,

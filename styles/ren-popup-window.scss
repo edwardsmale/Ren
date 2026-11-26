@@ -359,7 +359,7 @@ $title-bar-height-thin: 0.5rem;
 
         // A date/value chart's legend ends at the window's bottom edge, where the shadow would
         // read as a border beneath the legend.
-        &:has(.ren-visualisation--date-value-chart)
+        &:has(.ren-visualisation--chart)
         {
             box-shadow: none;
         }
@@ -385,7 +385,7 @@ $title-bar-height-thin: 0.5rem;
          */
     }
 
-    &__content.ren-visualisation--date-value-chart
+    &__content.ren-visualisation--chart
     {
         padding: 0;
     }
