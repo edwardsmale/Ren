@@ -22,9 +22,9 @@ Ren.VisualisationTypes_DateValueChart = {
         xBinWidth: "Number",
         categoryOrder: "String",
 
-        // The numbers of xColumn a histogram leaves out, such as 0 (see
-        // Ren.DateValueChart_HistogramFilter).
-        xExcludedValues: "Array",
+        // The conditions a histogram's rows must meet by their number in xColumn, such as
+        // "value != 0" (see Ren.DateValueChart_HistogramFilter).
+        xValueFilters: "Array",
 
         // The part of a bar chart's or histogram's x axis shown, where it is zoomed in (see
         // Ren.DateValueChart_SlotRange).
@@ -359,17 +359,16 @@ Ren.VisualisationTypes_DateValueChart = {
                     : undefined
         },
         {
-            name: "xExcludedValues",
-            transform: (xExcludedValues, visualisation) => {
+            name: "xValueFilters",
+            transform: (xValueFilters, visualisation) => {
 
                 if (visualisation?.xAxisType !== Ren.DateValueChart_SlotAxis.XAxisType.Number) {
                     return undefined;
                 }
 
-                const values = Ren.DateValueChart_HistogramFilter
-                    .readExcludedValues(xExcludedValues);
+                const filters = Ren.DateValueChart_HistogramFilter.readValueFilters(xValueFilters);
 
-                return values.length > 0 ? values : undefined;
+                return filters.length > 0 ? filters : undefined;
             }
         },
         {

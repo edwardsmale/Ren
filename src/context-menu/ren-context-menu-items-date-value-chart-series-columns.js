@@ -1055,8 +1055,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         getFilterColumn: () => props.slotAxis?.filter?.columnHeading ?? null,
         buildFilterColumnMenuItems: () => buildFilterColumnMenuItems(),
         buildFilterValueMenuItems: () => buildFilterValueMenuItems(),
-        getExcludedValues: () => props.slotAxis?.excludedValues ?? [],
-        openExcludedValuesEditor: () => openExcludedValuesEditor(),
+        getValueFilters: () => props.slotAxis?.valueFilters ?? [],
+        openValueFiltersEditor: () => openValueFiltersEditor(),
         getBinWidth: () => props.slotAxis?.binWidth ?? null,
         openBinWidthEditor: point => openBinWidthEditor(point)
     };
@@ -1179,11 +1179,11 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         }
 
         // A bin width chosen for one column's numbers is unlikely to suit another's, nor the
-        // numbers left out of it.
+        // conditions its numbers were filtered by.
         if (visualisation.xColumn !== columnKey) {
 
             delete visualisation.xBinWidth;
-            delete visualisation.xExcludedValues;
+            delete visualisation.xValueFilters;
         }
 
         visualisation.xAxisType = xAxisType;
@@ -1335,27 +1335,28 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         items.push(Ren.MENU_SEPARATOR, {
             text: () => {
 
-                const excludedValues = props.slotAxis?.excludedValues ?? [];
+                const valueFilters = props.slotAxis?.valueFilters ?? [];
 
-                if (excludedValues.length === 0) return "Exclude values...";
+                if (valueFilters.length === 0) return "Filter values...";
 
-                const valuesText = Ren.DateValueChart_HistogramFilter
-                    .formatExcludedValues(excludedValues);
+                const filtersText = Ren.DateValueChart_HistogramFilter
+                    .getValueFiltersLabel(valueFilters);
 
-                return "Exclude values (" + valuesText + ")...";
+                return "Filter values (" + filtersText + ")...";
             },
-            id: "histogram-exclude-values",
-            title: "Leaves out the rows holding any of the given values, such as 0",
-            action: () => openExcludedValuesEditor()
+            id: "histogram-filter-values",
+            title: "Keeps only the rows whose value meets conditions such as value != 0",
+            action: () => openValueFiltersEditor()
         });
 
         return items;
     };
 
     /**
-     * Opens a window for the values a histogram leaves out, typed separated by commas.
+     * Opens a window for the conditions a histogram's values are filtered by, typed one per line.
+     * A condition that can't be compiled is refused, keeping the window open.
      */
-    const openExcludedValuesEditor = () => {
+    const openValueFiltersEditor = () => {
 
         const slotAxis = props.slotAxis;
 
@@ -1364,23 +1365,30 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         const HistogramFilter = Ren.DateValueChart_HistogramFilter;
 
         Ren.CreateTextEditorPopupWindow(
-            "Exclude Values of " + slotAxis.columnHeading,
-            HistogramFilter.formatExcludedValues(slotAxis.excludedValues ?? []),
+            "Filter Values of " + slotAxis.columnHeading,
+            (slotAxis.valueFilters ?? []).join("\n"),
             text => {
 
-                const values = HistogramFilter.parseExcludedValues(text);
+                // Where the text arrives from elsewhere than this window, such as the settings
+                // window, the conditions that can't be compiled are dropped.
+                const filters = HistogramFilter.parseValueFilters(text)
+                    .filter(filter => !Ren.ValueExpression.compile(filter).error);
 
-                if (values.length === 0) {
-                    delete visualisation.xExcludedValues;
+                if (filters.length === 0) {
+                    delete visualisation.xValueFilters;
                 }
                 else {
-
-                    visualisation.xExcludedValues = values;
+                    visualisation.xValueFilters = filters;
                 }
 
                 rebuildVisualisation();
             },
-            { width: 320, height: 110 }
+            {
+                width: 360,
+                height: 190,
+                label: "Rows are kept whose value meets every line, e.g. value != 0",
+                validate: HistogramFilter.getValueFiltersError
+            }
         );
     };
 

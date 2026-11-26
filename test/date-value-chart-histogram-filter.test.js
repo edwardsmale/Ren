@@ -74,37 +74,50 @@ describe("Ren.DateValueChart_HistogramFilter", () => {
         expect(HistogramFilter.getValuesLabel(["Teal", "Amber"])).toBe("Teal, Amber");
     });
 
-    test("parseExcludedValues_KeepsEachNumberOnce_LeastFirst", () => {
+    test("parseValueFilters_OnePerLine_EachOnce", () => {
 
-        expect(HistogramFilter.parseExcludedValues(" 5, 0,abc,, -1.5\n5")).toEqual([-1.5, 0, 5]);
-        expect(HistogramFilter.parseExcludedValues("")).toEqual([]);
-        expect(HistogramFilter.parseExcludedValues(null)).toEqual([]);
+        expect(HistogramFilter.parseValueFilters(" value != 0\n\nvalue > 3 \nvalue != 0"))
+            .toEqual(["value != 0", "value > 3"]);
+        expect(HistogramFilter.parseValueFilters("")).toEqual([]);
+        expect(HistogramFilter.parseValueFilters(null)).toEqual([]);
     });
 
-    test("readExcludedValues_IgnoresAnythingNotANumber", () => {
+    test("readValueFilters_IgnoresAnythingNotAString", () => {
 
-        expect(HistogramFilter.readExcludedValues([3, "4", null, NaN, 3, 0])).toEqual([0, 3]);
-        expect(HistogramFilter.readExcludedValues("0")).toEqual([]);
+        expect(HistogramFilter.readValueFilters(["value > 1", 3, null, " "])).toEqual(["value > 1"]);
+        expect(HistogramFilter.readValueFilters("value > 1")).toEqual([]);
     });
 
-    test("formatExcludedValues_SeparatedByCommas", () => {
+    test("getValueFiltersError_NamesTheLineWhereThereAreSeveral", () => {
 
-        expect(HistogramFilter.formatExcludedValues([-1.5, 0, 0.1 + 0.2])).toBe("-1.5, 0, 0.3");
-        expect(HistogramFilter.formatExcludedValues([])).toBe("");
+        expect(HistogramFilter.getValueFiltersError("value != 0\nvalue * value < 100")).toBeNull();
+        expect(HistogramFilter.getValueFiltersError("")).toBeNull();
+        expect(HistogramFilter.getValueFiltersError("value >")).toMatch(/^Expected/);
+        expect(HistogramFilter.getValueFiltersError("value > 1\n\nvalu > 2")).toMatch(/^Line 3: /);
     });
 
-    test("excludeRows_LeavesOutTheRowsHoldingTheValues", () => {
+    test("getValueFiltersLabel_SeparatedBySemicolons", () => {
+
+        expect(HistogramFilter.getValueFiltersLabel(["value != 0", "value > 3"]))
+            .toBe("value != 0; value > 3");
+    });
+
+    test("filterRowsByValue_KeepsTheRowsMeetingEveryCondition", () => {
 
         const sizedRows = [
             { Size: 0 },
             { Size: "0.00" },
             { Size: 2 },
             { Size: null },
-            { Size: "3" }
+            { Size: "3" },
+            { Size: 12 }
         ];
 
-        expect(HistogramFilter.excludeRows(sizedRows, "Size", [0, 3]))
-            .toEqual([{ Size: 2 }, { Size: null }]);
-        expect(HistogramFilter.excludeRows(sizedRows, "Size", [])).toBe(sizedRows);
+        expect(HistogramFilter.filterRowsByValue(sizedRows, "Size", ["value != 0", "value < 10"]))
+            .toEqual([{ Size: 2 }, { Size: "3" }]);
+        expect(HistogramFilter.filterRowsByValue(sizedRows, "Size", [])).toBe(sizedRows);
+
+        // A condition that can't be compiled is passed over.
+        expect(HistogramFilter.filterRowsByValue(sizedRows, "Size", ["value >"])).toBe(sizedRows);
     });
 });

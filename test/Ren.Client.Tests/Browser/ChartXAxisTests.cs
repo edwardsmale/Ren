@@ -119,7 +119,7 @@ public class ChartXAxisTests : BrowserTest
         Expect(await PickerLabelled("Subdivide by:").CountAsync()).ToBe(0);
         Expect(await PickerLabelled("Split by:").CountAsync()).ToBe(0);
         Expect(await PickerLabelled("Filter by:").TextContentAsync() ?? "").ToContain("None");
-        Expect(await PickerLabelled("Exclude:").TextContentAsync() ?? "").ToContain("None");
+        Expect(await PickerLabelled("Filter values:").TextContentAsync() ?? "").ToContain("None");
     }
 
     [TestMethod("a histogram filtered by a column counts the rows of the values chosen on its plot")]
@@ -181,55 +181,59 @@ public class ChartXAxisTests : BrowserTest
         await Poll(async () => await selectorValue.TextContentAsync() ?? "").ToBe("Show all");
     }
 
-    [TestMethod("a histogram leaves out the rows of the values typed to be excluded, its x axis spanning the rest")]
-    public async Task AHistogramLeavesOutTheRowsOfTheValuesTypedToBeExcluded()
+    [TestMethod("a histogram keeps only the rows whose value meets the conditions typed, its x axis spanning them")]
+    public async Task AHistogramKeepsOnlyTheRowsWhoseValueMeetsTheConditionsTyped()
     {
         await CreateHistogramAsync();
 
         var items = Ren.Root.Locator(".ren-context-menu .ren-context-menu__item--clickable");
         var editor = Ren.Root.Locator(".ren-text-editor-popup");
+        var okButton = editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true });
 
         async Task<int> CountAsync() =>
             (await ValuesAsync()).Sum(value => int.TryParse(value, out var count) ? count : 0);
 
-        async Task ExcludeAsync(string text)
-        {
-            await PickerLabelled("Filter by:").ClickAsync();
-            await items.Filter(new() { HasTextString = "Exclude values" }).ClickAsync();
-            await editor.Locator("textarea").FillAsync(text);
-            await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
-        }
+        await Poll(CountAsync).ToBe(8);
 
+        // A condition that can't be read is refused, the editor staying open to show why.
+        await PickerLabelled("Filter by:").ClickAsync();
+        await items.Filter(new() { HasTextString = "Filter values" }).ClickAsync();
+        await editor.Locator("textarea").FillAsync("value != 70\nvalue <");
+        await okButton.ClickAsync();
+        await Expect(editor.Locator(".ren-text-editor-popup__error")).ToContainTextAsync("Line 2: ");
         await Poll(CountAsync).ToBe(8);
 
         // 70 and 190 are the least and greatest, so the bins are worked out from the rest.
-        await ExcludeAsync("70, 190, not a number");
+        await editor.Locator("textarea").FillAsync("value != 70\nvalue < 190");
+        await okButton.ClickAsync();
+        await Expect(editor).ToHaveCountAsync(0);
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(80, 160));
         await Poll(CountAsync).ToBe(6);
 
         Expect(await Page.EvaluateAsync<string>("""
             () => JSON.stringify(Ren.VisualisationCollection.getVisualisations()
-                .find(visualisation => visualisation.xAxisType !== undefined).xExcludedValues)
-            """)).ToBe("[70,190]");
+                .find(visualisation => visualisation.xAxisType !== undefined).xValueFilters)
+            """)).ToBe("[\"value != 70\",\"value < 190\"]");
 
-        // The menu and the picker name the values excluded, and the editor opens with them.
-        await Expect(PickerLabelled("Exclude:")).ToContainTextAsync("70, 190");
+        // The menu and the picker name the conditions, and the editor opens with them.
+        await Expect(PickerLabelled("Filter values:")).ToContainTextAsync("value != 70; value < 190");
         await PickerLabelled("Filter by:").ClickAsync();
-        await Poll(() => items.AllTextContentsAsync()).ToContain("Exclude values (70, 190)...");
-        await items.Filter(new() { HasTextString = "Exclude values" }).ClickAsync();
-        Expect(await editor.Locator("textarea").InputValueAsync()).ToBe("70, 190");
+        await Poll(() => items.AllTextContentsAsync())
+            .ToContain("Filter values (value != 70; value < 190)...");
+        await items.Filter(new() { HasTextString = "Filter values" }).ClickAsync();
+        Expect(await editor.Locator("textarea").InputValueAsync()).ToBe("value != 70\nvalue < 190");
 
         await editor.Locator("textarea").FillAsync("");
-        await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
+        await okButton.ClickAsync();
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
         await Poll(CountAsync).ToBe(8);
-        await Expect(PickerLabelled("Exclude:")).ToContainTextAsync("None");
+        await Expect(PickerLabelled("Filter values:")).ToContainTextAsync("None");
 
         // The picker opens the editor too.
-        await PickerLabelled("Exclude:").ClickAsync();
-        await editor.Locator("textarea").FillAsync("70, 190");
-        await editor.GetByRole(AriaRole.Button, new() { Name = "OK", Exact = true }).ClickAsync();
-        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(80, 160));
+        await PickerLabelled("Filter values:").ClickAsync();
+        await editor.Locator("textarea").FillAsync("value * value < 10000");
+        await okButton.ClickAsync();
+        await Poll(CountAsync).ToBe(3);
     }
 
     [TestMethod("a histogram counts its rows, its picker choosing the column it bins")]

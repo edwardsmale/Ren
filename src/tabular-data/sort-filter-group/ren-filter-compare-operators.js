@@ -311,6 +311,18 @@ Ren.FilterCompareOperators = (() => {
             inputType: "function",
             needsRow: true,
             appliesTo: ["text", "number", "date"]
+        },
+
+        // Holds where a number meets a condition such as "value != 0" (see Ren.ValueExpression).
+        // Written for a histogram's value filters as its bins are drilled into; its group is not
+        // among GROUPS, so the pickers don't offer it.
+        {
+            id: "valueExpression",
+            label: "meets",
+            group: "Expression",
+            arity: 1,
+            inputType: "text",
+            appliesTo: ["number"]
         }
     ];
 
@@ -542,6 +554,22 @@ Ren.FilterCompareOperators = (() => {
     };
 
     // Builds the blank / not-blank test for a cell (whitespace-only counts as blank).
+    // A cell holding no number never meets the condition.  One that can't be compiled gives no
+    // test, so is passed over as an unknown operator is.
+    const buildExpressionTest = (value) => {
+
+        const compiled = Ren.ValueExpression.compile(value);
+
+        if (!compiled.test) return null;
+
+        return (cell) => {
+
+            const number = toNumber(cell);
+
+            return !isNaN(number) && compiled.test(number);
+        };
+    };
+
     const buildBlankTest = (operatorId) => {
 
         if (operatorId === "isBlank") return (cell) => cell.trim() === "";
@@ -800,6 +828,7 @@ Ren.FilterCompareOperators = (() => {
                 test = buildDateTest(predicate.operator, predicate.value, predicate.value2);
                 break;
             case "Blank": test = buildBlankTest(predicate.operator); break;
+            case "Expression": test = buildExpressionTest(predicate.value); break;
         }
 
         if (!test) return null;
@@ -886,6 +915,7 @@ Ren.FilterCompareOperators = (() => {
             case "topN": return `Top ${value}`;
             case "bottomN": return `Bottom ${value}`;
             case "customFunction": return "custom";
+            case "valueExpression": return value;
         }
 
         return descriptor.label;

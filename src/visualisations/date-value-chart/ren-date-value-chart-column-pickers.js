@@ -1,10 +1,10 @@
 /**
  * The pickers at a date/value chart's top right, to the left of its focus mode button: one naming
- * the column its data is split by (or, for a histogram, filtered by, then one naming the values it
- * leaves out), one naming the column its bars or slices are subdivided by (or, for a histogram,
- * one setting the width of its bins), the limit on the series shown (see
- * DateValueChart_SeriesLimit), and one naming the column its values are aggregated from.  The column pickers open a menu of the columns they can be switched to when
- * clicked.  They belong to the chart as a whole, so a multi-chart has one set rather than a set per
+ * the column its data is split by (or, for a histogram, filtered by, then one naming the conditions
+ * its values must meet), one naming the column its bars or slices are subdivided by (or, for a
+ * histogram, one setting the width of its bins), the limit on the series shown (see
+ * DateValueChart_SeriesLimit), and one naming the column its values are aggregated from.  The
+ * column pickers open a menu of the columns they can be switched to when clicked.  They belong to the chart as a whole, so a multi-chart has one set rather than a set per
  * chart.  A titled chart shows them in a row kept free beneath its title.  Last comes a cog opening
  * the chart's settings window (see DateValueChart_SettingsWindow).
  */
@@ -125,18 +125,18 @@ Ren.DateValueChart_ColumnPickers = (() => {
                 "buildFilterColumnMenuItems"
             );
 
-            const excludedValues = pickers.getExcludedValues();
+            const valueFilters = pickers.getValueFilters();
 
             appendPicker(
                 container,
                 visualisation,
-                "Exclude:",
-                excludedValues.length === 0
+                "Filter values:",
+                valueFilters.length === 0
                     ? "None"
-                    : Ren.DateValueChart_HistogramFilter.formatExcludedValues(excludedValues),
-                "Change the values whose rows are left out, such as 0",
+                    : Ren.DateValueChart_HistogramFilter.getValueFiltersLabel(valueFilters),
+                "Change the conditions a row's value must meet, such as value != 0",
                 null,
-                () => latestPickersByVisualisation.get(visualisation).openExcludedValuesEditor()
+                () => latestPickersByVisualisation.get(visualisation).openValueFiltersEditor()
             );
         }
         else if (hasSplitColumn) {

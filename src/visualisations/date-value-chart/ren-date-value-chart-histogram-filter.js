@@ -12,10 +12,11 @@
  * The bins are worked out from every row, so that the x axis keeps still as the values change,
  * and only the rows holding one of the values are counted into them.
  *
- * A histogram can also leave out rows by the number they are binned by, such as those of zero,
- * which would otherwise dwarf the rest.  These are typed, separated by commas, and kept as
- * visualisation.xExcludedValues.  Unlike the filter's, they are left out before the bins are worked
- * out, the x axis spanning only the numbers drawn.
+ * A histogram can also be filtered by the number each row is binned by, keeping only the rows
+ * whose number meets conditions typed one per line, such as "value != 0" to leave out the zeros
+ * that would otherwise dwarf the rest (see Ren.ValueExpression).  They are kept as
+ * visualisation.xValueFilters.  Unlike the filter's values, they are applied before the bins are
+ * worked out, the x axis spanning only the numbers drawn.
  */
 Ren.DateValueChart_HistogramFilter = (() => {
 
@@ -79,50 +80,87 @@ Ren.DateValueChart_HistogramFilter = (() => {
     };
 
     /**
-     * Gets the numbers a histogram leaves out, each once, least first, from those stored.
+     * Gets the conditions a histogram's values are filtered by, each once, from those stored.
      */
-    const readExcludedValues = (values) => {
+    const readValueFilters = (filters) => {
 
-        if (!Array.isArray(values)) return [];
+        if (!Array.isArray(filters)) return [];
 
-        const numbers = [];
+        const conditions = [];
 
-        for (let i = 0; i < values.length; i++) {
+        for (let i = 0; i < filters.length; i++) {
 
-            const value = values[i];
+            const condition = typeof filters[i] === "string" ? filters[i].trim() : "";
 
-            if (typeof value !== "number" || !isFinite(value)) continue;
-            if (numbers.indexOf(value) === -1) numbers.push(value);
+            if (condition !== "" && conditions.indexOf(condition) === -1) conditions.push(condition);
         }
 
-        return numbers.sort((a, b) => a - b);
+        return conditions;
     };
 
     /**
-     * Gets the numbers typed to be left out, separated by commas or lines, ignoring anything typed
-     * that is not a number.
+     * Gets the conditions typed, one per line.
      */
-    const parseExcludedValues = (text) => readExcludedValues(
-        String(text ?? "").split(/[,\n]/).map(part => Ren.TextUtils.parseFloat(part.trim()))
-    );
+    const parseValueFilters = (text) => readValueFilters(String(text ?? "").split("\n"));
 
     /**
-     * Gets the numbers left out as they are typed, separated by commas.
+     * Gets the error in the first of the conditions typed that can't be compiled, or null.
      */
-    const formatExcludedValues = (values) =>
-        values.map(Ren.DateValueChart_SlotAxis.formatEdge).join(", ");
+    const getValueFiltersError = (text) => {
+
+        const lines = String(text ?? "").split("\n");
+        const isSeveral = parseValueFilters(text).length > 1;
+
+        for (let i = 0; i < lines.length; i++) {
+
+            if (lines[i].trim() === "") continue;
+
+            const error = Ren.ValueExpression.compile(lines[i]).error;
+
+            if (error) return isSeveral ? "Line " + (i + 1) + ": " + error : error;
+        }
+
+        return null;
+    };
 
     /**
-     * Gets the rows whose number in a column is none of those left out.
+     * Gets the conditions as the menu and picker name them, separated by semicolons.
      */
-    const excludeRows = (rows, columnKey, excludedValues) => {
+    const getValueFiltersLabel = (filters) => filters.join("; ");
 
-        if (!excludedValues || excludedValues.length === 0) return rows;
+    /**
+     * Gets the rows whose number in a column meets every condition, those without a number being
+     * left out where there are any.  A condition that can't be compiled is passed over.
+     */
+    const filterRowsByValue = (rows, columnKey, filters) => {
 
-        const excluded = new Set(excludedValues);
+        if (!filters || filters.length === 0) return rows;
+
+        const tests = [];
+
+        for (let i = 0; i < filters.length; i++) {
+
+            const test = Ren.ValueExpression.compile(filters[i]).test;
+
+            if (test) tests.push(test);
+        }
+
+        if (tests.length === 0) return rows;
+
         const readNumber = Ren.DateValueChart_SlotAxis.readNumber;
 
-        return rows.filter(row => !excluded.has(readNumber(row, columnKey)));
+        return rows.filter(row => {
+
+            const number = readNumber(row, columnKey);
+
+            if (number == null || !isFinite(number)) return false;
+
+            for (let i = 0; i < tests.length; i++) {
+                if (!tests[i](number)) return false;
+            }
+
+            return true;
+        });
     };
 
     /**
@@ -230,10 +268,11 @@ Ren.DateValueChart_HistogramFilter = (() => {
         getSettings,
         getValues,
         filterRows,
-        readExcludedValues,
-        parseExcludedValues,
-        formatExcludedValues,
-        excludeRows,
+        readValueFilters,
+        parseValueFilters,
+        getValueFiltersError,
+        getValueFiltersLabel,
+        filterRowsByValue,
         getValueLabel,
         getValuesLabel,
         place,

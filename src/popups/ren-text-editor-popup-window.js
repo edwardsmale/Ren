@@ -167,6 +167,9 @@ Ren.CreateOkCancelTextEditorPopupWindow = (title, onOk, options) => {
 
 /**
  * Creates a non-modal popup window containing a textarea with OK, Apply, and Cancel buttons.
+ * Options: { width, height, centred, isResizable, label, validate }
+ * label is shown above the textarea.  validate(text) gets an error message, or null where the text
+ * may be applied: while it gets one, the message shows beneath the textarea and nothing is applied.
  */
 Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
 
@@ -177,6 +180,7 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
     const height = (options && options.height) || 110;
     const centred = !options || options.centred !== false;
     const isResizable = !options || options.isResizable !== false;
+    const validate = options && options.validate;
 
     const renderContent = (contentContainer, popup) => {
 
@@ -184,6 +188,14 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
 
         const wrapper = document.createElement("div");
         wrapper.style.cssText = "display: flex; flex-direction: column; flex: 1; padding: 12px; min-height: 0;";
+
+        if (options && options.label) {
+
+            const label = document.createElement("label");
+            label.style.cssText = "font-size: 0.875rem; margin-bottom: 4px;";
+            label.textContent = options.label;
+            wrapper.appendChild(label);
+        }
 
         const textarea = document.createElement("textarea");
         textarea.value = initialText || "";
@@ -205,6 +217,25 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
             textarea.setSelectionRange(textarea.value.length, textarea.value.length);
         };
 
+        const errorDiv = document.createElement("div");
+        errorDiv.className = "ren-text-editor-popup__error";
+        errorDiv.style.cssText = "color: #c00; font-size: 0.875rem; margin: -6px 0 8px; display: none;";
+
+        // Applies the text unless validate finds an error in it, which is shown instead.
+        const tryApply = () => {
+
+            const error = validate ? validate(textarea.value) : null;
+
+            errorDiv.textContent = error || "";
+            errorDiv.style.display = error ? "" : "none";
+
+            if (error) return false;
+
+            onApply(textarea.value);
+
+            return true;
+        };
+
         const buttonsDiv = document.createElement("div");
         buttonsDiv.style.cssText = "display: flex; gap: 6px; justify-content: flex-end;";
 
@@ -218,15 +249,20 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
 
         const okBtn = createButton("OK", () => {
 
-            onApply(textarea.value);
-            popup.closeWindow();
+            if (tryApply()) {
+                popup.closeWindow();
+            }
+            else {
+
+                textarea.focus();
+            }
         });
 
         okBtn.title = "Apply the change and close the popup (Ctrl+Enter)";
 
         const applyBtn = createButton("Apply", () => {
 
-            onApply(textarea.value);
+            tryApply();
             focusAtEnd();
         });
 
@@ -242,6 +278,7 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
         buttonsDiv.appendChild(cancelBtn);
 
         wrapper.appendChild(textarea);
+        wrapper.appendChild(errorDiv);
         wrapper.appendChild(buttonsDiv);
         contentContainer.appendChild(wrapper);
 
@@ -252,13 +289,13 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
             if (e.ctrlKey && e.key === "Enter") {
 
                 e.preventDefault();
-                onApply(textarea.value);
-                popup.closeWindow();
+
+                if (tryApply()) popup.closeWindow();
             }
             else if (e.altKey && e.key === "Enter") {
 
                 e.preventDefault();
-                onApply(textarea.value);
+                tryApply();
                 focusAtEnd();
             }
             else if (e.key === "Escape") {

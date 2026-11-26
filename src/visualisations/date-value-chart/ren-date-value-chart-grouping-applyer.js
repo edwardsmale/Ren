@@ -823,17 +823,17 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 ? applyDataRowCalcFunctions(inputData, dataRowCalcFunctions)
                 : inputData;
 
-            // A histogram's bins are worked out from every row it does not leave out, so its x
+            // A histogram's bins are worked out from every row its value filters keep, so its x
             // axis keeps still as its filter changes, and only the rows its filter keeps are
             // counted into them.
             const slotAxis = groupingEntry.slotAxis;
             const filter = slotAxis?.filter ?? null;
             const HistogramFilter = Ren.DateValueChart_HistogramFilter;
             const includedRows = slotAxis
-                ? HistogramFilter.excludeRows(
+                ? HistogramFilter.filterRowsByValue(
                     calculatedRows,
                     slotAxis.columnKey,
-                    slotAxis.excludedValues
+                    slotAxis.valueFilters
                 )
                 : calculatedRows;
             const rows = HistogramFilter.filterRows(includedRows, filter);

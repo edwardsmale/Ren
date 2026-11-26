@@ -414,9 +414,8 @@ Ren.DateValueChart_SlotAxis = (() => {
             filter: visualisation.xAxisType === XAxisType.Number
                 ? Ren.DateValueChart_HistogramFilter.getSettings(visualisation, columnResolver, columnKey)
                 : null,
-            excludedValues: visualisation.xAxisType === XAxisType.Number
-                ? Ren.DateValueChart_HistogramFilter
-                    .readExcludedValues(visualisation.xExcludedValues)
+            valueFilters: visualisation.xAxisType === XAxisType.Number
+                ? Ren.DateValueChart_HistogramFilter.readValueFilters(visualisation.xValueFilters)
                 : []
         };
     };
@@ -440,7 +439,7 @@ Ren.DateValueChart_SlotAxis = (() => {
             fullExtent: groupingEntry.slotFullExtent ?? null,
             shownExtent: groupingEntry.slotShownExtent ?? null,
             step: groupingEntry.slotStep ?? null,
-            excludedValues: groupingEntry.slotAxis.excludedValues ?? [],
+            valueFilters: groupingEntry.slotAxis.valueFilters ?? [],
 
             // A histogram's filter, with the values it can be set to as its options.
             filter: groupingEntry.slotAxis.filter
@@ -475,15 +474,15 @@ Ren.DateValueChart_SlotAxis = (() => {
                 { type: "compare", column, operator: "lessThan", value: formatEdge(high), slot: 1 }
             ];
 
-            const excludedValues = slotAxis.excludedValues ?? [];
+            const valueFilters = slotAxis.valueFilters ?? [];
 
-            for (let i = 0; i < excludedValues.length; i++) {
+            for (let i = 0; i < valueFilters.length; i++) {
 
                 predicates.push({
                     type: "compare",
                     column,
-                    operator: "notEquals",
-                    value: formatEdge(excludedValues[i]),
+                    operator: "valueExpression",
+                    value: valueFilters[i],
                     slot: 2 + i
                 });
             }
