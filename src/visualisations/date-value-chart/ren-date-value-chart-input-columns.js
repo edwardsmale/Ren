@@ -130,10 +130,6 @@ Ren.DateValueChart_InputColumns = (() => {
             addColumn(columnIndexes, columnResolver, Ren.DateValueChart_RowCount.COUNT_COLUMN);
         }
 
-        if (visualisation.filterBy?.column != null) {
-            addColumn(columnIndexes, columnResolver, visualisation.filterBy.column);
-        }
-
         // The columns the chart's value filters read through rowVals.
         if (visualisation.filterValues) {
 

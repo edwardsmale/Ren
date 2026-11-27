@@ -10,7 +10,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Keep reading `DateValueChart` in settings files, for backwards compatibility.
 - Let charts plot across a text column's categories (bar charts) or a number column's bins (histograms).
 - Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "X axis" menu.
-- Filter any chart by a column's values (`filterBy`), or by conditions on its value such as `value != 0` or `rowVals.Qty > 1` (`filterValues`), one per line, in an editor like the function editor, which suggests `value`, `rowVals` and the columns as they are typed.  A histogram's value is the number it bins, and another chart's its first value column's.  The filter's chip can be dragged anywhere, even off the chart (`filterChipPosition`), and is drawn where it is in the chart's image.
+- Add `filterValues` to charts, set by "Filter values...", to keep only rows meeting conditions like `value != 0`.
 
 ## 1.2.7 (2026-11-26)
 

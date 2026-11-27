@@ -435,8 +435,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             slotKeptValues: null,
             slotFullExtent: null,
             slotShownExtent: null,
-            slotStep: null,
-            filterOptions: null
+            slotStep: null
         };
     };
 
@@ -827,14 +826,12 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 ? applyDataRowCalcFunctions(inputData, dataRowCalcFunctions)
                 : inputData;
 
-            // A histogram's bins are worked out from every row its value filters keep, so its x
-            // axis keeps still as its filter changes, and only the rows its filter keeps are
-            // counted into them.
+            // A histogram's bins are worked out from the rows its value filters keep.
             const slotAxis = groupingEntry.slotAxis;
-            const chartFilter = groupingEntry.chartFilter;
-            const filter = chartFilter?.filter ?? null;
-            const { includedRows, rows } =
-                Ren.DateValueChart_ChartFilter.applyEntrySettings(calculatedRows, chartFilter);
+            const rows = Ren.DateValueChart_ChartFilter.applyEntrySettings(
+                calculatedRows,
+                groupingEntry.chartFilter
+            );
 
             // Ranked by the first value column over every row, so the date range does not change
             // which values have a series of their own.  A split keeping every value still keeps
@@ -862,10 +859,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 rows,
                 keptSplitValues,
                 splitValues,
-                slots: slotAxis ? buildSlots(includedRows, groupingEntry) : null,
-                filterOptions: filter
-                    ? Ren.DateValueChart_ChartFilter.getValues(includedRows, filter.columnKey)
-                    : null,
+                slots: slotAxis ? buildSlots(rows, groupingEntry) : null,
                 seriesColumns: splitColumnKey
                     ? Ren.DateValueChart_SeriesSplit.buildSeriesColumns(
                         valueHeadings,
@@ -957,7 +951,6 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                 groups: grouped.groups,
                 groupOrder: grouped.groupOrder,
                 slots: calculated.slots,
-                filterOptions: calculated.filterOptions,
 
                 // Filled in as each bin is first drawn, so a chart zoomed into a month of ten
                 // years of data aggregates that month alone.
@@ -1002,7 +995,6 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     const selectBinKeys = (bins, groupingEntry) => {
 
         groupingEntry.seriesColumns = bins.seriesColumns;
-        groupingEntry.filterOptions = bins.filterOptions ?? null;
 
         // A slot axis has no dates for a range to choose among.
         if (groupingEntry.slotAxis) {

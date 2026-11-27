@@ -18,62 +18,6 @@ describe("Ren.DateValueChart_ChartFilter", () => {
         { Size: 4, Colour: null }
     ];
 
-    test("getSettings_NamesTheColumnAndValue", () => {
-
-        expect(ChartFilter.getSettings(
-            { filterBy: { column: "Colour", values: ["Teal", "Amber", "Teal", 3] } },
-            columnResolver,
-            "Size"
-        )).toEqual({ columnKey: "Colour", columnHeading: "Colour", values: ["Amber", "Teal"] });
-
-        // Without values, every row is shown.
-        expect(ChartFilter.getSettings(
-            { filterBy: { column: "Colour" } },
-            columnResolver,
-            "Size"
-        ).values).toEqual([]);
-    });
-
-    test("getSettings_WithoutAColumnToFilterBy_IsNull", () => {
-
-        expect(ChartFilter.getSettings({}, columnResolver, "Size")).toBeNull();
-        expect(ChartFilter.getSettings(
-            { filterBy: { column: "Weight" } },
-            columnResolver,
-            "Size"
-        )).toBeNull();
-
-        // The column binned can't filter itself.
-        expect(ChartFilter.getSettings(
-            { filterBy: { column: "Size" } },
-            columnResolver,
-            "Size"
-        )).toBeNull();
-    });
-
-    test("filterRows_KeepsTheRowsHoldingTheValues", () => {
-
-        const filter = { columnKey: "Colour", values: ["Teal"] };
-
-        expect(ChartFilter.filterRows(rows, filter).map(row => row.Size)).toEqual([1, 3]);
-        expect(ChartFilter.filterRows(rows, { ...filter, values: ["Teal", ""] })
-            .map(row => row.Size)).toEqual([1, 3, 4]);
-        expect(ChartFilter.filterRows(rows, { ...filter, values: [] })).toBe(rows);
-        expect(ChartFilter.filterRows(rows, null)).toBe(rows);
-    });
-
-    test("getValues_InOrderOfName", () => {
-
-        expect(ChartFilter.getValues(rows, "Colour")).toEqual(["", "Amber", "Teal"]);
-    });
-
-    test("getValuesLabel_SeparatedByCommas_OrShowAll", () => {
-
-        expect(ChartFilter.getValuesLabel([])).toBe("Show all");
-        expect(ChartFilter.getValuesLabel(["Teal"])).toBe("Teal");
-        expect(ChartFilter.getValuesLabel(["Teal", "Amber"])).toBe("Teal, Amber");
-    });
-
     test("parseValueFilters_OnePerLine_EachOnce", () => {
 
         expect(ChartFilter.parseValueFilters(" value != 0\n\nvalue > 3 \nvalue != 0"))
@@ -160,7 +104,7 @@ describe("Ren.DateValueChart_ChartFilter", () => {
     test("getEntrySettings_Histogram_TestsTheNumbersItBins", () => {
 
         const settings = ChartFilter.getEntrySettings(
-            { filterBy: { column: "Colour" }, filterValues: ["value != 0"] },
+            { filterValues: ["value != 0"] },
             columnResolver,
             { type: "Number", columnKey: "Size" },
             ["__Count"]
@@ -168,7 +112,6 @@ describe("Ren.DateValueChart_ChartFilter", () => {
 
         expect(settings.valueColumnKey).toBe("Size");
         expect(settings.valueFilters).toEqual(["value != 0"]);
-        expect(settings.filter.columnKey).toBe("Colour");
     });
 
     test("getEntrySettings_OverDates_TestsTheFirstValueColumn", () => {
@@ -182,42 +125,27 @@ describe("Ren.DateValueChart_ChartFilter", () => {
 
         expect(settings.valueColumnKey).toBe("Size");
         expect(settings.valueColumnHeading).toBe("Size");
-        expect(settings.filter).toBeNull();
     });
 
-    test("getEntrySettings_ByTheColumnDrawnAcross_HasNoFilter", () => {
-
-        const settings = ChartFilter.getEntrySettings(
-            { filterBy: { column: "Colour" } },
-            columnResolver,
-            { type: "Category", columnKey: "Colour" },
-            ["Size"]
-        );
-
-        expect(settings.filter).toBeNull();
-    });
-
-    test("applyEntrySettings_ValueFiltersThenTheColumnsValues", () => {
+    test("applyEntrySettings_KeepsTheRowsMeetingTheValueFilters", () => {
 
         const chartFilter = ChartFilter.getEntrySettings(
-            { filterBy: { column: "Colour", values: ["Teal"] }, filterValues: ["value > 1"] },
+            { filterValues: ["value > 1"] },
             columnResolver,
             null,
             ["Size"]
         );
 
-        const filtered = ChartFilter.applyEntrySettings(rows, chartFilter);
-
-        expect(filtered.includedRows.map(row => row.Size)).toEqual([2, 3, 4]);
-        expect(filtered.rows.map(row => row.Size)).toEqual([3]);
+        expect(ChartFilter.applyEntrySettings(rows, chartFilter).map(row => row.Size))
+            .toEqual([2, 3, 4]);
+        expect(ChartFilter.applyEntrySettings(rows, null)).toBe(rows);
     });
 
     test("buildPredicates_ValueFilters_KeepOnlyTheRowsMeetingThem", () => {
 
         const predicates = ChartFilter.buildPredicates(
-            { filter: null, valueFilters: ["value != 0", "value % 2 = 1"] },
-            "Size",
-            null
+            { valueFilters: ["value != 0", "value % 2 = 1"] },
+            "Size"
         );
 
         const compare = { type: "compare", column: "Size", operator: "valueExpression" };
@@ -236,9 +164,8 @@ describe("Ren.DateValueChart_ChartFilter", () => {
     test("buildPredicates_ValueFiltersReadingRowVals_TestTheWholeRow", () => {
 
         const predicates = ChartFilter.buildPredicates(
-            { filter: null, valueFilters: ["rowVals.Shape = 'Round' and value > 1"] },
-            "Size",
-            null
+            { valueFilters: ["rowVals.Shape = 'Round' and value > 1"] },
+            "Size"
         );
 
         const isExcluded = Ren.FilterPredicates.compileRowObjectPredicates(predicates, []);
@@ -246,34 +173,5 @@ describe("Ren.DateValueChart_ChartFilter", () => {
         expect(isExcluded({ Size: 2, Shape: "Round" })).toBe(false);
         expect(isExcluded({ Size: 2, Shape: "Square" })).toBe(true);
         expect(isExcluded({ Size: 1, Shape: "Round" })).toBe(true);
-    });
-
-    test("buildPredicates_FilterWithValues_IncludesThem", () => {
-
-        expect(ChartFilter.buildPredicates(
-            { filter: { values: ["Teal"] }, valueFilters: [] },
-            "Size",
-            "Colour"
-        )).toEqual([{ type: "includeCombinations", columns: ["Colour"], tuples: [["Teal"]] }]);
-
-        // Showing every row, it filters nothing.
-        expect(ChartFilter.buildPredicates(
-            { filter: { values: [] }, valueFilters: [] },
-            "Size",
-            "Colour"
-        )).toEqual([]);
-    });
-
-    test("readStoredPosition_Numbers_RoundedToWholePixels", () => {
-
-        expect(ChartFilter.readStoredPosition({ left: -12.4, top: 30.6 }))
-            .toEqual({ left: -12, top: 31 });
-    });
-
-    test("readStoredPosition_MissingOrNotNumbers_Null", () => {
-
-        expect(ChartFilter.readStoredPosition(undefined)).toBeNull();
-        expect(ChartFilter.readStoredPosition({ left: 5 })).toBeNull();
-        expect(ChartFilter.readStoredPosition({ left: "5", top: 5 })).toBeNull();
     });
 });

@@ -1,12 +1,13 @@
 /**
  * The pickers at a date/value chart's top right, to the left of its focus mode button: one naming
- * the column its data is split by (or, for a histogram, filtered by, then one naming the conditions
- * its values must meet), one naming the column its bars or slices are subdivided by (or, for a
- * histogram, one setting the width of its bins), the limit on the series shown (see
+ * the column its data is split by, one naming the column its bars or slices are subdivided by (or,
+ * for a histogram, the column it bins and the width of its bins), one naming the conditions a
+ * histogram's values must meet (in place of the split), the limit on the series shown (see
  * DateValueChart_SeriesLimit), and one naming the column its values are aggregated from.  The
- * column pickers open a menu of the columns they can be switched to when clicked.  They belong to the chart as a whole, so a multi-chart has one set rather than a set per
- * chart.  A titled chart shows them in a row kept free beneath its title.  Last comes a cog opening
- * the chart's settings window (see DateValueChart_SettingsWindow).
+ * column pickers open a menu of the columns they can be switched to when clicked.  They belong to
+ * the chart as a whole, so a multi-chart has one set rather than a set per chart.  A titled chart
+ * shows them in a row kept free beneath its title.  Last comes a cog opening the chart's settings
+ * window (see DateValueChart_SettingsWindow).
  */
 Ren.DateValueChart_ColumnPickers = (() => {
 
@@ -94,22 +95,10 @@ Ren.DateValueChart_ColumnPickers = (() => {
     };
 
     /**
-     * Appends the pickers of the chart's filter by a column and by its value, where it has them,
-     * the value of the column shown being chosen from a selector on the plot.
+     * Appends the picker of the conditions the chart's values must meet, where it has one.  Only
+     * a histogram has one, another chart's conditions being set from its menu alone.
      */
-    const appendFilterPickers = (container, visualisation, pickers) => {
-
-        if (pickers.hasChartFilter()) {
-
-            appendPicker(
-                container,
-                visualisation,
-                "Filter by:",
-                pickers.getFilterColumn() ?? "None",
-                "Change the column the data is filtered by",
-                "buildFilterColumnMenuItems"
-            );
-        }
+    const appendValueFiltersPicker = (container, visualisation, pickers) => {
 
         if (pickers.hasValueFilters()) {
 
@@ -148,9 +137,10 @@ Ren.DateValueChart_ColumnPickers = (() => {
         const hasSplitColumn = pickers.hasSplitColumn();
         const container = Ren.HtmlUtils.create("div")._addClass(CLASS_NAME);
 
-        // A histogram has no split, its filters coming first in its place.
+        // A histogram has no split, which would stack its counts into a tangle of series, its
+        // value filters coming first in its place.
         if (pickers.isHistogram()) {
-            appendFilterPickers(container, visualisation, pickers);
+            appendValueFiltersPicker(container, visualisation, pickers);
         }
         else if (hasSplitColumn) {
 
@@ -202,8 +192,6 @@ Ren.DateValueChart_ColumnPickers = (() => {
             );
         }
 
-        if (!pickers.isHistogram()) appendFilterPickers(container, visualisation, pickers);
-
         Ren.DateValueChart_SeriesLimit.render(props, container);
 
         if (valueColumn != null) {
@@ -221,12 +209,6 @@ Ren.DateValueChart_ColumnPickers = (() => {
         appendSettingsButton(container, visualisation);
 
         element.appendChild(container);
-
-        Ren.DateValueChart_ChartFilter.render(
-            visualisation,
-            props,
-            e => openMenu(e, visualisation, "buildFilterValueMenuItems")
-        );
     };
 
     return {

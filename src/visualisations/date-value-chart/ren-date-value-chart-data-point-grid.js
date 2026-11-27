@@ -925,8 +925,7 @@ Ren.DateValueChart_DataPointGrid = (() => {
 
         filters.predicates.push(...Ren.DateValueChart_ChartFilter.buildPredicates(
             chartFilter,
-            getColumnIdOrHeading(tabularData, chartFilter?.valueColumnHeading),
-            getColumnIdOrHeading(tabularData, chartFilter?.filter?.columnHeading)
+            getColumnIdOrHeading(tabularData, chartFilter?.valueColumnHeading)
         ));
 
         const subdivideColumn = subdivision

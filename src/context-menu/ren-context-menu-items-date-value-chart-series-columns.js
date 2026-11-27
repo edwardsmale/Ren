@@ -848,17 +848,6 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         action: () => openValueFiltersEditor()
     };
 
-    const filterByMenuItem = {
-        section: "Chart data",
-        text: "Filter by",
-        id: "chart-filter-column",
-        visible: () => !!props.chartFilter,
-        get submenu() {
-
-            return buildFilterColumnMenuItems();
-        }
-    };
-
     /**
      * Gets the column ID or heading of the column splitting the chart's data, or null where it is
      * not split.
@@ -1072,10 +1061,6 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         isHistogram: () => isHistogram(),
         getHistogramColumn: () => props.slotAxis?.columnHeading ?? null,
         buildHistogramColumnMenuItems: () => buildHistogramColumnItems(),
-        hasChartFilter: () => !!props.chartFilter,
-        getFilterColumn: () => props.chartFilter?.filter?.columnHeading ?? null,
-        buildFilterColumnMenuItems: () => buildFilterColumnMenuItems(),
-        buildFilterValueMenuItems: () => buildFilterValueMenuItems(),
         hasValueFilters: () => props.chartFilter?.valueColumnKey != null,
         getValueFilters: () => props.chartFilter?.valueFilters ?? [],
         openValueFiltersEditor: () => openValueFiltersEditor(),
@@ -1265,107 +1250,6 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     };
 
     /**
-     * Filters the chart by a column, showing every row until values are chosen, or stops
-     * filtering it when passed null.
-     */
-    const setFilterColumn = (columnKey) => {
-
-        if (columnKey == null) {
-            delete visualisation.filterBy;
-        }
-        else {
-
-            visualisation.filterBy = { column: columnKey };
-        }
-
-        rebuildVisualisation();
-    };
-
-    /**
-     * Shows the rows of the chart holding any of the given values of its filter's column, or
-     * every row when given none.
-     */
-    const setFilterValues = (values) => {
-
-        const filter = visualisation.filterBy;
-
-        if (!filter) return;
-
-        if (values.length === 0) {
-            delete filter.values;
-        }
-        else {
-
-            filter.values = values;
-        }
-
-        rebuildVisualisation();
-    };
-
-    /**
-     * Adds a value to those the chart's filter shows, or takes it away where it is shown.
-     */
-    const toggleFilterValue = (value) => {
-
-        const values = Ren.DateValueChart_ChartFilter
-            .readStoredValues(visualisation.filterBy?.values);
-        const index = values.indexOf(value);
-
-        if (index === -1) {
-            values.push(value);
-        }
-        else {
-
-            values.splice(index, 1);
-        }
-
-        setFilterValues(values);
-    };
-
-    const getFilterColumnKey = () => props.chartFilter?.filter?.columnKey ?? null;
-
-    /**
-     * Builds the menu items of the columns the chart can be filtered by, those of categories,
-     * listed by the type of their values.
-     */
-    const buildFilterColumnMenuItems = () => {
-
-        const items = [
-            {
-                text: "None",
-                id: "chart-filter-column-none",
-                action: () => setFilterColumn(null),
-                ticked: () => getFilterColumnKey() == null
-            },
-            Ren.MENU_OPTION_GROUP_SEPARATOR
-        ];
-
-        const groups = createColumnTypeGroups();
-
-        for (let i = 0; i < tabularData.ColumnModels.length; i++) {
-
-            const column = tabularData.ColumnModels[i];
-
-            if (Ren.DateValueChart_InputColumns.isInternalColumn(column)) continue;
-            if (!isCategoryColumn(column.ColumnFormat)) continue;
-
-            const columnKey = column.ColumnIdOrHeading;
-
-            if (columnKey === props.slotAxis?.columnKey) continue;
-
-            groups[getColumnTypeGroup(column.ColumnFormat)].push({
-                text: () => column.Heading,
-                action: () => setFilterColumn(columnKey),
-                ticked: () => getFilterColumnKey() === columnKey
-            });
-        }
-
-        appendColumnTypeGroups(items, groups);
-
-        return items;
-    };
-
-    /**
      * Opens a window for the conditions the chart's values are filtered by, typed one per line.
      * A condition that can't be compiled is refused, keeping the window open.
      */
@@ -1404,41 +1288,6 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                     ChartFilter.getValueFiltersError(text, tabularData?.columnResolver)
             }
         );
-    };
-
-    /**
-     * Builds the menu items of the values the chart's filter can show, after one showing every
-     * row.  Several can be ticked, so the menu stays open as each is.
-     */
-    const buildFilterValueMenuItems = () => {
-
-        const filter = props.chartFilter?.filter;
-
-        if (!filter) return [];
-
-        const ChartFilter = Ren.DateValueChart_ChartFilter;
-
-        const items = [
-            {
-                text: ChartFilter.SHOW_ALL_TEXT,
-                id: "chart-filter-show-all",
-                action: () => setFilterValues([]),
-                ticked: () => filter.values.length === 0
-            },
-            Ren.MENU_OPTION_GROUP_SEPARATOR
-        ];
-
-        for (const value of filter.options) {
-
-            items.push({
-                text: ChartFilter.getValueLabel(value),
-                action: () => toggleFilterValue(value),
-                ticked: () => filter.values.indexOf(value) !== -1,
-                keepsMenuOpen: true
-            });
-        }
-
-        return items;
     };
 
     /**
@@ -1651,7 +1500,6 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         reinstateOtherSeriesMenuItem,
         reinstateRemovedSeriesMenuItem,
         splitDataMenuItem,
-        filterByMenuItem,
         filterValuesMenuItem,
         subdivideDataMenuItem,
         columnPickers

@@ -27,15 +27,9 @@ Ren.VisualisationTypes_DateValueChart = {
         // Ren.DateValueChart_SlotRange).
         xRange: "Object",
 
-        // The column the chart is filtered by, and the values of it shown, as { column, values },
-        // values unset to show every row, and the conditions a row's value must meet, such as
-        // "value != 0" (see Ren.DateValueChart_ChartFilter).
-        filterBy: "Object",
+        // The conditions a row's value must meet, such as "value != 0" (see
+        // Ren.DateValueChart_ChartFilter).
         filterValues: "Array",
-
-        // Where the filter's chip was dragged to, as { left, top } in pixels from the chart's top
-        // left, unset to keep it at the plot's top right.
-        filterChipPosition: "Object",
 
         // The screen pixels left clear between periods, half at either side of each, narrowing
         // its bars to keep one period's apart from the next's.  0 by default.
@@ -369,25 +363,6 @@ Ren.VisualisationTypes_DateValueChart = {
 
                 return filters.length > 0 ? filters : undefined;
             }
-        },
-        {
-            name: "filterBy",
-            transform: (filterBy) => {
-
-                const column = filterBy?.column;
-
-                if (typeof column !== "string") return undefined;
-
-                const values = Ren.DateValueChart_ChartFilter
-                    .readStoredValues(filterBy.values);
-
-                return values.length > 0 ? { column, values } : { column };
-            }
-        },
-        {
-            name: "filterChipPosition",
-            transform: (filterChipPosition) =>
-                Ren.DateValueChart_ChartFilter.readStoredPosition(filterChipPosition) ?? undefined
         },
         {
             name: "categoryOrder",
