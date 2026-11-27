@@ -41,7 +41,7 @@ public class DateValueChartTrendLinesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "Linear");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "Linear");
 
         await Expect(Ren.Root.Locator($"{TrendLine}[data-trend='linear']")).ToHaveCountAsync(1);
         Expect(await PointCountAsync()).ToBe(2);
@@ -54,7 +54,7 @@ public class DateValueChartTrendLinesTests : BrowserTest
         await Ren.OpenAsync(LongFixture);
         await Ren.WaitUntilLoadedAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "3-period moving average");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "3-period moving average");
 
         await Expect(Ren.Root.Locator($"{TrendLine}[data-trend='movingAverage']")).ToHaveCountAsync(1);
 
@@ -74,8 +74,8 @@ public class DateValueChartTrendLinesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "6-period moving average");
-        await DateValueChart.HoverMenuPathAsync(Ren, "Trend line");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "6-period moving average");
+        await DateValueChart.HoverMenuPathAsync(Ren, "Analysis", "Trend line");
 
         Expect(await DateValueChart.TickedMenuItemsAsync(Ren)).ToContain("6-period moving average");
     }
@@ -85,8 +85,8 @@ public class DateValueChartTrendLinesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "Linear");
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "None");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "Linear");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "None");
 
         await Expect(Ren.Root.Locator(TrendLine)).ToHaveCountAsync(0);
     }
@@ -97,7 +97,7 @@ public class DateValueChartTrendLinesTests : BrowserTest
         await CreateChartAsync("CreatedOn", "Unique Searches Per Day", "Days Active");
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(2);
 
-        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 2, "Trend line", "Linear");
+        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 2, "Analysis", "Trend line", "Linear");
 
         await Expect(Ren.Root.Locator(TrendLine)).ToHaveCountAsync(1);
         await Expect(Ren.Root.Locator($"{TrendLine}[data-trend-series='2']")).ToHaveCountAsync(1);
@@ -108,7 +108,7 @@ public class DateValueChartTrendLinesTests : BrowserTest
     public async Task DrawsItsLineWithinThePlotAtTheSizeTheChartIsShown()
     {
         await CreateSingleSeriesChartAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "Linear");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "Linear");
 
         var line = (await Ren.Root.Locator(TrendLine).BoundingBoxAsync())!;
         var dateAxis = (await Ren.Root.Locator(".ren-date-axis .domain").First.BoundingBoxAsync())!;
@@ -122,7 +122,7 @@ public class DateValueChartTrendLinesTests : BrowserTest
     public async Task DrawsALevelAverageLineLabelledWithTheSeriesAverage()
     {
         await CreateSingleSeriesChartAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "Average");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "Average");
 
         var values = (await Page.EvaluateAsync<double?[]>("() => Ren.QA.DateValueChart.getPlottedValues(0)"))
             .Where(value => value.HasValue)
@@ -158,7 +158,7 @@ public class DateValueChartTrendLinesTests : BrowserTest
     public async Task DrawsTheLineInAShadeOfItsSeriesColourOverAWhiteCasing()
     {
         await CreateSingleSeriesChartAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "Linear");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "Linear");
 
         var colours = await Ren.Root.Locator(TrendLine).EvaluateAsAsync<Colours>("""
             line => {

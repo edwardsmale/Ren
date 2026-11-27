@@ -23,7 +23,7 @@ public class DateValueChartPreviousYearTests : BrowserTest
         await DateValueChart.SelectDateGroupingAsync(Ren, "date-month-start");
     }
 
-    private Task CompareAsync() => DateValueChart.ClickMenuPathAsync(Ren, "Compare with previous year");
+    private Task CompareAsync() => DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Compare with previous year");
 
     // Gets the points of the series' previous-year line, in pixels, and the series' own values.
     private Task<Lines> GetLinesAsync() => EvaluateAsync<Lines>("""
@@ -65,7 +65,7 @@ public class DateValueChartPreviousYearTests : BrowserTest
 
         if (!string.IsNullOrEmpty(colour)) await Expect(line).ToHaveAttributeAsync("stroke", colour);
 
-        await DateValueChart.HoverMenuPathAsync(Ren);
+        await DateValueChart.HoverMenuPathAsync(Ren, "Analysis");
 
         Expect(await DateValueChart.TickedMenuItemsAsync(Ren)).ToContain("Compare with previous year");
     }

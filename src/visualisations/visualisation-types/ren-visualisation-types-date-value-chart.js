@@ -227,6 +227,10 @@ Ren.VisualisationTypes_DateValueChart = {
         // A line beneath the title, in its image too; {filters} names the filters on the chart.
         chartSubtitle: "String",
 
+        // A line beneath the subtitle naming the filters on the chart, as a subtitle of
+        // "{filters}" would.
+        showFilterSummary: "Boolean",
+
         // Shown by default.  A hidden axis keeps its heading, and its room is given to the plot.
         showLeftAxis: "Boolean",
         showRightAxis: "Boolean",
@@ -437,6 +441,7 @@ Ren.VisualisationTypes_DateValueChart = {
         "showLegend",
         "chartTitle",
         "chartSubtitle",
+        "showFilterSummary",
         "showValueLabelsWhenHighlighted",
         "valueLabelFontSize",
         "axisLabelFontSize",

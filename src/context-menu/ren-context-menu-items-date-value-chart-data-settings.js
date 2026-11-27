@@ -792,13 +792,16 @@ Ren.ContextMenuItems_DateValueChart_DataSettings = (chart) => {
 
     const toggleIndex = () => toggleAlternativeValues("showAsIndex");
 
+    // Periods follow one another only along dates, so a chart drawn across categories or bins is
+    // offered these and a trend line only while set, to turn them off.
     const indexMenuItem = {
         section: "Chart data",
         text: "Index to first period",
         id: "chart-index",
         exclusiveGroup: "chart-alternative-values",
         title: "Plots each series as an index of its first value, which is 100",
-        visible: () => !Ren.DateValueChart_Pies.isShown(props),
+        visible: () => !Ren.DateValueChart_Pies.isShown(props)
+            && (!props.slotAxis || props.showAsIndex === true),
         action: toggleIndex,
         ticked: () => props.showAsIndex === true
     };
@@ -809,7 +812,8 @@ Ren.ContextMenuItems_DateValueChart_DataSettings = (chart) => {
         id: "chart-change",
         exclusiveGroup: "chart-alternative-values",
         title: "Plots each period's value as its change on the period before, as a percentage",
-        visible: () => !Ren.DateValueChart_Pies.isShown(props),
+        visible: () => !Ren.DateValueChart_Pies.isShown(props)
+            && (!props.slotAxis || props.showAsChange === true),
         action: () => toggleAlternativeValues("showAsChange"),
         ticked: () => props.showAsChange === true
     };
@@ -908,7 +912,8 @@ Ren.ContextMenuItems_DateValueChart_DataSettings = (chart) => {
         section: "Chart data",
         text: "Trend line",
         id: "chart-trend-line",
-        visible: () => !areTargetSeriesPies(),
+        visible: () => !areTargetSeriesPies()
+            && (!props.slotAxis || getSeriesProperty("trendLine", null) !== null),
         submenu: trendLineOptions.map(option => ({
             text: option.text,
             id: `chart-trend-line-${option.id}`,

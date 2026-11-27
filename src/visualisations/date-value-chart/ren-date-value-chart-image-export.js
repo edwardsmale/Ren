@@ -15,7 +15,8 @@ Ren.DateValueChart_ImageExport = (() => {
     // The class of the elements an image shows, while the menu items making one are hovered.
     const IMAGE_AREA_CLASS = "ren-date-value-chart-image-area";
     const IMAGE_AREA_SELECTOR = ":scope > svg, :scope > .ren-chart-title, "
-        + ":scope > .ren-chart-subtitle, :scope > .ren-date-value-chart-legend-html";
+        + ":scope > .ren-chart-subtitle, :scope > .ren-chart-filter-summary, "
+        + ":scope > .ren-date-value-chart-legend-html";
 
     // The properties the chart's stylesheets set that change how it looks.  The chart is drawn in
     // plot coordinates and scaled to its size by its stylesheets, so the scales and transforms are
@@ -221,6 +222,32 @@ Ren.DateValueChart_ImageExport = (() => {
         };
     };
 
+    // Draws a line of text in parts, { text, isValue }, beneath the title, centred across the
+    // image's width with its baseline at y, its values in bold.
+    const appendSubtitleLine = (image, className, parts, width, y) => {
+
+        const text = Ren.Svg.append(image, "text", {
+            "class": className,
+            "x": width / 2,
+            "y": y,
+            "text-anchor": "middle",
+            "font-family": "sans-serif",
+            "font-size": 12,
+            "fill": "#555555",
+            "style": "white-space: pre"
+        });
+
+        for (let index = 0; index < parts.length; index++) {
+
+            const part = parts[index];
+            const span = Ren.Svg.append(text, "tspan", part.isValue
+                ? { "font-weight": "bold" }
+                : {});
+
+            span.textContent = part.text;
+        }
+    };
+
     /**
      * Builds the image of the chart as an SVG element standing on its own, with its size.  Null
      * where the chart has not been drawn.
@@ -243,8 +270,10 @@ Ren.DateValueChart_ImageExport = (() => {
         const legend = layOutLegend(entries, size.width);
         const title = Ren.DateValueChart_Title.getTitle(props);
         const subtitleParts = Ren.DateValueChart_Title.getSubtitleParts(props);
+        const filterSummaryParts = Ren.DateValueChart_Title.getFilterSummaryLineParts(props);
         const subtitleHeight = subtitleParts.length ? SUBTITLE_HEIGHT : 0;
-        const titleHeight = (title ? TITLE_HEIGHT : 0) + subtitleHeight;
+        const filterSummaryHeight = filterSummaryParts.length ? SUBTITLE_HEIGHT : 0;
+        const titleHeight = (title ? TITLE_HEIGHT : 0) + subtitleHeight + filterSummaryHeight;
         const height = titleHeight + size.height + legend.height;
 
         const image = document.createElementNS(Ren.Svg.NAMESPACE, "svg");
@@ -279,26 +308,14 @@ Ren.DateValueChart_ImageExport = (() => {
 
         if (subtitleParts.length) {
 
-            const subtitleText = Ren.Svg.append(image, "text", {
-                "class": "ren-image-subtitle",
-                "x": size.width / 2,
-                "y": titleHeight - 6,
-                "text-anchor": "middle",
-                "font-family": "sans-serif",
-                "font-size": 12,
-                "fill": "#555555",
-                "style": "white-space: pre"
-            });
+            appendSubtitleLine(image, "ren-image-subtitle", subtitleParts, size.width,
+                titleHeight - filterSummaryHeight - 6);
+        }
 
-            for (let index = 0; index < subtitleParts.length; index++) {
+        if (filterSummaryParts.length) {
 
-                const part = subtitleParts[index];
-                const span = Ren.Svg.append(subtitleText, "tspan", part.isValue
-                    ? { "font-weight": "bold" }
-                    : {});
-
-                span.textContent = part.text;
-            }
+            appendSubtitleLine(image, "ren-image-filter-summary", filterSummaryParts, size.width,
+                titleHeight - 6);
         }
 
         copy.setAttribute("x", 0);

@@ -116,6 +116,7 @@ Ren.DateValueChart_Settings = (() => {
         booleanSetting("showLegend", true, Saved.always),
         stringSetting("chartTitle", ""),
         stringSetting("chartSubtitle", ""),
+        booleanSetting("showFilterSummary", false),
         stringSetting("barValueLabelLayout", "auto"),
         stringSetting("lineNames", "auto"),
         booleanSetting("showValueLabelsWhenHighlighted", false, Saved.always),

@@ -25,7 +25,7 @@ public class FilterModuleChartDatesTests : BrowserTest
         await DateValueChart.ClickMenuPathAsync(Ren, "Draw as", "Pies");
         await DateValueChart.ClickMenuPathAsync(Ren, "Multi-chart", "By year");
         await Ren.WaitUntilLoadedAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Filter by", "Category");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Filter", "Filter by", "Category");
         await Ren.WaitUntilLoadedAsync();
 
         var settings = await Ren.SavedSettingsAsync();

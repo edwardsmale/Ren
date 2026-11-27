@@ -27,9 +27,10 @@ Ren.DateValueChart_MultiChart = (() => {
 
     /**
      * Gets a value indicating whether a chart is drawn as several charts, which is never so of
-     * one of those charts itself.
+     * one of those charts itself, nor of a chart drawn across something other than dates.
      */
     const isMultiChart = (props) => !props.multiChartRange
+        && !props.slotAxis
         && !!Ren.DateValueChart_PeriodSlider.getPeriod(props.multiChartPeriod);
 
     /**

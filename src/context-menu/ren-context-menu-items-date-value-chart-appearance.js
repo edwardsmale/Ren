@@ -703,6 +703,19 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         )
     };
 
+    // Names the filters on a line of its own beneath the subtitle, as a subtitle of "{filters}"
+    // would.
+    const filterSummaryMenuItem = buildPropertyToggle({
+        section: "Appearance",
+        text: "Filter summary",
+        id: "chart-filter-summary",
+        propertyName: "showFilterSummary",
+        redraws: false,
+        onChanged: showTitles,
+        title: "Names the filters on the chart's data beneath the subtitle, keeping its room while"
+            + " there are none."
+    });
+
     const getLineSeriesCount = () => {
 
         let count = 0;
@@ -1175,9 +1188,12 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         Ren.DateValueChart_LineNames.getEffectiveLayout(props)
             !== Ren.DateValueChart_LineNames.LAYOUTS.Off;
 
+    // What a hovered bar stands for: a date, or else a category or a histogram's bin.
+    const getHoveredText = () => props.slotAxis ? "bar" : "date";
+
     // The hint is drawn as the chart renders, so cannot be restyled onto one already drawn.
     const showHoverDateLineMenuItem = buildPropertyToggle({
-        text: "Show hovered date",
+        text: () => "Show hovered " + getHoveredText(),
         id: "show-hover-date-line",
         propertyName: "showHoverDateLine",
         redraws: true
@@ -1186,7 +1202,7 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
     // Independent of the hint, so the hovered period can be shaded without the date printed below.
     // Redrawn, as a chart showing neither has no hover band attached to extend.
     const hoverDateLineFullHeightMenuItem = buildPropertyToggle({
-        text: "Highlight hovered date",
+        text: () => "Highlight hovered " + getHoveredText(),
         id: "hover-date-line-full-height",
         propertyName: "hoverDateLineFullHeight",
         redraws: true
@@ -1283,7 +1299,11 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
                 "showRightAxis",
                 hasRightAxis
             ),
-            buildAxisVisibilityToggle("Date axis", "show-date-axis", "showDateAxis"),
+            buildAxisVisibilityToggle(
+                () => props.slotAxis ? "X axis" : "Date axis",
+                "show-date-axis",
+                "showDateAxis"
+            ),
             Ren.MENU_SEPARATOR,
             buildAxisVisibilityToggle(
                 "Left axis heading",
@@ -1309,6 +1329,7 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         labelsMenuItem,
         titleMenuItem,
         subtitleMenuItem,
+        filterSummaryMenuItem,
         legendMenuItem,
         axisVisibilityMenuItem,
         hoverMenuItem

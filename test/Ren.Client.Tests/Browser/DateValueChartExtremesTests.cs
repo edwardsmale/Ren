@@ -144,7 +144,7 @@ public class DateValueChartExtremesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, MarkHighestAndLowest);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
 
         await Expect(Ren.Root.Locator(Label)).ToHaveCountAsync(2);
         await Expect(Ren.Root.Locator($"{Label}[data-extreme='highest']")).ToHaveTextAsync(new Regex("^High "));
@@ -162,12 +162,12 @@ public class DateValueChartExtremesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, MarkHighestAndLowest);
-        await DateValueChart.HoverMenuPathAsync(Ren, MarkHighestAndLowest);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
+        await DateValueChart.HoverMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
 
         Expect(await DateValueChart.TickedMenuItemsAsync(Ren)).ToContain(MarkHighestAndLowest);
 
-        await DateValueChart.ClickMenuPathAsync(Ren, MarkHighestAndLowest);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
 
         await Expect(Ren.Root.Locator(Label)).ToHaveCountAsync(0);
     }
@@ -177,7 +177,7 @@ public class DateValueChartExtremesTests : BrowserTest
     {
         await CreateTwoSeriesChartAsync();
 
-        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 2, MarkHighestAndLowest);
+        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 2, "Analysis", MarkHighestAndLowest);
 
         await Expect(Ren.Root.Locator($"{Label}[data-extreme-series='2']").First).ToBeVisibleAsync();
         await Expect(Ren.Root.Locator($"{Label}[data-extreme-series='1']")).ToHaveCountAsync(0);
@@ -190,7 +190,7 @@ public class DateValueChartExtremesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
         await DateValueChart.ClickMenuPathAsync(Ren, "Draw as", "Lines");
-        await DateValueChart.ClickMenuPathAsync(Ren, MarkHighestAndLowest);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
 
         var ring = (await Ren.Root.Locator(Marker).First.BoundingBoxAsync())!;
 
@@ -201,7 +201,7 @@ public class DateValueChartExtremesTests : BrowserTest
     public async Task LabelsABarAboveItsOwnBarWhenBarsAreSideBySide()
     {
         await CreateTwoSeriesChartAsync();
-        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 1, MarkHighestAndLowest);
+        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 1, "Analysis", MarkHighestAndLowest);
 
         await Expect(Ren.Root.Locator(Marker)).ToHaveCountAsync(0);
 
@@ -224,7 +224,7 @@ public class DateValueChartExtremesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
         await DateValueChart.ClickMenuPathAsync(Ren, "Labels", "Bar value labels", "Above bars");
-        await DateValueChart.ClickMenuPathAsync(Ren, MarkHighestAndLowest);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
 
         var marks = await BarMarkBoxesAsync();
 
@@ -242,8 +242,8 @@ public class DateValueChartExtremesTests : BrowserTest
     {
         await CreateTwoSeriesChartAsync();
         await DateValueChart.ClickMenuPathAsync(Ren, "Draw as", "Bar layout", "Stacked");
-        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 1, MarkHighestAndLowest);
-        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 2, MarkHighestAndLowest);
+        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 1, "Analysis", MarkHighestAndLowest);
+        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 2, "Analysis", MarkHighestAndLowest);
 
         var boxes = await Ren.Root.Locator(".ren-extremes").EvaluateAsAsync<StackBoxes>("""
             group => {
@@ -292,7 +292,7 @@ public class DateValueChartExtremesTests : BrowserTest
     {
         await CreateSingleSeriesChartAsync();
         await DateValueChart.ClickMenuPathAsync(Ren, "Draw as", "Lines");
-        await DateValueChart.ClickMenuPathAsync(Ren, MarkHighestAndLowest);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
 
         var boxes = await LabelBoxesBesideValueLabelsAsync();
 
@@ -309,7 +309,7 @@ public class DateValueChartExtremesTests : BrowserTest
     public async Task GivesTheValueOnlyWhileTheSeriesValueLabelsAreHidden()
     {
         await CreateSingleSeriesChartAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, MarkHighestAndLowest);
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", MarkHighestAndLowest);
 
         var highest = Ren.Root.Locator($"{Label}[data-extreme='highest']");
         var value = highest.Locator(".ren-extreme-value");

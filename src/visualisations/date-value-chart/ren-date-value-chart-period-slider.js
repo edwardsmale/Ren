@@ -49,12 +49,14 @@ Ren.DateValueChart_PeriodSlider = (() => {
     /**
      * Gets a value indicating whether a chart can have a slider stepping by a stored unit, which
      * must be coarser than its bars, as a period of one bar would leave the chart a single bar.
+     * A chart drawn across something other than dates has no periods to step by.
      */
     const canStepBy = (props, unit) => {
 
         const datePeriod = getPeriod(unit);
 
-        return !!datePeriod && !props.isAllTime && datePeriod > getBinPeriod(props);
+        return !!datePeriod && !props.isAllTime && !props.slotAxis
+            && datePeriod > getBinPeriod(props);
     };
 
     /**

@@ -90,7 +90,7 @@ public class DateValueChartGridlinesTests : BrowserTest
 
         var count = await Ren.Root.Locator(Gridline).CountAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Trend line", "Linear");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Analysis", "Trend line", "Linear");
         await Ren.WaitUntilLoadedAsync();
 
         await Expect(Ren.Root.Locator(".ren-trend-line")).ToHaveCountAsync(1);

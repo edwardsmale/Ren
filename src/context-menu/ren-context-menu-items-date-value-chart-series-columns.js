@@ -1352,7 +1352,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         const XAxisType = SlotAxis.XAxisType;
         const items = [
             {
-                text: "Dates",
+                text: "Date/value chart",
                 id: "x-axis-dates",
                 action: () => setXAxis(XAxisType.Date),
                 ticked: () => !SlotAxis.isSlotAxisType(visualisation.xAxisType)
@@ -1475,8 +1475,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     };
 
     const xAxisMenuItem = {
-        section: "Dates",
-        text: "X axis",
+        section: "Chart data",
+        text: "Chart type",
         id: "x-axis",
         visible: () => !!visualisation.chartDataGroupingSettings && !!tabularData?.columnResolver,
         get submenu() {

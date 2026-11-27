@@ -11,12 +11,16 @@
  * move as filters come and go.  The cross filters set from other charts come first, each as a chip
  * that can clear it (see Ren.VisualisationCrossFilterIndicators), which the chart then doesn't show
  * in its corner.
+ *
+ * The filter summary, where it is turned on, names the same filters on a line of its own beneath
+ * the subtitle, as a subtitle of "{filters}" would, so that a chart can have a title, a subtitle
+ * and a filter summary all at once.
  */
 Ren.DateValueChart_Title = (() => {
 
     const CLASS_NAME = "ren-chart-title";
     const SUBTITLE_CLASS_NAME = "ren-chart-subtitle";
-    const SUBTITLE_PLACEHOLDER_CLASS_NAME = SUBTITLE_CLASS_NAME + "--placeholder";
+    const FILTER_SUMMARY_CLASS_NAME = "ren-chart-filter-summary";
     const VALUE_TOKEN = /\{value\}/g;
     const SPLIT_TOKEN = /([^\s{}]+\s+)?\{split\}/g;
     const FILTERS_TOKEN = /\{filters\}/g;
@@ -147,6 +151,24 @@ Ren.DateValueChart_Title = (() => {
     const getSubtitle = (props, maxValues) =>
         getSubtitleParts(props, maxValues).map(part => part.text).join("");
 
+    /**
+     * Gets a value indicating whether the chart shows its filter summary.
+     */
+    const isFilterSummaryShown = (props) => props.showFilterSummary === true;
+
+    /**
+     * Gets the chart's filter summary as it is shown in parts, as getSubtitleParts gets the
+     * subtitle's; empty where it isn't shown or nothing is filtered.
+     */
+    const getFilterSummaryLineParts = (props, maxValues = SHOWN_FILTER_VALUE_COUNT) =>
+        isFilterSummaryShown(props) ? getFilterSummaryParts(props, maxValues) : [];
+
+    /**
+     * Gets the chart's filter summary as it is shown, or "" where it has none.
+     */
+    const getFilterSummary = (props, maxValues) =>
+        getFilterSummaryLineParts(props, maxValues).map(part => part.text).join("");
+
     // The filter symbol, as a cross filter's chip shows.
     const createFilterIcon = () => {
 
@@ -276,10 +298,40 @@ Ren.DateValueChart_Title = (() => {
         return element;
     };
 
+    const SUBTITLE_TEXT_STYLES = Object.freeze({
+        "font-size": "12px",
+        "font-weight": "400",
+        "color": "#555555"
+    });
+
+    // A hidden line, as tall as one naming the filters, keeping its room while nothing is
+    // filtered.
+    const createPlaceholder = (className) => {
+
+        const placeholderElement = createHeading(
+            className,
+            [{ text: " ", isValue: false }],
+            "",
+            "3",
+            {
+                "font-size": "12px",
+                "visibility": "hidden"
+            }
+        );
+
+        placeholderElement.classList.add(className + "--placeholder");
+        placeholderElement.removeAttribute("role");
+        placeholderElement.removeAttribute("aria-level");
+        placeholderElement.removeAttribute("title");
+        placeholderElement.setAttribute("aria-hidden", "true");
+
+        return placeholderElement;
+    };
+
     /**
-     * Shows the chart's title and subtitle above its plot, or takes away those shown where it has
-     * none.  The charts a multi-chart is drawn as are left untitled, the multi-chart's title
-     * standing above them all.
+     * Shows the chart's title, subtitle and filter summary above its plot, or takes away those
+     * shown where it has none.  The charts a multi-chart is drawn as are left untitled, the
+     * multi-chart's title standing above them all.
      */
     const render = (props) => {
 
@@ -291,7 +343,8 @@ Ren.DateValueChart_Title = (() => {
         if (!container) return;
 
         const existing = container.querySelectorAll(
-            `:scope > .${CLASS_NAME}, :scope > .${SUBTITLE_CLASS_NAME}`
+            `:scope > .${CLASS_NAME}, :scope > .${SUBTITLE_CLASS_NAME}, `
+                + `:scope > .${FILTER_SUMMARY_CLASS_NAME}`
         );
 
         for (let index = 0; index < existing.length; index++) existing[index].remove();
@@ -323,11 +376,7 @@ Ren.DateValueChart_Title = (() => {
                 subtitleParts,
                 getSubtitle(props, Infinity),
                 "3",
-                {
-                    "font-size": "12px",
-                    "font-weight": "400",
-                    "color": "#555555"
-                }
+                SUBTITLE_TEXT_STYLES
             );
 
             container.insertBefore(subtitleElement, before);
@@ -336,28 +385,30 @@ Ren.DateValueChart_Title = (() => {
 
             // A subtitle naming the filters keeps its room while nothing is filtered, so that the
             // plot doesn't jump as filters come and go.
-            const placeholderElement = createHeading(
-                SUBTITLE_CLASS_NAME,
-                [{ text: " ", isValue: false }],
-                "",
-                "3",
-                {
-                    "font-size": "12px",
-                    "visibility": "hidden"
-                }
-            );
-
-            placeholderElement.classList.add(SUBTITLE_PLACEHOLDER_CLASS_NAME);
-            placeholderElement.removeAttribute("role");
-            placeholderElement.removeAttribute("aria-level");
-            placeholderElement.removeAttribute("title");
-            placeholderElement.setAttribute("aria-hidden", "true");
-
-            container.insertBefore(placeholderElement, before);
+            container.insertBefore(createPlaceholder(SUBTITLE_CLASS_NAME), before);
         }
+
+        if (!isFilterSummaryShown(props)) return;
+
+        const filterSummaryParts = getFilterSummaryLineParts(props);
+
+        // Keeps its room while nothing is filtered, as a subtitle naming the filters does.
+        const filterSummaryElement = filterSummaryParts.length
+            ? createHeading(
+                FILTER_SUMMARY_CLASS_NAME,
+                filterSummaryParts,
+                getFilterSummary(props, Infinity),
+                "3",
+                SUBTITLE_TEXT_STYLES
+            )
+            : createPlaceholder(FILTER_SUMMARY_CLASS_NAME);
+
+        container.insertBefore(filterSummaryElement, before);
     };
 
     return {
+        getFilterSummary,
+        getFilterSummaryLineParts,
         getSubtitle,
         getSubtitleParts,
         getSubtitleTemplate,

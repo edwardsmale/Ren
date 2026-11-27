@@ -147,73 +147,78 @@ Ren.ReportWideContextMenu = (() => {
             }
         }]);
 
-        contextMenu.addMenuItems(body, [{
-            section: "Other",
-            text: "Convert to popup",
+        // How a visualisation shown in a popup window sits, gathered into one item to keep the
+        // menu short, and shown while any of them is.
+        const windowMenuItems = [
+            {
+                text: "Convert to popup",
 
-            // Offered for a popped-in visualisation, and for any popup belonging to a tab: one that
-            // was popped out and dragged back into a tab is a floating popup already, but the
-            // conversion still has its tab association to free it from.
-            visible: () => {
+                // Offered for a popped-in visualisation, and for any popup belonging to a tab: one
+                // that was popped out and dragged back into a tab is a floating popup already, but
+                // the conversion still has its tab association to free it from.
+                visible: () => {
 
-                const popupWindow = getContainingPopupWindow();
+                    const popupWindow = getContainingPopupWindow();
 
-                if (!popupWindow) return false;
+                    if (!popupWindow) return false;
 
-                return popupWindow.classList.contains("ren-report-popup-window--popped-in")
-                    || !!getPopupWindowVisualisation()?.tabbedModuleTabId;
+                    return popupWindow.classList.contains("ren-report-popup-window--popped-in")
+                        || !!getPopupWindowVisualisation()?.tabbedModuleTabId;
+                },
+                action: () => {
+
+                    const popupWindow = getContainingPopupWindow();
+
+                    if (!popupWindow) return;
+
+                    const convertButton =
+                        popupWindow.querySelector(".ren-visualisation__convert-to-popup-button");
+
+                    if (convertButton) convertButton.click();
+                }
             },
-            action: () => {
 
-                const popupWindow = getContainingPopupWindow();
+            {
+                text: "Scale content to fit",
+                ticked: () => !!getPopupWindowVisualisation()?.scalePopupContentToFit,
+                visible: () => !!getPopupWindowVisualisation()?.popup,
+                action: () => {
 
-                if (!popupWindow) return;
+                    const visualisation = getPopupWindowVisualisation();
 
-                const convertButton =
-                    popupWindow.querySelector(".ren-visualisation__convert-to-popup-button");
+                    if (!visualisation?.popup) return;
 
-                if (convertButton) convertButton.click();
+                    visualisation.scalePopupContentToFit = !visualisation.scalePopupContentToFit;
+                    visualisation.popup.setScaleContentToFit(visualisation.scalePopupContentToFit);
+
+                    Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
+                }
+            },
+
+            {
+                text: "Fill tab",
+                ticked: () => !!getPopupWindowVisualisation()?.fillTabbedModuleContentTab,
+                visible: () => !!getPopupWindowVisualisation()?.tabbedModuleTabId,
+                action: () => {
+
+                    const visualisation = getPopupWindowVisualisation();
+
+                    if (!visualisation) return;
+
+                    Ren.TabRelativeVisualisations.setFillTabbedModuleContentTab(
+                        visualisation,
+                        !visualisation.fillTabbedModuleContentTab
+                    );
+                }
             }
-        }]);
-
-        // --- Scale content to fit ---
+        ];
 
         contextMenu.addMenuItems(body, [{
             section: "Other",
-            text: "Scale content to fit",
-            ticked: () => !!getPopupWindowVisualisation()?.scalePopupContentToFit,
-            visible: () => !!getPopupWindowVisualisation()?.popup,
-            action: () => {
-
-                const visualisation = getPopupWindowVisualisation();
-
-                if (!visualisation?.popup) return;
-
-                visualisation.scalePopupContentToFit = !visualisation.scalePopupContentToFit;
-                visualisation.popup.setScaleContentToFit(visualisation.scalePopupContentToFit);
-
-                Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
-            }
-        }]);
-
-        // --- Fill tab ---
-
-        contextMenu.addMenuItems(body, [{
-            section: "Other",
-            text: "Fill tab",
-            ticked: () => !!getPopupWindowVisualisation()?.fillTabbedModuleContentTab,
-            visible: () => !!getPopupWindowVisualisation()?.tabbedModuleTabId,
-            action: () => {
-
-                const visualisation = getPopupWindowVisualisation();
-
-                if (!visualisation) return;
-
-                Ren.TabRelativeVisualisations.setFillTabbedModuleContentTab(
-                    visualisation,
-                    !visualisation.fillTabbedModuleContentTab
-                );
-            }
+            text: "Window",
+            id: "visualisation-window",
+            visible: () => windowMenuItems.some(menuItem => menuItem.visible()),
+            submenu: windowMenuItems
         }]);
 
         // --- Raise report ---

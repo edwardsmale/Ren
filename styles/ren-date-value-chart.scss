@@ -170,19 +170,36 @@ $chart-subtitle-line-height: 16px;
     top: $chart-title-padding-top + $chart-title-line-height + 2px;
 }
 
-.ren-visualisation:has(.ren-chart-subtitle) > .ren-date-value-chart-column-pickers
+.ren-visualisation:has(.ren-chart-subtitle, .ren-chart-filter-summary)
+    > .ren-date-value-chart-column-pickers
 {
     top: $chart-title-padding-top + $chart-subtitle-line-height + 2px;
 }
 
-.ren-visualisation:has(.ren-chart-title + .ren-chart-subtitle)
+.ren-visualisation:has(
+        .ren-chart-title + .ren-chart-subtitle,
+        .ren-chart-title + .ren-chart-filter-summary
+    )
     > .ren-date-value-chart-column-pickers
 {
     top: $chart-title-padding-top + $chart-title-line-height + $chart-subtitle-line-height + 2px;
 }
 
+.ren-visualisation:has(.ren-chart-subtitle + .ren-chart-filter-summary)
+    > .ren-date-value-chart-column-pickers
+{
+    top: $chart-title-padding-top + $chart-subtitle-line-height * 2 + 2px;
+}
+
+.ren-visualisation:has(.ren-chart-title + .ren-chart-subtitle + .ren-chart-filter-summary)
+    > .ren-date-value-chart-column-pickers
+{
+    top: $chart-title-padding-top + $chart-title-line-height + $chart-subtitle-line-height * 2
+        + 2px;
+}
+
 // An untitled chart's pickers sit beneath its cross filter chips rather than over them.
-.ren-visualisation:not(:has(.ren-chart-title, .ren-chart-subtitle))
+.ren-visualisation:not(:has(.ren-chart-title, .ren-chart-subtitle, .ren-chart-filter-summary))
 {
     &:has(> .ren-visualisation__cross-filters) > .ren-date-value-chart-column-pickers
     {
@@ -190,20 +207,25 @@ $chart-subtitle-line-height: 16px;
     }
 }
 
-// The subtitle takes the picker row from beneath the title.
-.ren-chart-title:has(+ .ren-chart-subtitle)
+// The last of the title, subtitle and filter summary takes the picker row from beneath those
+// before it.
+.ren-chart-title:has(+ .ren-chart-subtitle, + .ren-chart-filter-summary),
+.ren-chart-subtitle:has(+ .ren-chart-filter-summary)
 {
     padding-bottom: 0;
 }
 
-.ren-chart-title + .ren-chart-subtitle
+.ren-chart-title + .ren-chart-subtitle,
+.ren-chart-title + .ren-chart-filter-summary,
+.ren-chart-subtitle + .ren-chart-filter-summary
 {
     padding-top: 0;
 }
 
 // The rest of the titles' styles are inline.  Their sides are kept clear of the focus mode button.
 .ren-chart-title,
-.ren-chart-subtitle
+.ren-chart-subtitle,
+.ren-chart-filter-summary
 {
     padding: $chart-title-padding-top 1.875rem $chart-title-picker-row-height;
     line-height: $chart-title-line-height;
@@ -224,7 +246,8 @@ $chart-subtitle-line-height: 16px;
     }
 }
 
-.ren-chart-subtitle
+.ren-chart-subtitle,
+.ren-chart-filter-summary
 {
     line-height: $chart-subtitle-line-height;
 }

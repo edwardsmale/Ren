@@ -124,7 +124,7 @@ public class DateValueChartCopyImageTests : BrowserTest
     private async Task CopyImageAsync()
     {
         await CatchClipboardAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Copy image");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Copy image");
         await ExpectClipboardCaughtAsync();
     }
 
@@ -154,6 +154,7 @@ public class DateValueChartCopyImageTests : BrowserTest
 
         await CreateChartAsync();
         await DateValueChart.OpenMenuAsync(Ren, ".ren-x-axis");
+        await HoverItemAsync("#chart-export");
 
         await Expect(Ren.Root.Locator("#chart-download-image")).ToBeVisibleAsync();
         await Expect(Ren.Root.Locator("#chart-copy-image")).ToHaveCountAsync(0);
@@ -164,6 +165,7 @@ public class DateValueChartCopyImageTests : BrowserTest
     {
         await CreateChartAsync();
         await DateValueChart.OpenMenuAsync(Ren, ".ren-x-axis");
+        await HoverItemAsync("#chart-export");
 
         var svg = Ren.Root.Locator(ChartSvg).First;
 
@@ -200,6 +202,7 @@ public class DateValueChartCopyImageTests : BrowserTest
     {
         await CreateChartAsync();
         await DateValueChart.OpenMenuAsync(Ren, ".ren-x-axis");
+        await HoverItemAsync("#chart-export");
 
         await HoverItemAsync("#chart-download-image");
         await Expect(Ren.Root.Locator(ChartSvg + ImageArea)).ToHaveCountAsync(1);
@@ -217,6 +220,7 @@ public class DateValueChartCopyImageTests : BrowserTest
         await CreateChartAsync();
         await CatchClipboardAsync();
         await DateValueChart.OpenMenuAsync(Ren, ".ren-x-axis");
+        await HoverItemAsync("#chart-export");
 
         await HoverItemAsync("#chart-copy-image");
         await Expect(Ren.Root.Locator(ChartSvg + ImageArea)).ToHaveCountAsync(1);

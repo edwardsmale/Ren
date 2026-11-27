@@ -81,7 +81,7 @@ public class ChartFilterGroupTests : BrowserTest
 
         await Expect(modules).ToHaveCountAsync(1);
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Filter by", "Category");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Filter", "Filter by", "Category");
 
         await Expect(modules).ToHaveCountAsync(2);
     }
@@ -99,7 +99,7 @@ public class ChartFilterGroupTests : BrowserTest
 
         var filteredTotal = await ChartTotalAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Filter by", "Product Code");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Filter", "Filter by", "Product Code");
         await Ren.Root.Locator(".ren-report-popup-window:has(.ren-filter-module)")
             .Last
             .Locator(".qa-ren-popup-window-close-button")

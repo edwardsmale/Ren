@@ -939,6 +939,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             labelsMenuItem,
             titleMenuItem,
             subtitleMenuItem,
+            filterSummaryMenuItem,
             legendMenuItem,
             axisVisibilityMenuItem,
             hoverMenuItem
@@ -1123,21 +1124,50 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             }
         };
 
+        const isMenuItemVisible = (menuItem) => menuItem !== Ren.MENU_SEPARATOR
+            && (typeof menuItem.visible === "function"
+                ? menuItem.visible()
+                : menuItem.visible !== false);
+
+        /**
+         * Gathers menu items into a submenu, to keep the menu short, shown while any of them is.
+         */
+        const buildGroupMenuItem = (section, text, id, menuItems) => ({
+            section,
+            text,
+            id,
+            visible: () => menuItems.some(isMenuItemVisible),
+            submenu: menuItems.map(menuItem => menuItem === Ren.MENU_SEPARATOR
+                ? menuItem
+                : copyMenuItemToSection(menuItem, undefined))
+        });
+
+        // What is drawn over the series to read them by.
+        const analysisMenuItem = buildGroupMenuItem("Chart data", "Analysis", "chart-analysis", [
+            trendLineMenuItem,
+            markExtremesMenuItem,
+            previousYearMenuItem
+        ]);
+
+        // Which rows the chart is drawn from, and whether clicking it filters other reports.
+        const filterMenuItem = buildGroupMenuItem("Chart data", "Filter", "chart-filter", [
+            filterByMenuItem,
+            showDateFilterMenuItem,
+            filterValuesMenuItem,
+            crossFilteringMenuItem
+        ]);
+
         // What the chart plots, then which series it draws: offered on the chart and on every
         // series alike.  A removed series has no legend entry to right-click, so it is reinstated
         // from here, and series hidden one at a time are shown again all at once.
         const buildChartDataMenuItems = (valuesMenuItem) => [
             valuesMenuItem,
-            trendLineMenuItem,
-            markExtremesMenuItem,
-            previousYearMenuItem,
+            analysisMenuItem,
             addDataSeriesMenuItem,
             splitDataMenuItem,
             seriesLimitMenuItem,
-            crossFilteringMenuItem,
             subdivideDataMenuItem,
-            filterByMenuItem,
-            filterValuesMenuItem,
+            filterMenuItem,
             { section: "Chart data", text: "-" },
             showAllSeriesMenuItem,
             showOtherSeriesMenuItem,
@@ -1249,9 +1279,14 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
 
         // How the chart looks, grouped by topic rather than by what is acted on.  Read rather
         // than acted on, so after the items that change what the chart says.
-        const chartLooksMenuItems = [
+        const titlesMenuItem = buildGroupMenuItem("Appearance", "Titles", "chart-titles", [
             titleMenuItem,
             subtitleMenuItem,
+            filterSummaryMenuItem
+        ]);
+
+        const chartLooksMenuItems = [
+            titlesMenuItem,
             legendMenuItem,
             axisVisibilityMenuItem,
             hoverMenuItem,
@@ -1414,39 +1449,64 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
                 ))
         };
 
-        // The chart's own items lead with what was clicked, unsectioned, then are grouped by
-        // topic: what the chart plots, then the dates it covers, then how it all looks, and last
-        // the windows every visualisation offers.  Away from every series, the series' items act
-        // on them all.  A colour, an axis, or hiding or removing are left out, as the same for
-        // every series they would leave nothing to tell the series apart or nothing drawn.  The
-        // label shows only where the chart has one series.  Within a section the written order is
-        // what shows, since the sort is stable.
+        // Every way of taking the chart or its data elsewhere, kept to one item.
+        const exportMenuItem = buildGroupMenuItem("Other", "Export", "chart-export", [
+            downloadImageMenuItem,
+            copyImageMenuItem,
+            Ren.MENU_SEPARATOR,
+            downloadDataMenuItem,
+            copyDataMenuItem
+        ]);
+
+        // A chart drawn across a column's categories or a histogram's bins has no dates, so none of
+        // what decides them is offered.  What filters its rows by date is under Filter.
+        const isDrawnAcrossDates = () =>
+            !Ren.DateValueChart_SlotAxis.isSlotAxisType(visualisation.xAxisType);
+
+        const onlyAcrossDates = (menuItem) => {
+
+            const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(menuItem));
+
+            Object.defineProperty(copy, "visible", {
+                value: () => isDrawnAcrossDates() && isMenuItemVisible(menuItem),
+                enumerable: true,
+                writable: true,
+                configurable: true
+            });
+
+            return copy;
+        };
+
+        // The chart's own items lead with what was clicked, unsectioned, then are grouped by topic:
+        // what kind of chart it is and what it plots, then the dates it covers, then how it all
+        // looks, and last the windows every visualisation offers.  Away from every series, the
+        // series' items act on them all.  A colour, an axis, or hiding or removing are left out, as
+        // the same for every series they would leave nothing to tell the series apart or nothing
+        // drawn.  The label shows only where the chart has one series.  Within a section the
+        // written order is what shows, since the sort is stable.
         const menuItems = [
             clickedDatesMenuItem,
             addMarkerMenuItem,
             hideClickedDateMarkerMenuItem,
             removeMarkerMenuItem,
-            copyMenuItemToSection(seriesLabelMenuItem, "Chart data")
+            copyMenuItemToSection(seriesLabelMenuItem, "Chart data"),
+
+            // Whether the chart is drawn across dates, categories or a histogram's bins, which
+            // decides much of what else is offered.
+            xAxisMenuItem
         ].concat(buildChartDataMenuItems(buildValuesMenuItem(false))).concat([
 
             // Everything the date axis decides, kept together so that there is one place to look
             // for a date: how the dates are binned, which of them are drawn, and what they are
-            // annotated with, after the column they are of, and what is drawn instead of them.
-            xAxisMenuItem,
+            // annotated with, after the column they are of.
             dateColumnMenuItem,
             changeDateGroupingMenuItem,
             dateRangeMenuItem,
-            showDateFilterMenuItem,
             periodSliderMenuItem,
             multiChartMenuItem,
             dateMarkersMenuItem,
             estimateLastPeriodMenuItem
-        ]).concat(chartAppearanceMenuItems).concat([
-            downloadImageMenuItem,
-            copyImageMenuItem,
-            downloadDataMenuItem,
-            copyDataMenuItem
-        ]);
+        ].map(onlyAcrossDates)).concat(chartAppearanceMenuItems).concat([exportMenuItem]);
         const windowItems = windowsMenuItems.getMenuItems();
         Ren.ArrayUtils.pushAll(menuItems, windowItems);
         contextMenu.addMenuItems(element, menuItems);

@@ -27,7 +27,7 @@ public class DateValueChartTitleTests : BrowserTest
 
     private async Task SetTitleAsync(string text)
     {
-        await DateValueChart.ClickMenuPathAsync(Ren, "Title...");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Titles", "Title...");
 
         var editor = Page.Locator("textarea").Last;
 
@@ -131,6 +131,37 @@ public class DateValueChartTitleTests : BrowserTest
         await Expect(Ren.Root.Locator(Title)).ToHaveCountAsync(0);
     }
 
+    [TestMethod("keeps a filter summary's room, centred beneath the title, while nothing is filtered")]
+    public async Task KeepsAFilterSummarysRoomBeneathTheTitleWhileNothingIsFiltered()
+    {
+        await CreateChartAsync();
+        await SetTitleAsync("Searches by day");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "Titles", "Filter summary");
+
+        var summary = Ren.Root.Locator(".ren-chart-filter-summary--placeholder");
+
+        await Expect(summary).ToHaveCountAsync(1);
+        Expect((await BoxAsync(".ren-chart-filter-summary")).Y)
+            .ToBeGreaterThan((await BoxAsync(Title)).Y);
+
+        // Centred beneath the title, as the subtitle is.
+        var titleText = await BoxAsync(TitleText);
+        var summaryText = await BoxAsync(".ren-chart-filter-summary__text");
+
+        Expect(summaryText.X + summaryText.Width / 2)
+            .ToBeCloseTo(titleText.X + titleText.Width / 2, 0);
+
+        await DateValueChart.HoverMenuPathAsync(Ren, "Titles");
+
+        Expect(await DateValueChart.TickedMenuItemsAsync(Ren)).ToContain("Filter summary");
+
+        await Page.Keyboard.PressAsync("Escape");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Titles", "Filter summary");
+
+        await Expect(Ren.Root.Locator(".ren-chart-filter-summary")).ToHaveCountAsync(0);
+    }
+
     [TestMethod("keeps the title through a redraw")]
     public async Task KeepsTheTitleThroughARedraw()
     {
@@ -182,7 +213,7 @@ public class DateValueChartTitleTests : BrowserTest
         await SetTitleAsync("Searches by day");
         await CatchDownloadsAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Download image", "SVG");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download image", "SVG");
 
         var download = await CaughtDownloadAsync();
 

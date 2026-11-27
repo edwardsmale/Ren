@@ -366,6 +366,81 @@ describe("Ren.DateValueChart_Title", () => {
 
             expect(container.querySelector(".ren-chart-subtitle")).toBeNull();
         });
+
+        test("getFilterSummary_NotShown_Empty", () => {
+
+            spyOnFilters({ Brand: { valueMap: new Map([["Alder", "Alder"]]), isNegated: false } });
+
+            expect(Title.getFilterSummary({ visualisation })).toBe("");
+        });
+
+        test("getFilterSummary_Shown_NamesFiltersAsFiltersSubtitleWould", () => {
+
+            spyOnFilters({
+                Brand: { valueMap: new Map([["Alder", "Alder"], ["Birch", "Birch"]]), isNegated: false }
+            });
+
+            const props = { showFilterSummary: true, visualisation };
+
+            expect(Title.getFilterSummary(props))
+                .toBe(Title.getSubtitle({ chartSubtitle: "{filters}", visualisation }));
+            expect(Title.getFilterSummaryLineParts(props))
+                .toEqual(Title.getSubtitleParts({ chartSubtitle: "{filters}", visualisation }));
+        });
+
+        test("render_TitleSubtitleAndFilterSummary_EachOnItsOwnLine", () => {
+
+            spyOnFilters({ Brand: { valueMap: new Map([["Alder", "Alder"]]), isNegated: false } });
+
+            const { container, svg } = createChart();
+
+            Title.render({
+                svg,
+                chartTitle: "Sales",
+                chartSubtitle: "All channels",
+                showFilterSummary: true,
+                visualisation
+            });
+
+            const children = container.children;
+
+            expect(children[0].className).toBe("ren-chart-title");
+            expect(children[1].className).toBe("ren-chart-subtitle");
+            expect(children[1].textContent).toBe("All channels");
+            expect(children[2].className).toBe("ren-chart-filter-summary");
+            expect(children[2].textContent).toBe("Brand: Alder");
+            expect(children[2].querySelector("strong").textContent).toBe("Alder");
+            expect(children[3]).toBe(svg);
+        });
+
+        test("render_FilterSummaryUnfiltered_RoomKeptHidden", () => {
+
+            spyOnFilters({});
+
+            const { container, svg } = createChart();
+
+            Title.render({ svg, showFilterSummary: true, visualisation });
+
+            const placeholder = container.children[0];
+
+            expect(placeholder.classList.contains("ren-chart-filter-summary--placeholder"))
+                .toBe(true);
+            expect(placeholder.style.visibility).toBe("hidden");
+            expect(placeholder.getAttribute("aria-hidden")).toBe("true");
+            expect(container.children[1]).toBe(svg);
+        });
+
+        test("render_FilterSummaryTurnedOff_TakenAway", () => {
+
+            spyOnFilters({ Brand: { valueMap: new Map([["Alder", "Alder"]]), isNegated: false } });
+
+            const { container, svg } = createChart();
+
+            Title.render({ svg, showFilterSummary: true, visualisation });
+            Title.render({ svg, showFilterSummary: false, visualisation });
+
+            expect(container.querySelector(".ren-chart-filter-summary")).toBeNull();
+        });
     });
 
     test("getChartLabel_Titled_TitleLeads", () => {
