@@ -479,17 +479,20 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
     // The widest gap offered between periods, beyond which their bars would be lost.
     const MAX_PERIOD_GAP = 80;
 
-    // A histogram's bins stand edge to edge, so it has no gap to set.
+    // A histogram's bins stand edge to edge, so it has no gap to set.  A bar chart of categories
+    // has a gap between its categories rather than its periods.
+    const getPeriodGapNoun = () => props.slotAxis ? "categories" : "periods";
+
     const periodGapMenuItem = {
-        text: "Gap between periods...",
+        text: () => "Gap between " + getPeriodGapNoun() + "...",
         id: "period-gap",
         visible: () => !Ren.DateValueChart_SlotAxis.isHistogram(props),
-        title: "Leaves space between one period's bars and the next's, narrowing them, to set the "
-            + "periods apart",
+        title: "Leaves space between one period's or category's bars and the next's, narrowing "
+            + "them, to set them apart",
         action: () => {
 
             Ren.CreateNumberEditorPopupWindow(
-                "Gap Between Periods",
+                "Gap Between " + (props.slotAxis ? "Categories" : "Periods"),
                 props.periodGap || 0,
                 gap => setChartProperty("periodGap", gap, props.redrawChart),
                 {
