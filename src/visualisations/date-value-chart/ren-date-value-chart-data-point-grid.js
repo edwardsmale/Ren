@@ -302,6 +302,18 @@ Ren.DateValueChart_DataPointGrid = (() => {
         return filters;
     };
 
+    /**
+     * Adds the predicates keeping the rows the chart's value filters keep, from props.chartFilter
+     * (see Ren.DateValueChart_ChartFilter.getProps), to filters.
+     */
+    const addValueFilterPredicates = (filters, chartFilter, tabularData) => {
+
+        filters.predicates.push(...Ren.DateValueChart_ChartFilter.buildPredicates(
+            chartFilter,
+            getColumnIdOrHeading(tabularData, chartFilter?.valueColumnHeading)
+        ));
+    };
+
     const getColumnIdOrHeading = (tabularData, heading) => {
 
         if (heading == null) return null;
@@ -921,12 +933,7 @@ Ren.DateValueChart_DataPointGrid = (() => {
         if (splitPredicate) filters.predicates.push(splitPredicate);
 
         // A data point is drawn only from the rows the chart's own filter keeps.
-        const chartFilter = props.chartFilter;
-
-        filters.predicates.push(...Ren.DateValueChart_ChartFilter.buildPredicates(
-            chartFilter,
-            getColumnIdOrHeading(tabularData, chartFilter?.valueColumnHeading)
-        ));
+        addValueFilterPredicates(filters, props.chartFilter, tabularData);
 
         const subdivideColumn = subdivision
             ? getColumnIdOrHeading(tabularData, props.subdivideColumn)
@@ -1026,6 +1033,7 @@ Ren.DateValueChart_DataPointGrid = (() => {
         createFilters,
         getAssociatedDataGrid,
         getChartFilters,
+        addValueFilterPredicates,
         getColumnIdOrHeading,
         getDataPoint,
         getPopOutUrl,

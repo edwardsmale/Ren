@@ -85,8 +85,13 @@ Ren.DateValueChart_Title = (() => {
             .getCrossFilters(visualisation)
             .map(crossFilter => [crossFilter.filter.column, crossFilter]));
 
+        const filters = Ren.DateValueChart_DataPointGrid.getChartFilters(visualisation, tabularData);
+
+        // The chart's own conditions on its values filter it as much as its source's filters.
+        Ren.DateValueChart_DataPointGrid.addValueFilterPredicates(filters, props.chartFilter, tabularData);
+
         const parts = Ren.FilterSummary.getParts(
-            Ren.DateValueChart_DataPointGrid.getChartFilters(visualisation, tabularData),
+            filters,
             tabularData,
             maxValues,
             Ren.FilterSummary.getFilterModuleItemSettings(settingsGroups),

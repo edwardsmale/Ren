@@ -113,6 +113,26 @@ describe("Ren.DateValueChart_Title", () => {
                 .toBe("Filtered: Brand: Alder; Birch");
         });
 
+        test("getSubtitle_ValueFiltered_TokenNamesTheConditions", () => {
+
+            spyOnFilters({});
+            tabularData.findColumnIndex = () => 0;
+            tabularData.ColumnModels = [{ ColumnIdOrHeading: "Price", Heading: "Price" }];
+
+            const chartFilter = { valueFilters: ["value != 0"], valueColumnHeading: "Price" };
+
+            try {
+
+                expect(Title.getSubtitle({ chartSubtitle: "{filters}", visualisation, chartFilter }))
+                    .toBe("Price value != 0");
+            }
+            finally {
+
+                delete tabularData.findColumnIndex;
+                delete tabularData.ColumnModels;
+            }
+        });
+
         test("getSubtitle_ManyValues_ShownCappedAndTooltipFull", () => {
 
             const values = ["A", "B", "C", "D", "E", "F", "G", "H"];
