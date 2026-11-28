@@ -892,7 +892,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         const slotAxis = groupingEntry.slotAxis;
         const SlotAxis = Ren.DateValueChart_SlotAxis;
 
-        if (slotAxis.type === SlotAxis.XAxisType.Number) {
+        if (SlotAxis.isHistogramType(slotAxis.type)) {
 
             return SlotAxis.buildNumberSlots(
                 rows,

@@ -1024,7 +1024,9 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         // labels beneath it while there are subdivisions.
         isChoiceLed: true,
         title: "The column the bars or slices are subdivided by",
-        visible: hasSubdivideColumn,
+
+        // As the pickers leave it out, a histogram's bins being made wider or narrower instead.
+        visible: () => hasSubdivideColumn() && !SlotAxis.isHistogram(props),
         get submenu() {
 
             return buildSubdivideColumnMenuItems();

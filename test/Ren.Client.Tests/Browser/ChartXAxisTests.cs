@@ -167,6 +167,10 @@ public class ChartXAxisTests : BrowserTest
         Expect(await PickerLabelled("Subdivide by:").CountAsync()).ToBe(0);
         Expect(await PickerLabelled("Split by:").CountAsync()).ToBe(0);
         Expect(await PickerLabelled("Filter values:").TextContentAsync() ?? "").ToContain("None");
+
+        // Nor does its menu offer a subdivision.
+        await DateValueChart.HoverMenuPathAsync(Ren, "X axis");
+        await Expect(Ren.Root.Locator("#subdivide-by")).ToBeHiddenAsync();
     }
 
     [TestMethod("a histogram keeps only the rows whose value meets the conditions typed, its x axis spanning them")]
