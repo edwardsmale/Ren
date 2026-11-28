@@ -543,23 +543,12 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
 
             ensureInputColumns();
 
-            const columnResolver = tabularData?.columnResolver;
-            const valueHeadings = getBaseValueHeadings();
-
-            props.chartGroupingEntry = Ren.DateValueChart_GroupingApplyer.initGroupingEntry(
-                visualisation.chartDataGroupingSettings,
+            // Drawn across its categories or bins, if any, as the chart is as it is drawn.
+            props.chartGroupingEntry = Ren.DateValueChart_GroupingApplyer.initChartGroupingEntry(
+                visualisation,
+                tabularData,
                 props.dateHeading,
-                valueHeadings,
-                columnResolver,
-                Ren.ReportInputParameters.getInputParameters(visualisation.containingReport),
-                tabularData?.ColumnModelFormats,
-                null,
-                Ren.DateValueChart_ChartFilter.getEntrySettings(
-                    visualisation,
-                    columnResolver,
-                    Ren.DateValueChart_SlotAxis.getSlotAxisSettings(visualisation, columnResolver),
-                    valueHeadings
-                )
+                getBaseValueHeadings()
             );
 
             Ren.DateValueChart_MultiChart.applyChartRange(props, props.chartGroupingEntry);
@@ -589,21 +578,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
 
                 props.previousYearGroupingEntry = props.chartGroupingEntry;
                 props.previousYearInputData = normalisedInput;
-                props.chartDateRange = props.chartGroupingEntry?.resolvedDateRange ?? null;
-                props.binPeriod = props.chartGroupingEntry?.binPeriod;
-                props.isAllTime = Ren.DateValueChart_GroupingApplyer.hasNoDates(
-                    props.chartGroupingEntry
-                );
-
-                props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(
-                    props.chartGroupingEntry
-                );
-
-                props.chartFilter = Ren.DateValueChart_ChartFilter.getProps(
-                    props.chartGroupingEntry
-                );
-
-                props.allTimeExtent = props.chartGroupingEntry?.allTimeExtent ?? null;
+                Ren.DateValueChart_GroupingApplyer.setEntryProps(props, props.chartGroupingEntry);
             }
         };
 

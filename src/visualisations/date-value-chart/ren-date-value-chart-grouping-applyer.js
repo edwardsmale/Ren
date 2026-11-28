@@ -1621,6 +1621,51 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     const getEffectiveBinPeriod = (props) =>
         props?.binPeriod ?? getBinPeriod(props?.visualisation?.chartDataGroupingSettings);
 
+    /**
+     * Prepares a compiled grouping entry from a chart's settings, as initGroupingEntry does, drawn
+     * across the category or number column it names, if any, and filtered by its value filters.
+     * Null where the chart has no grouping settings or its data no column resolver.
+     */
+    const initChartGroupingEntry = (visualisation, tabularData, dateHeading, valueHeadings) => {
+
+        const columnResolver = tabularData?.columnResolver;
+
+        if (!visualisation.chartDataGroupingSettings || !columnResolver) return null;
+
+        const slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisSettings(visualisation, columnResolver);
+
+        return initGroupingEntry(
+            visualisation.chartDataGroupingSettings,
+            dateHeading,
+            valueHeadings,
+            columnResolver,
+            Ren.ReportInputParameters.getInputParameters(visualisation.containingReport),
+            tabularData.ColumnModelFormats,
+            slotAxis,
+            Ren.DateValueChart_ChartFilter.getEntrySettings(
+                visualisation,
+                columnResolver,
+                slotAxis,
+                valueHeadings
+            )
+        );
+    };
+
+    /**
+     * Copies onto the chart's props what a compiled grouping entry decided of what is drawn: its
+     * date range and bins, whether it has dates, its slot axis and its value filters.  A null
+     * entry clears them.
+     */
+    const setEntryProps = (props, groupingEntry) => {
+
+        props.chartDateRange = groupingEntry?.resolvedDateRange ?? null;
+        props.binPeriod = groupingEntry?.binPeriod;
+        props.isAllTime = hasNoDates(groupingEntry);
+        props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(groupingEntry);
+        props.chartFilter = Ren.DateValueChart_ChartFilter.getProps(groupingEntry);
+        props.allTimeExtent = groupingEntry?.allTimeExtent ?? null;
+    };
+
     return {
         ALL_TIME_CALC_FUNCTION,
         isAllTimeCalcFunction,
@@ -1628,6 +1673,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         getBinPeriod,
         getEffectiveBinPeriod,
         initGroupingEntry,
+        initChartGroupingEntry,
+        setEntryProps,
         applyGrouping,
         applyGroupingWithinPointLimit,
         getPreviousYearRows,

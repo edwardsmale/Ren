@@ -471,23 +471,12 @@ Ren.CreateDateValueChart = (() => {
             Ren.DateValueChart_DateRange.catchUpWithDateRangeGroup(visualisation, props);
         }
 
-        const groupingEntry = (visualisation.chartDataGroupingSettings && columnResolver)
-            ? Ren.DateValueChart_GroupingApplyer.initGroupingEntry(
-                visualisation.chartDataGroupingSettings,
-                props.dateHeading,
-                candidateValueHeadings,
-                columnResolver,
-                Ren.ReportInputParameters.getInputParameters(visualisation.containingReport),
-                tabularData?.ColumnModelFormats,
-                slotAxis,
-                Ren.DateValueChart_ChartFilter.getEntrySettings(
-                    visualisation,
-                    columnResolver,
-                    slotAxis,
-                    candidateValueHeadings
-                )
-            )
-            : null;
+        const groupingEntry = Ren.DateValueChart_GroupingApplyer.initChartGroupingEntry(
+            visualisation,
+            tabularData,
+            props.dateHeading,
+            candidateValueHeadings
+        );
 
         Ren.DateValueChart_MultiChart.applyChartRange(props, groupingEntry);
 
@@ -548,15 +537,9 @@ Ren.CreateDateValueChart = (() => {
 
         // The period actually binned by, which is coarser than the settings' where the data would
         // otherwise have run to more points than the chart can draw.  The entry is compiled
-        // afresh here on every draw, so zooming back in reinstates the settings' own bins.
-        props.binPeriod = groupingEntry?.binPeriod;
-        props.isAllTime = Ren.DateValueChart_GroupingApplyer.hasNoDates(groupingEntry);
-        props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(groupingEntry);
-        props.chartFilter = Ren.DateValueChart_ChartFilter.getProps(groupingEntry);
-        props.allTimeExtent = groupingEntry?.allTimeExtent ?? null;
-
-        // Carried so prepareData can hold the date axis to the filtered range.
-        props.chartDateRange = groupingEntry?.resolvedDateRange ?? null;
+        // afresh here on every draw, so zooming back in reinstates the settings' own bins.  The
+        // date range is carried so prepareData can hold the date axis to the filtered range.
+        Ren.DateValueChart_GroupingApplyer.setEntryProps(props, groupingEntry);
 
         // Where the data is split, the grouped rows carry a column per split value per value
         // column.

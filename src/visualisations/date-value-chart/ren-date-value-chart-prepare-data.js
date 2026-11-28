@@ -94,21 +94,7 @@ Ren.CreateDateValueChart_PrepareData = (() => {
                     props.chartGroupingEntry
                 );
 
-                props.chartDateRange = props.chartGroupingEntry.resolvedDateRange;
-                props.binPeriod = props.chartGroupingEntry.binPeriod;
-                props.isAllTime = Ren.DateValueChart_GroupingApplyer.hasNoDates(
-                    props.chartGroupingEntry
-                );
-
-                props.slotAxis = Ren.DateValueChart_SlotAxis.getSlotAxisProps(
-                    props.chartGroupingEntry
-                );
-
-                props.chartFilter = Ren.DateValueChart_ChartFilter.getProps(
-                    props.chartGroupingEntry
-                );
-
-                props.allTimeExtent = props.chartGroupingEntry.allTimeExtent;
+                Ren.DateValueChart_GroupingApplyer.setEntryProps(props, props.chartGroupingEntry);
             }
         }
 

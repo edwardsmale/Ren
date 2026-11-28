@@ -33,6 +33,20 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(1);
     }
 
+    [TestMethod("a chart across a text column's categories keeps them when its aggregation changes")]
+    public async Task AChartAcrossCategoriesKeepsThemWhenItsAggregationChanges()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Categories of", "Category");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+
+        await DateValueChart.ClickSeriesMenuPathAsync(Ren, 1, "Values", "Aggregation", "Average");
+
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+        await Poll(ValuesAsync).ToEqual(new[] { "151.25", "88.75" });
+    }
+
     [TestMethod("a chart across a text column's categories names each bar by its category")]
     public async Task AChartAcrossATextColumnsCategoriesNamesEachBarByItsCategory()
     {
