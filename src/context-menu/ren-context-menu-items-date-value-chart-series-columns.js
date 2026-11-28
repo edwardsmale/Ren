@@ -1060,7 +1060,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         buildSubdivideColumnMenuItems,
         isHistogram: () => isHistogram(),
         getHistogramColumn: () => props.slotAxis?.columnHeading ?? null,
-        buildHistogramColumnMenuItems: () => buildHistogramColumnItems(),
+        buildHistogramColumnMenuItems: () => buildXColumnItems(SlotAxis.XAxisType.Number),
         hasValueFilters: () => props.chartFilter?.valueColumnKey != null,
         getValueFilters: () => props.chartFilter?.valueFilters ?? [],
         openValueFiltersEditor: () => openValueFiltersEditor(),
@@ -1177,8 +1177,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
         // A histogram's conditions test the numbers it bins, and another chart's its value, so
         // they are dropped where what they test changes.
-        const wasHistogram = visualisation.xAxisType === SlotAxis.XAxisType.Number;
-        const isHistogramNow = xAxisType === SlotAxis.XAxisType.Number;
+        const wasHistogram = SlotAxis.isHistogramType(visualisation.xAxisType);
+        const isHistogramNow = SlotAxis.isHistogramType(xAxisType);
 
         if ((wasHistogram || isHistogramNow)
             && (wasHistogram !== isHistogramNow || visualisation.xColumn !== columnKey)) {
@@ -1219,12 +1219,16 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
     const isHistogram = () => SlotAxis.isHistogram(props);
 
     /**
-     * Builds the menu items of the columns a histogram can be drawn of, those of numbers, as the
-     * X axis menu and a histogram's picker offer them.
+     * Builds the menu items of the columns the chart can be drawn across as the given x axis type:
+     * for a bar chart, those of categories, leaving out one already a value; for a histogram, those
+     * of numbers.  The Chart type menu and a histogram's picker offer them.
      */
-    const buildHistogramColumnItems = () => {
+    const buildXColumnItems = (xAxisType) => {
 
-        const valueColumns = Ren.DateValueChart_InputColumns.getValueColumns(tabularData);
+        const isForHistogram = SlotAxis.isHistogramType(xAxisType);
+        const valueColumns = isForHistogram
+            ? Ren.DateValueChart_InputColumns.getValueColumns(tabularData)
+            : getBaseValueHeadings();
         const items = [];
 
         for (let i = 0; i < tabularData.ColumnModels.length; i++) {
@@ -1234,15 +1238,17 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             if (Ren.DateValueChart_InputColumns.isInternalColumn(column)) continue;
 
             const columnKey = column.ColumnIdOrHeading;
+            const isValueColumn = valueColumns.indexOf(columnKey) !== -1;
+            const isOffered = isForHistogram
+                ? !isCategoryColumn(column.ColumnFormat) && isValueColumn
+                : isCategoryColumn(column.ColumnFormat) && !isValueColumn;
 
-            if (columnKey === props.subdivideColumn) continue;
-            if (isCategoryColumn(column.ColumnFormat)) continue;
-            if (valueColumns.indexOf(columnKey) === -1) continue;
+            if (!isOffered || columnKey === props.subdivideColumn) continue;
 
             items.push({
                 text: () => column.Heading,
-                action: () => setXAxis(SlotAxis.XAxisType.Number, columnKey),
-                ticked: () => isXAxis(SlotAxis.XAxisType.Number, columnKey)
+                action: () => setXAxis(xAxisType, columnKey),
+                ticked: () => isXAxis(xAxisType, columnKey)
             });
         }
 
@@ -1347,98 +1353,94 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         && (columnKey === undefined || visualisation.xColumn === columnKey);
 
     // Dates, then a bar chart of each text column, then a histogram of each number column.
-    const buildXAxisMenuItems = () => {
+    const buildXAxisTypeMenuItems = () => {
 
         const XAxisType = SlotAxis.XAxisType;
         const items = [
             {
-                text: "Date/value chart",
-                id: "x-axis-dates",
+                text: "Dates",
+                id: "x-axis-type-dates",
+                title: "Draws the chart across its dates",
                 action: () => setXAxis(XAxisType.Date),
                 ticked: () => !SlotAxis.isSlotAxisType(visualisation.xAxisType)
-            }
+            },
+            Ren.MENU_SEPARATOR
         ];
 
-        const baseValueHeadings = getBaseValueHeadings();
-        const categoryItems = [];
-        const numberItems = buildHistogramColumnItems();
-
-        for (let i = 0; i < tabularData.ColumnModels.length; i++) {
-
-            const column = tabularData.ColumnModels[i];
-
-            if (Ren.DateValueChart_InputColumns.isInternalColumn(column)) continue;
-
-            const columnKey = column.ColumnIdOrHeading;
-
-            if (columnKey === props.subdivideColumn) continue;
-
-            // A column of categories already a value is left as one.
-            if (isCategoryColumn(column.ColumnFormat)) {
-
-                if (baseValueHeadings.indexOf(columnKey) !== -1) continue;
-
-                categoryItems.push({
-                    text: () => column.Heading,
-                    action: () => setXAxis(XAxisType.Category, columnKey),
-                    ticked: () => isXAxis(XAxisType.Category, columnKey)
-                });
-            }
-        }
+        const categoryItems = buildXColumnItems(XAxisType.Category);
+        const numberItems = buildXColumnItems(XAxisType.Number);
 
         if (categoryItems.length) {
 
-            items.push(Ren.MENU_SEPARATOR, {
+            items.push({
                 text: "Categories of",
-                id: "x-axis-categories",
+                id: "x-axis-type-categories",
+                title: "Draws a bar for each of a column's values",
                 submenu: categoryItems
             });
         }
 
         if (numberItems.length) {
 
-            items.push(
-                categoryItems.length ? null : Ren.MENU_SEPARATOR,
-                {
-                    text: "Histogram of",
-                    id: "x-axis-histogram",
-                    submenu: numberItems
-                }
-            );
+            items.push({
+                text: "Histogram of",
+                id: "x-axis-type-histogram",
+                title: "Counts the rows whose number in a column falls in each bin",
+                submenu: numberItems
+            });
         }
 
-        const SlotRange = Ren.DateValueChart_SlotRange;
-        const hasSlots = () => !!SlotRange.getView(props.slotAxis);
-        const wheelHint = " (or Ctrl + mouse wheel over the chart)";
-        const panHint = " (or Shift + mouse wheel over the chart)";
+        return items;
+    };
 
-        items.push(
-            Ren.MENU_SEPARATOR,
+    const xAxisTypeMenuItem = {
+        section: "Chart data",
+        text: "Chart type",
+        id: "x-axis-type",
+        visible: () => !!visualisation.chartDataGroupingSettings && !!tabularData?.columnResolver,
+        get submenu() {
+
+            return buildXAxisTypeMenuItems();
+        }
+    };
+
+    const SlotRange = Ren.DateValueChart_SlotRange;
+    const WHEEL_HINT = " (or Ctrl + mouse wheel over the chart)";
+    const PAN_HINT = " (or Shift + mouse wheel over the chart)";
+
+    // Which of a bar chart's or histogram's bars are shown, and how they are made.
+    const xAxisMenuItem = {
+        section: "Chart data",
+        text: "X axis",
+        id: "x-axis",
+        visible: () => !!props.slotAxis,
+        submenu: [
             {
                 text: "Zoom in",
                 id: "x-axis-zoom-in",
-                title: "Shows fewer bars, wider" + wheelHint,
-                visible: () => hasSlots() && SlotRange.canZoomIn(props.slotAxis),
+                title: "Shows fewer bars, wider" + WHEEL_HINT,
+                visible: () => !!SlotRange.getView(props.slotAxis)
+                    && SlotRange.canZoomIn(props.slotAxis),
                 action: () => SlotRange.zoomByMenu(props, true)
             },
             {
                 text: "Zoom out",
                 id: "x-axis-zoom-out",
-                title: "Shows more bars, narrower" + wheelHint,
+                title: "Shows more bars, narrower" + WHEEL_HINT,
                 visible: () => SlotRange.canZoomOut(props.slotAxis),
                 action: () => SlotRange.zoomByMenu(props, false)
             },
             {
                 text: "Move left",
                 id: "x-axis-move-left",
-                title: "Shows the bars to the left" + panHint,
+                title: "Shows the bars to the left" + PAN_HINT,
                 visible: () => SlotRange.canPan(props.slotAxis, -1),
                 action: () => SlotRange.panByMenu(props, -1)
             },
             {
                 text: "Move right",
                 id: "x-axis-move-right",
-                title: "Shows the bars to the right" + panHint,
+                title: "Shows the bars to the right" + PAN_HINT,
                 visible: () => SlotRange.canPan(props.slotAxis, 1),
                 action: () => SlotRange.panByMenu(props, 1)
             },
@@ -1459,7 +1461,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             {
                 text: "Order categories by name",
                 id: "x-axis-order-by-name",
-                visible: () => isXAxis(XAxisType.Category),
+                title: "Orders the bars by their category's name, rather than greatest first",
+                visible: () => isXAxis(SlotAxis.XAxisType.Category),
                 action: () => {
 
                     if (visualisation.categoryOrder === "Name") delete visualisation.categoryOrder;
@@ -1469,24 +1472,12 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
                 },
                 ticked: () => visualisation.categoryOrder === "Name"
             }
-        );
-
-        return items.filter(item => item !== null);
-    };
-
-    const xAxisMenuItem = {
-        section: "Chart data",
-        text: "Chart type",
-        id: "x-axis",
-        visible: () => !!visualisation.chartDataGroupingSettings && !!tabularData?.columnResolver,
-        get submenu() {
-
-            return buildXAxisMenuItems();
-        }
+        ]
     };
 
     return {
         dateColumnMenuItem,
+        xAxisTypeMenuItem,
         xAxisMenuItem,
         dataColumnMenuItem,
         addDataSeriesMenuItem,

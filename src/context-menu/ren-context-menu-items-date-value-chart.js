@@ -939,6 +939,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             subdivideDataMenuItem,
             filterValuesMenuItem,
             dateColumnMenuItem,
+            xAxisTypeMenuItem,
             xAxisMenuItem,
             columnPickers
         } = Ren.ContextMenuItems_DateValueChart_SeriesColumns(chart);
@@ -1467,7 +1468,8 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             copyMenuItemToSection(seriesLabelMenuItem, "Chart data"),
 
             // Whether the chart is drawn across dates, categories or a histogram's bins, which
-            // decides much of what else is offered.
+            // decides much of what else is offered, then which of its bars are shown.
+            xAxisTypeMenuItem,
             xAxisMenuItem
         ].concat(buildChartDataMenuItems(buildValuesMenuItem(false))).concat([
 

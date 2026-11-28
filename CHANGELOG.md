@@ -10,7 +10,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Keep reading `DateValueChart` in settings files, for backwards compatibility.
 - Let charts plot across a text column's categories (bar charts) or a number column's bins (histograms).
 - Add "Chart type" to the chart's menu, to draw it across dates, categories or a histogram's bins.
-- Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "Chart type" menu.
+- Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "X axis" menu.
 - Add `filterValues` to charts, set by "Filter values...", to keep only rows meeting conditions like `value != 0`.
 - Group the chart's menu into Analysis, Filter, Export, Titles and Window, hiding date items where they don't apply.
 - Add `showFilterSummary` to charts, toggled by "Filter summary" on the Titles menu, to name their filters.

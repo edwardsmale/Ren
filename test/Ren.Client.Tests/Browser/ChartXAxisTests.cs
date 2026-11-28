@@ -33,6 +33,23 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(1);
     }
 
+    [TestMethod("a bar chart's menu offers its x axis, and a chart over dates' doesn't")]
+    public async Task ABarChartsMenuOffersItsXAxis()
+    {
+        await CreateChartAsync("Category", "Order Lines");
+
+        await DateValueChart.HoverMenuPathAsync(Ren, "Chart type");
+        await Expect(Ren.Root.Locator("#x-axis-type")).ToBeVisibleAsync();
+        await Expect(Ren.Root.Locator("#x-axis")).ToBeHiddenAsync();
+        await Page.Keyboard.PressAsync("Escape");
+
+        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Categories of", "Category");
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+
+        await DateValueChart.HoverMenuPathAsync(Ren, "X axis", "Order categories by name");
+        await Expect(Ren.Root.Locator("#x-axis-zoom-in")).ToBeVisibleAsync();
+    }
+
     [TestMethod("a chart across a text column's categories keeps them when its aggregation changes")]
     public async Task AChartAcrossCategoriesKeepsThemWhenItsAggregationChanges()
     {
@@ -273,7 +290,7 @@ public class ChartXAxisTests : BrowserTest
         await Poll(async () => await legend.TextContentAsync() ?? "").ToBe("Count");
 
         // Drawn over dates again, it shows the value it had.
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Date/value chart");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Dates");
         await Poll(async () => await legend.TextContentAsync() ?? "").ToBe("Searches");
     }
 
@@ -349,13 +366,13 @@ public class ChartXAxisTests : BrowserTest
         await CreateHistogramAsync();
 
         // Halved about the middle, rounded inwards.
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Zoom in");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(110, 160));
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Move right");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move right");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(140, 190));
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Show all");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Show all");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
     }
 
@@ -370,26 +387,26 @@ public class ChartXAxisTests : BrowserTest
         await CreateChartAsync("Category", "Order Lines");
 
         await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Categories of", "Category");
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Zoom in");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
 
         var screwsLabels = await LeftAxisLabelsAsync();
 
         // Nuts' taller bar raises the axis...
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Move left");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move left");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts" });
         await Poll(LeftAxisLabelsAsync).Not.ToEqual(screwsLabels);
 
         var heldLabels = await LeftAxisLabelsAsync();
 
         // ...and panning back leaves it there.
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Move right");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move right");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
         Expect(await LeftAxisLabelsAsync()).ToEqual(heldLabels);
 
         // A zoom fits it to the bars again.
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Show all");
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Zoom in");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Show all");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
         await Poll(LeftAxisLabelsAsync).ToEqual(screwsLabels);
     }
@@ -434,11 +451,11 @@ public class ChartXAxisTests : BrowserTest
         await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Categories of", "Category");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Zoom in");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Zoom in");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Screws" });
         await Poll(ValuesAsync).ToEqual(new[] { "355" });
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Move left");
+        await DateValueChart.ClickMenuPathAsync(Ren, "X axis", "Move left");
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts" });
     }
 
@@ -450,7 +467,7 @@ public class ChartXAxisTests : BrowserTest
         await Poll(async () => (await ValuesAsync()).Length).ToBeGreaterThan(1);
 
         await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Histogram of", "Order Lines");
-        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Date/value chart");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Dates");
 
         await Poll(async () => (await DateValueChart.DatesWithValuesAsync(Ren))[0]).ToMatch("^2024");
     }

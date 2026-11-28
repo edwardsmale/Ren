@@ -51,6 +51,9 @@ Ren.DateValueChart_ContextMenu_XAxis = (props, visualisation) => {
                     section: "X-Axis",
                     text: "Scale behaviour",
                     id: "scale-behaviour-x",
+
+                    // A bar chart's or histogram's axis spans the bars shown, set by zooming.
+                    visible: () => !props.slotAxis,
                     submenu: [
                         {
                             text: "Always update",
