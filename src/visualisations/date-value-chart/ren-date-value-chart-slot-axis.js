@@ -82,7 +82,12 @@ Ren.DateValueChart_SlotAxis = (() => {
      * Gets a value indicating whether a chart is drawn as a histogram, across bins of a number
      * column's values.
      */
-    const isHistogram = (props) => props?.slotAxis?.type === XAxisType.Number;
+    const isHistogram = (props) => isHistogramType(props?.slotAxis?.type);
+
+    /**
+     * Gets a value indicating whether an x axis type draws a histogram.
+     */
+    const isHistogramType = (xAxisType) => xAxisType === XAxisType.Number;
 
     /**
      * Gets the number at a histogram's bin edge on a date: the left edge of the bin drawn there,
@@ -496,6 +501,7 @@ Ren.DateValueChart_SlotAxis = (() => {
         getSlotIndex,
         getSlotLabel,
         isHistogram,
+        isHistogramType,
         getEdgeLabel,
         formatEdge,
         readNumber,

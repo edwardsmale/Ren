@@ -104,13 +104,11 @@ Ren.DateValueChart_CrossFiltering = (() => {
 
         const columns = [];
 
-        // A histogram has no split, being filtered by a column instead.
-        const splitColumn = visualisation.xAxisType === Ren.DateValueChart_SlotAxis.XAxisType.Number
-            ? null
-            : Ren.DateValueChart_SeriesSplit.getSplitColumnKey(
-                visualisation.chartDataGroupingSettings,
-                tabularData.columnResolver
-            );
+        const splitColumn = Ren.DateValueChart_SeriesSplit.getDrawnSplitColumnKey(
+            visualisation.chartDataGroupingSettings,
+            tabularData.columnResolver,
+            visualisation.xAxisType
+        );
 
         if (splitColumn) columns.push(splitColumn);
 

@@ -159,7 +159,7 @@ Ren.DateValueChart_ChartFilter = (() => {
         if (!columnResolver) return null;
 
         const valueFilters = readValueFilters(visualisation?.filterValues);
-        const isHistogram = slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number;
+        const isHistogram = Ren.DateValueChart_SlotAxis.isHistogramType(slotAxis?.type);
         const valueColumnKey = isHistogram ? slotAxis.columnKey : valueHeadings?.[0] ?? null;
         const valueColumnIndex = valueColumnKey != null
             ? columnResolver.getColumnIndex(valueColumnKey)

@@ -275,11 +275,11 @@ Ren.DateValueChart_GroupingApplyer = (() => {
         // A further grouping level splits the data into a series per value of its column (see
         // Ren.DateValueChart_SeriesSplit).  Rows are keyed by column ID or heading, which is the
         // form the split entry names its column in, so the rows can be read by it directly.
-        // A histogram has no split, its split kept for when it is drawn over dates or categories
-        // again.
-        const splitColumnKey = slotAxis?.type === Ren.DateValueChart_SlotAxis.XAxisType.Number
-            ? null
-            : Ren.DateValueChart_SeriesSplit.getSplitColumnKey(chartDataGroupingSettings, columnResolver);
+        const splitColumnKey = Ren.DateValueChart_SeriesSplit.getDrawnSplitColumnKey(
+            chartDataGroupingSettings,
+            columnResolver,
+            slotAxis?.type
+        );
 
         const splitColumn = splitColumnKey
             ? getSplitColumn(chartDataGroupingSettings, columnResolver, columnFormats)

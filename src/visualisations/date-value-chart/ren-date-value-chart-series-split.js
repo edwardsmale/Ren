@@ -597,6 +597,16 @@ Ren.DateValueChart_SeriesSplit = (() => {
         return settingsBySource;
     };
 
+    /**
+     * Gets the column ID or heading of the column the chart is split by as it is drawn, as
+     * getSplitColumnKey does, or null for a histogram, whose split is kept for when it is drawn
+     * over dates or categories again.
+     */
+    const getDrawnSplitColumnKey = (chartDataGroupingSettings, columnResolver, xAxisType) =>
+        Ren.DateValueChart_SlotAxis.isHistogramType(xAxisType)
+            ? null
+            : getSplitColumnKey(chartDataGroupingSettings, columnResolver);
+
     return {
         getSharedSeriesSettings,
         getSharedSeriesSettingsBySource,
@@ -606,6 +616,7 @@ Ren.DateValueChart_SeriesSplit = (() => {
         SHARED_SERIES_PROPERTIES,
         getSplitEntry,
         getSplitColumnKey,
+        getDrawnSplitColumnKey,
         getSplitColumnIndex,
         getInitialSplitColumn,
         setSplitColumn,
