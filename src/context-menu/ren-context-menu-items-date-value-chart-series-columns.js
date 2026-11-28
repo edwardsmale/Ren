@@ -1175,16 +1175,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             delete visualisation.xRange;
         }
 
-        // A histogram's conditions test the numbers it bins, and another chart's its value, so
-        // they are dropped where what they test changes.
-        const wasHistogram = SlotAxis.isHistogramType(visualisation.xAxisType);
-        const isHistogramNow = SlotAxis.isHistogramType(xAxisType);
-
-        if ((wasHistogram || isHistogramNow)
-            && (wasHistogram !== isHistogramNow || visualisation.xColumn !== columnKey)) {
-
-            delete visualisation.filterValues;
-        }
+        // The conditions on the chart's values are kept, testing whichever column is its value
+        // now, as they are when its value column changes; the Filter menu and summary show them.
 
         if (!SlotAxis.isSlotAxisType(xAxisType)) {
 
