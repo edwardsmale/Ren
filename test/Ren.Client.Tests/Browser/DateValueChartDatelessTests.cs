@@ -1,8 +1,8 @@
 namespace Ren.Client.Tests.Browser;
 
-// These tests cover date/value charts with no date column.  A chart made from columns holding no
-// dates is drawn as an all-time chart, any column of text splitting its data, and its "Date column"
-// item sets the column its data are grouped by the dates of, or sets none.
+// These tests cover date/value charts with no date column.  A chart whose "Date column" is set to
+// None is drawn as an all-time chart, any column of text splitting its data, and the same item sets
+// the column its data are grouped by the dates of again.
 [TestClass]
 public class DateValueChartDatelessTests : BrowserTest
 {
@@ -15,6 +15,14 @@ public class DateValueChartDatelessTests : BrowserTest
         await Ren.OpenAsync(Fixture);
         await Ren.Report.SelectColumnsAsync(columnHeadings);
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, columnHeadings[0]);
+    }
+
+    // Columns holding no dates are drawn as a bar chart or histogram when created, so the chart is
+    // created over the quarters, and then given no date column.
+    private async Task CreateDatelessChartAsync(params string[] columnHeadings)
+    {
+        await CreateChartAsync(columnHeadings.Prepend("Quarter").ToArray());
+        await DateValueChart.ClickMenuPathAsync(Ren, "Date column", "None");
     }
 
     private async Task<string[]> TickedDateColumnAsync()
@@ -30,40 +38,19 @@ public class DateValueChartDatelessTests : BrowserTest
 
     private async Task<string[]> ValuesAsync() => (await DateValueChart.DateValuesAsync(Ren)).Values.ToArray();
 
-    [TestMethod("a text column selected offers no periods to create a chart by")]
-    public async Task ATextColumnSelectedOffersNoPeriodsToCreateAChartBy()
-    {
-        await Ren.OpenAsync(Fixture);
-        await Ren.Report.SelectColumnsAsync("Category", "Order Lines");
-
-        await Ren.Report.RightClickAsync(".ren-data-grid__column-heading[title='Category']");
-        await Ren.Root.MouseOverAsync("#create-visualisation");
-        await Ren.Root.MouseOverAsync("#create-visualisation-date-value-chart");
-
-        await Expect(Ren.Root.Locator("#create-visualisation-date-value-chart-day")).ToHaveCountAsync(0);
-    }
-
     [TestMethod("a chart of a text column is split by it")]
     public async Task AChartOfATextColumnIsSplitByIt()
     {
-        await CreateChartAsync("Category", "Order Lines");
+        await CreateDatelessChartAsync("Category", "Order Lines");
 
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(2);
         Expect(await TickedDateColumnAsync()).ToContain("None");
     }
 
-    [TestMethod("a chart of a value column alone totals it")]
-    public async Task AChartOfAValueColumnAloneTotalsIt()
-    {
-        await CreateChartAsync("Order Lines");
-
-        await Poll(ValuesAsync).ToEqual(new[] { TotalOrderLines });
-    }
-
     [TestMethod("setting a date column groups the chart by its dates")]
     public async Task SettingADateColumnGroupsTheChartByItsDates()
     {
-        await CreateChartAsync("Category", "Order Lines");
+        await CreateDatelessChartAsync("Category", "Order Lines");
 
         await DateValueChart.ClickMenuPathAsync(Ren, "Date column", "Quarter");
 
@@ -112,7 +99,7 @@ public class DateValueChartDatelessTests : BrowserTest
     [TestMethod("a chart with no date column offers none of the date items")]
     public async Task AChartWithNoDateColumnOffersNoneOfTheDateItems()
     {
-        await CreateChartAsync("Category", "Order Lines");
+        await CreateDatelessChartAsync("Category", "Order Lines");
 
         await DateValueChart.HoverMenuPathAsync(Ren, "Date column");
 

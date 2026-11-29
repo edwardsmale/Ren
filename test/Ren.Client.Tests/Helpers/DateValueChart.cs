@@ -43,7 +43,7 @@ public static class DateValueChart
         }
         """;
 
-    private static Task<int> ChartCountAsync(RenContext ren) => ren.Root.Locator(ChartSelector).CountAsync();
+    public static Task<int> ChartCountAsync(RenContext ren) => ren.Root.Locator(ChartSelector).CountAsync();
 
     /// <summary>
     /// Moves the pointer over the first chart, which is when a chart is given its drag handles.
@@ -66,13 +66,20 @@ public static class DateValueChart
     /// Creates a date/value chart from the selected columns, through a column heading's Create
     /// menu, and waits for it to appear.
     /// </summary>
-    public static async Task CreateFromColumnHeadingAsync(RenContext ren, string columnHeading)
+    public static Task CreateFromColumnHeadingAsync(RenContext ren, string columnHeading) =>
+        CreateFromColumnHeadingAsync(ren, columnHeading, "#create-visualisation-date-value-chart");
+
+    /// <summary>
+    /// Creates a chart from the selected columns by clicking the given item of a column heading's
+    /// Create menu, such as "#create-visualisation-bar-chart", and waits for it to appear.
+    /// </summary>
+    public static async Task CreateFromColumnHeadingAsync(RenContext ren, string columnHeading, string createItemSelector)
     {
         var chartsBefore = await ChartCountAsync(ren);
 
         await ren.Report.RightClickAsync($".ren-data-grid__column-heading[title='{columnHeading}']");
         await ren.Root.MouseOverAsync("#create-visualisation");
-        await ren.Root.ClickAsync("#create-visualisation-date-value-chart");
+        await ren.Root.ClickAsync(createItemSelector);
 
         await new PollExpectation<int>(() => ChartCountAsync(ren)).ToBeGreaterThan(chartsBefore);
         await ren.WaitUntilLoadedAsync();

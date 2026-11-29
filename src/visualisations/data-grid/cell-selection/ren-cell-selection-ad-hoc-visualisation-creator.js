@@ -25,9 +25,12 @@ Ren.DataGridCellSelection_AdHocVisualisationCreator = (
 
         const tabularDataTitle = visualisationTypeName + " " + dataSourceUri;
 
+        // A chart plots the rows it is given, and would draw the totals row's as a bar or a bin
+        // of their own.
         const excludeTotalsRow =
             selection.selectionType() === "column" ||
-            selection.selectionType() === "all";
+            selection.selectionType() === "all" ||
+            visualisationTypeName === "Chart";
 
         const selectedCellsExcludingTotalsRowAndHeadings = selectedCellsCalculator.getSelectedCells(
             selection.state,
@@ -90,7 +93,9 @@ Ren.DataGridCellSelection_AdHocVisualisationCreator = (
             isAdHoc: true,
             sourceVisualisation: null,
             popupReuseId: popupReuseId ?? null,
-            initialChartGroupCalcFunction: options?.dateGroupCalcFunction ?? null
+            initialChartGroupCalcFunction: options?.dateGroupCalcFunction ?? null,
+            ...Ren.CreateDateValueChartCreator.getSlotAxisOptions(options),
+            ...options?.visualisationOptions
         };
 
         return Ren.VisualisationCreator.createVisualisation(visualisationOptions);

@@ -1,0 +1,87 @@
+/* The window previewing each chart a selection can be drawn as (see
+   Ren.DateValueChart_ChartBrowser).  The grid's columns, rows and spacing are set where it is
+   drawn, from the number of previews. */
+.ren-chart-browser
+{
+    display: grid;
+    box-sizing: border-box;
+
+    &__choice
+    {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        border: 1px solid #d0d0d0;
+        border-radius: 4px;
+        overflow: hidden;
+        cursor: pointer;
+
+        &:hover
+        {
+            border-color: #4a8bd6;
+            box-shadow: 0 0 0 2px rgba(74, 139, 214, 0.35);
+        }
+
+        // Shown while the preview's caption is hovered too, as the chart is hovered.
+        &:hover .ren-visualisation__focus-mode-button
+        {
+            opacity: 1;
+        }
+    }
+
+    &__caption
+    {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        height: 28px;
+        padding: 0 0.5rem;
+        box-sizing: border-box;
+        font-size: 0.8125rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        background: #f4f4f4;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    &__chart-type
+    {
+        font-weight: bold;
+    }
+
+    &__preview
+    {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+
+        // A preview is only to be looked at: a click on it picks the chart.
+        > *
+        {
+            pointer-events: none;
+        }
+
+        // The chart fills the preview, as it fills a popup of its own.
+        > .ren-visualisation
+        {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        > .ren-visualisation > div
+        {
+            height: 100%;
+        }
+
+        // Except its focus mode button, which shows it full screen.
+        > .ren-visualisation > .ren-visualisation__focus-mode-button
+        {
+            pointer-events: auto;
+        }
+    }
+}

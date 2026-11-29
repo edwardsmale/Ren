@@ -716,17 +716,8 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
 
     const COLUMN_TYPE_GROUP_COUNT = 2;
 
-    // Gets a value indicating whether a column's values can split or subdivide the data: dates and
-    // quantities such as revenue can't, having too many values to tell apart, though true/false
-    // values, enums and IDs can.
-    const isCategoryColumn = (columnFormat) => {
-
-        const formats = Ren.SpreadsheetColumnFormatEnum;
-
-        if (formats.IsDate(columnFormat)) return false;
-
-        return columnFormat === formats.Boolean || !formats.IsArithmetic(columnFormat);
-    };
+    // Gets a value indicating whether a column's values can split or subdivide the data.
+    const isCategoryColumn = Ren.DateValueChart_ChartChoices.isCategoryFormat;
 
     // Gets the group a column is listed in by the type of its values: text, then true/false
     // values.
@@ -1228,16 +1219,10 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
         for (let i = 0; i < tabularData.ColumnModels.length; i++) {
 
             const column = tabularData.ColumnModels[i];
-
-            if (Ren.DateValueChart_InputColumns.isInternalColumn(column)) continue;
-
             const columnKey = column.ColumnIdOrHeading;
-            const isValueColumn = valueColumns.indexOf(columnKey) !== -1;
-            const isOffered = isForHistogram
-                ? !isCategoryColumn(column.ColumnFormat) && isValueColumn
-                : isCategoryColumn(column.ColumnFormat) && !isValueColumn;
 
-            if (!isOffered || columnKey === props.subdivideColumn) continue;
+            if (!Ren.DateValueChart_ChartChoices.isXColumn(column, xAxisType, valueColumns)) continue;
+            if (columnKey === props.subdivideColumn) continue;
 
             items.push({
                 text: () => column.Heading,

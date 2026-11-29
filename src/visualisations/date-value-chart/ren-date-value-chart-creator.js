@@ -88,10 +88,22 @@ Ren.CreateDateValueChartCreator = (() => {
     };
 
     /**
+     * Gets the settings that draw a new chart across a column's categories or as a histogram, from
+     * options.xAxisType and options.xColumn, or none where it is drawn across dates.
+     */
+    const getSlotAxisOptions = (options) =>
+        Ren.DateValueChart_SlotAxis.isSlotAxisType(options?.xAxisType) && options.xColumn != null
+            ? { xAxisType: options.xAxisType, xColumn: options.xColumn }
+            : {};
+
+    /**
      * Creates a date value chart from a data grid's selected columns: one date column and one or
      * more value columns.  Unlike an ad hoc date value chart, it updates as the grid is filtered.
      * Where no value column is selected, only string, enum or ID columns and perhaps a date, it
-     * charts how many rows hold each value.
+     * charts how many rows hold each value.  options.xAxisType and options.xColumn draw it across
+     * a column's categories or as a histogram instead (see Ren.DateValueChart_ChartChoices), and
+     * options.visualisationOptions are further settings for the chart, such as a targetElement to
+     * draw it in rather than a popup.
      */
     const createColumnBasedDateValueChart = (
         sourceDataGridVisualisation,
@@ -106,6 +118,12 @@ Ren.CreateDateValueChartCreator = (() => {
         const countedColumn = RowCount.getCountedColumn(sourceTabularData, columns);
 
         if (countedColumn !== null) columns = columns.concat(RowCount.COUNT_COLUMN);
+
+        const slotAxis = getSlotAxisOptions(options);
+
+        // A bar chart isn't split by the column it is drawn across, as each category's bar would
+        // be drawn in a series of its own.
+        const initialChartSplitColumn = countedColumn === slotAxis.xColumn ? null : countedColumn;
 
         const source = Ren.DataGroupingSettingsSource.fromVisualisation(sourceDataGridVisualisation);
 
@@ -146,19 +164,23 @@ Ren.CreateDateValueChartCreator = (() => {
             dataTabIndex,
             dataTabGroup,
             initialChartGroupCalcFunction: options?.dateGroupCalcFunction ?? null,
-            initialChartSplitColumn: countedColumn,
+            initialChartSplitColumn,
             initialChartGroupColumnAggregations,
             initialChartDataRowColumnSettings,
             initialChartColumnLabels,
+            ...slotAxis,
 
             // The chart's own group starts with no settings, so the SQL's ---GroupBy directives
             // would give it group rows whose Date column aggregates to empty, leaving no date
             // column to detect.  The chart bins the rows by date itself.
-            ignoreSqlGroupByDirectives: true
+            ignoreSqlGroupByDirectives: true,
+
+            ...options?.visualisationOptions
         });
     };
 
     return {
+        getSlotAxisOptions,
         createColumnBasedDateValueChart
     };
 })();

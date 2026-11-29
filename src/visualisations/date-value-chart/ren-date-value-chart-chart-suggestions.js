@@ -1,0 +1,629 @@
+/**
+ * Suggests the charts that suit a selection of columns, judged by what each column holds: its type,
+ * and its values' granularity, range and number of distinct values.  A suggestion may use only
+ * some of the selected columns, and comes with the settings it is drawn with, such as its date
+ * period, split, subdivision, bar layout or series type.  The grid's chart browser previews them.
+ *
+ * Each suggestion is { chartTypeName, title, xAxisType, xColumn, dateColumn,
+ * dateGroupCalcFunction, valueColumns, splitColumn, subdivideColumn, barLayout, seriesChartType },
+ * where columns are keys and valueColumns is empty where the chart counts rows.
+ */
+Ren.DateValueChart_ChartSuggestions = (() => {
+
+    // The most periods a chart over dates is drawn with by default, which a finer granularity is
+    // coarsened to stay within, and the fewest it is worth drawing.
+    const MAX_PERIODS = 60;
+    const MIN_PERIODS = 3;
+
+    // A chart over dates spans at most this many periods for each distinct date, so that few dates
+    // spread over a long time aren't drawn as a few bars among many empty periods.
+    const MAX_PERIODS_PER_DATE = 1.5;
+
+    // Over more periods than this, a trend reads better as a line than as bars.
+    const MAX_BAR_PERIODS = 24;
+
+    // The most periods a line over dates is drawn with, where the dates are fine enough to be
+    // drawn at a finer period than MAX_PERIODS allows.
+    const MAX_LINE_PERIODS = 400;
+
+    // The most periods a chart over dates is suggested at.
+    const MAX_TREND_PERIODS = 3;
+
+    // The most categories drawn across a bar chart, and the most a chart is split or stacked by,
+    // or a pie sliced by, before it is too crowded to read.
+    const MAX_BAR_CATEGORIES = 40;
+    const MAX_SPLIT_CATEGORIES = 12;
+    const MAX_PIE_SLICES = 6;
+
+    // A histogram needs enough rows, and enough distinct numbers among them, to have a shape.
+    const MIN_HISTOGRAM_ROWS = 30;
+    const MIN_HISTOGRAM_DISTINCT_VALUES = 12;
+
+    // The most value columns drawn on one chart.
+    const MAX_VALUE_COLUMNS = 4;
+
+    // The most categories bars are subdivided by: the chart gathers all but the largest few into
+    // one band anyway (see Ren.DateValueChart_SeriesSubdivisions).
+    const MAX_SUBDIVIDE_CATEGORIES = MAX_BAR_CATEGORIES;
+
+    const MAX_SUGGESTIONS = 16;
+
+    // Distinct values are counted only up to this, which is more than any chart here draws.
+    const MAX_DISTINCT_VALUES_COUNTED = 1000;
+
+    // The average length of each period from a day up, in days, for counting the periods a range
+    // of dates spans.
+    const getPeriodDays = () => ({
+        [Ren.DatePeriodEnum.Day]: 1,
+        [Ren.DatePeriodEnum.Week]: 7,
+        [Ren.DatePeriodEnum.Month]: 365.25 / 12,
+        [Ren.DatePeriodEnum.Quarter]: 365.25 / 4,
+        [Ren.DatePeriodEnum.Year]: 365.25
+    });
+
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    /**
+     * Gets the number of periods a range of dates spans, roughly, counting both ends'.
+     */
+    const countPeriods = (minTime, maxTime, period) => {
+
+        const periodDays = getPeriodDays()[period];
+
+        return periodDays
+            ? Math.floor((maxTime - minTime) / DAY_MS / periodDays) + 1
+            : Infinity;
+    };
+
+    /**
+     * Gets the periods a chart over a date column is suggested at, up to MAX_TREND_PERIODS: first
+     * the finest at or above the dates' granularity that spans no more than MAX_PERIODS, nor many
+     * more than there are distinct dates, or the grid's own where it groups the dates by one no
+     * finer than they are; then the next finer, where the dates are as fine as it and nearly as
+     * many as its periods, and it spans no more than MAX_LINE_PERIODS; then the coarser ones that
+     * still span MIN_PERIODS.  None is suggested where the dates span fewer than MIN_PERIODS, as
+     * there is no trend to see.
+     */
+    const getTrendPeriods = (dateProfile, existingDateGroupCalcFunction) => {
+
+        const Period = Ren.DatePeriodEnum;
+        const span = (period) => countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+
+        const maxDensePeriods =
+            Math.max(MIN_PERIODS, Math.ceil(dateProfile.distinctCount * MAX_PERIODS_PER_DATE));
+
+        const maxPeriods = Math.min(MAX_PERIODS, maxDensePeriods);
+
+        // Times of day are charted by the day at the finest.
+        const finestPeriod = Math.max(dateProfile.datePeriod, Period.Day);
+        let period = finestPeriod;
+
+        while (period < Period.Year && span(period) > maxPeriods) period++;
+
+        const existingPeriod = existingDateGroupCalcFunction
+            ? Ren.DatePeriodDetector.getPeriodForCalcFunction(existingDateGroupCalcFunction)
+            : undefined;
+
+        if (existingPeriod >= dateProfile.datePeriod && existingPeriod >= Period.Day
+            && span(existingPeriod) >= MIN_PERIODS) {
+
+            period = existingPeriod;
+        }
+
+        if (span(period) < MIN_PERIODS) return [];
+
+        const periods = [period];
+        const finerPeriod = period - 1;
+
+        if (finerPeriod >= finestPeriod
+            && span(finerPeriod) <= Math.min(MAX_LINE_PERIODS, maxDensePeriods)) {
+
+            periods.push(finerPeriod);
+        }
+
+        for (let coarser = period + 1; coarser <= Period.Year; coarser++) {
+
+            if (periods.length >= MAX_TREND_PERIODS || span(coarser) < MIN_PERIODS) break;
+
+            periods.push(coarser);
+        }
+
+        return periods;
+    };
+
+    const getPeriodName = (period) =>
+        Ren.ObjectUtils.getEnumKey(Ren.DatePeriodEnum, period);
+
+    /**
+     * Gets a value indicating whether a column's values can be added together and shared out:
+     * stacked, or sliced into a pie.  Percentages and negative values can't.
+     */
+    const isAdditive = (profile) => !profile.isPercentage && !profile.hasNegatives;
+
+    const joinHeadings = (profiles) => {
+
+        const headings = profiles.map(profile => profile.heading);
+
+        return headings.length <= 1
+            ? headings.join("")
+            : headings.slice(0, -1).join(", ") + " and " + headings[headings.length - 1];
+    };
+
+    /**
+     * Gets the charts that suit the profiled columns (see profileColumn), most useful first:
+     *
+     *  - Over time, where there is a date column spanning enough periods: the values at the
+     *    period that suits the dates' granularity and range, as bars, or as lines over many
+     *    periods, and again at the other periods that suit them (see getTrendPeriods).
+     *  - Over time, split by each column of a few categories: stacked where the values add up.
+     *  - Over time, as bars subdivided by each column of categories, where the values add up.
+     *  - Across a column of categories, as a bar chart, and stacked by a second.
+     *  - Shared out between a few categories, as a pie.
+     *  - Spread across their range, as a histogram, where a column of numbers has enough distinct
+     *    values to have a shape.
+     *
+     * Where no column holds numbers, the charts count rows instead, where canCountRows is set.
+     * Columns with a single value, or too many categories to draw, take no part.
+     */
+    const getChartSuggestions = (profiles, options) => {
+
+        const XAxisType = Ren.DateValueChart_SlotAxis.XAxisType;
+        const suggestions = [];
+
+        const dateProfile = profiles.find(profile =>
+            profile.kind === "date" && profile.distinctCount > 1);
+
+        const measures = profiles
+            .filter(profile => profile.kind === "measure" && profile.valueCount > 0)
+            .slice(0, MAX_VALUE_COLUMNS);
+
+        const categories = profiles.filter(profile => profile.kind === "category"
+            && profile.distinctCount > 1
+            && profile.distinctCount <= MAX_BAR_CATEGORIES);
+
+        const subdivideCategories = categories
+            .filter(profile => profile.distinctCount <= MAX_SUBDIVIDE_CATEGORIES)
+            .sort((a, b) => a.distinctCount - b.distinctCount);
+
+        const splitCategories = subdivideCategories
+            .filter(profile => profile.distinctCount <= MAX_SPLIT_CATEGORIES);
+
+        const countsRows = measures.length === 0;
+
+        if (countsRows && !options?.canCountRows) return [];
+
+        const valueColumns = measures.map(profile => profile.key);
+        const valueName = countsRows ? "Rows" : joinHeadings(measures);
+
+        // The value a chart stacks or slices: the first that adds up, or the row count.
+        const additiveMeasure = measures.find(isAdditive);
+        const canShareOut = countsRows || !!additiveMeasure;
+        const shareValueColumns = countsRows ? [] : [additiveMeasure?.key];
+        const shareValueName = countsRows ? "Rows" : additiveMeasure?.heading;
+
+        const add = (score, suggestion) => suggestions.push(Object.assign({
+            score,
+            xAxisType: XAxisType.Date,
+            xColumn: null,
+            dateColumn: null,
+            dateGroupCalcFunction: null,
+            valueColumns,
+            splitColumn: null,
+            subdivideColumn: null,
+            barLayout: null,
+            seriesChartType: null
+        }, suggestion));
+
+        if (dateProfile) {
+
+            const periods = getTrendPeriods(dateProfile, options?.existingDateGroupCalcFunction);
+
+            periods.forEach((period, periodIndex) => {
+
+                const periodCount = countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+
+                // Percentages are lines whatever the number of periods, as they don't add up
+                // across a bar's width.
+                const isLine = periodCount > MAX_BAR_PERIODS
+                    || (!countsRows && measures.every(profile => profile.isPercentage));
+
+                const dateSettings = {
+                    dateColumn: dateProfile.key,
+                    dateGroupCalcFunction: Ren.DatePeriodDetector.getCalcFunctionForPeriod(period)
+                };
+
+                add(100 - periodIndex * 25, Object.assign({
+                    chartTypeName: "Date/Value Chart",
+                    title: valueName + " by " + getPeriodName(period)
+                        + (isLine ? ", as lines" : ""),
+                    seriesChartType: isLine
+                        ? Ren.SeriesChartTypeEnum.Line
+                        : Ren.SeriesChartTypeEnum.Bar
+                }, dateSettings));
+
+                // Splits and subdivisions over time are suggested only at the first period, to keep
+                // to a few, by each category in turn, those with fewer values first.
+                if (periodIndex > 0) return;
+
+                const isStacked = canShareOut && periodCount <= MAX_PERIODS;
+                const periodName = getPeriodName(period);
+
+                subdivideCategories.forEach((category, categoryIndex) => {
+
+                    const score = 90 - categoryIndex * 4;
+
+                    if (category.distinctCount <= MAX_SPLIT_CATEGORIES) {
+
+                        add(score, Object.assign({
+                            chartTypeName: "Date/Value Chart",
+                            title: (isStacked ? shareValueName : measures[0].heading) + " by "
+                                + periodName + ", split by " + category.heading
+                                + (isStacked ? ", stacked" : ", as lines"),
+                            valueColumns: isStacked ? shareValueColumns : [measures[0].key],
+                            splitColumn: category.key,
+                            barLayout: isStacked ? Ren.BarLayoutEnum.Stacked : null,
+                            seriesChartType: isStacked
+                                ? Ren.SeriesChartTypeEnum.Bar
+                                : Ren.SeriesChartTypeEnum.Line
+                        }, dateSettings));
+                    }
+
+                    // Subdivided bars show what each period's total is made of, so need values
+                    // that add up.
+                    if (!canShareOut) return;
+
+                    add(score - 2, Object.assign({
+                        chartTypeName: "Date/Value Chart",
+                        title: shareValueName + " by " + periodName + ", subdivided by "
+                            + category.heading,
+                        valueColumns: shareValueColumns,
+                        subdivideColumn: category.key,
+                        seriesChartType: Ren.SeriesChartTypeEnum.Bar
+                    }, dateSettings));
+                });
+            });
+        }
+
+        // Categories with fewer values are the more readable to draw across, though one with
+        // only two says little drawn across that a pie or a split doesn't.
+        const barCategories = categories.slice().sort((a, b) =>
+            Math.abs(a.distinctCount - 8) - Math.abs(b.distinctCount - 8));
+
+        // Only one bar chart is stacked: the first with another category to stack it by.
+        let isStackSuggested = false;
+
+        barCategories.forEach((category, index) => {
+
+            add(80 - index * 10, {
+                chartTypeName: "Bar Chart",
+                title: valueName + " by " + category.heading,
+                xAxisType: XAxisType.Category,
+                xColumn: category.key,
+                seriesChartType: measures.every(profile => profile.isPercentage) && !countsRows
+                    ? Ren.SeriesChartTypeEnum.Dot
+                    : Ren.SeriesChartTypeEnum.Bar
+            });
+
+            const stackCategory = splitCategories.find(profile => profile !== category);
+
+            if (!canShareOut || !stackCategory || isStackSuggested) return;
+
+            isStackSuggested = true;
+
+            add(70, {
+                chartTypeName: "Stacked Bar Chart",
+                title: shareValueName + " by " + category.heading + ", split by "
+                    + stackCategory.heading + ", stacked",
+                xAxisType: XAxisType.Category,
+                xColumn: category.key,
+                valueColumns: shareValueColumns,
+                splitColumn: stackCategory.key,
+                barLayout: Ren.BarLayoutEnum.Stacked,
+                seriesChartType: Ren.SeriesChartTypeEnum.Bar
+            });
+        });
+
+        // A pie of a category nearly all of whose rows hold one value is a circle.
+        const pieCategory = splitCategories.find(profile =>
+            profile.distinctCount <= MAX_PIE_SLICES && profile.topShare < 0.95);
+
+        if (canShareOut && pieCategory) {
+
+            add(60, {
+                chartTypeName: "Pie Chart",
+                title: "Share of " + shareValueName + " by " + pieCategory.heading,
+                valueColumns: shareValueColumns,
+                splitColumn: pieCategory.key,
+                seriesChartType: Ren.SeriesChartTypeEnum.Pie
+            });
+        }
+
+        profiles
+            .filter(profile => profile.kind === "measure"
+                && profile.valueCount >= MIN_HISTOGRAM_ROWS
+                && profile.distinctCount >= MIN_HISTOGRAM_DISTINCT_VALUES
+                && profile.max > profile.min)
+            .forEach((profile, index) => add(50 - index * 5, {
+                chartTypeName: "Histogram",
+                title: "Distribution of " + profile.heading,
+                xAxisType: XAxisType.Number,
+                xColumn: profile.key,
+                valueColumns: []
+            }));
+
+        // Kept in the order they were added where scored the same.
+        return suggestions
+            .map((suggestion, index) => ({ suggestion, index }))
+            .sort((a, b) => (b.suggestion.score - a.suggestion.score) || (a.index - b.index))
+            .slice(0, MAX_SUGGESTIONS)
+            .map(entry => entry.suggestion);
+    };
+
+    /**
+     * Profiles a column from its values: { key, heading, kind, isPercentage, valueCount,
+     * distinctCount, topShare } and, for a date column, { datePeriod, minTime, maxTime }, or for
+     * a column of numbers, { min, max, hasNegatives }.  column is { key, heading, kind,
+     * isPercentage }, kind being "date", "measure" or "category", and getValue(rowIndex) gets
+     * each of rowCount rows' values.  Values that don't read as the column's kind are left out.
+     */
+    const profileColumn = (column, rowCount, getValue) => {
+
+        const profile = Object.assign({
+            valueCount: 0,
+            distinctCount: 0,
+            topShare: 0
+        }, column);
+
+        const valueCounts = new Map();
+        const dateTimes = new Set();
+        let min = Infinity;
+        let max = -Infinity;
+
+        for (let i = 0; i < rowCount; i++) {
+
+            const value = getValue(i);
+
+            if (Ren.IsNullOrEmpty(value)) continue;
+
+            if (column.kind === "date") {
+
+                const time = typeof value === "string"
+                    ? Ren.DateUtils.parseDateTimeUniversalToTime(value, true)
+                    : value instanceof Date ? value.getTime() : null;
+
+                if (time === null || isNaN(time)) continue;
+
+                dateTimes.add(time);
+            }
+            else if (column.kind === "measure") {
+
+                const number = typeof value === "number"
+                    ? value
+                    : Number(String(value).trim().replace(/,/g, ""));
+
+                if (isNaN(number)) continue;
+
+                if (number < min) min = number;
+                if (number > max) max = number;
+            }
+
+            profile.valueCount++;
+
+            const count = valueCounts.get(value);
+
+            if (count !== undefined) valueCounts.set(value, count + 1);
+            else if (valueCounts.size < MAX_DISTINCT_VALUES_COUNTED) valueCounts.set(value, 1);
+        }
+
+        profile.distinctCount = column.kind === "date" ? dateTimes.size : valueCounts.size;
+
+        let topCount = 0;
+
+        valueCounts.forEach(count => { if (count > topCount) topCount = count; });
+
+        profile.topShare = profile.valueCount > 0 ? topCount / profile.valueCount : 0;
+
+        if (column.kind === "date" && dateTimes.size > 0) {
+
+            const dates = [];
+
+            dateTimes.forEach(time => dates.push(new Date(time)));
+
+            profile.datePeriod = Ren.DatePeriodDetector.detectDatePeriod(dates).datePeriod;
+            profile.minTime = Math.min(...dateTimes);
+            profile.maxTime = Math.max(...dateTimes);
+        }
+
+        if (column.kind === "measure") {
+
+            profile.min = min;
+            profile.max = max;
+            profile.hasNegatives = min < 0;
+        }
+
+        return profile;
+    };
+
+    /**
+     * Gets the kind of values a data source's column holds: "date", "measure" for quantities
+     * that add up or average, such as revenue, or "category" for those that name things, IDs,
+     * true/false values and enums among them.
+     */
+    const getColumnKind = (tabularData, columnIndex) => {
+
+        const columnModel = tabularData.ColumnModels[columnIndex];
+        const key = tabularData.columnResolver.getColumnIdOrHeading(columnIndex);
+        const Formats = Ren.SpreadsheetColumnFormatEnum;
+
+        const isDate = Formats.IsDate(columnModel.ColumnFormat)
+            || columnModel.ColumnType === "Date"
+            || columnModel.ColumnType === "Date/Time"
+            || Ren.DateValueChart_InputColumns.getDateColumns(tabularData)
+                .some(dateColumn => dateColumn.columnIndex === columnIndex);
+
+        if (isDate) return "date";
+
+        const hasEnumValues = Ren.ObjectUtils.isObject(columnModel.EnumValues)
+            && Object.keys(columnModel.EnumValues).length > 0;
+
+        const isMeasure = !hasEnumValues
+            && !Ren.DateValueChart_ChartChoices.isCategoryFormat(columnModel.ColumnFormat)
+            && Ren.DateValueChart_InputColumns.getValueColumns(tabularData).indexOf(key) !== -1;
+
+        return isMeasure ? "measure" : "category";
+    };
+
+    /**
+     * Gets the charts that suit a grid's selected columns (see getChartSuggestions).  The columns
+     * are profiled from the data source's rows, which a chart of whole columns is drawn from, or
+     * else from the given rows of the grid, keyed by column, which a chart of selected cells is.
+     * existingDateGroupCalcFunction is how the grid groups the date column, if it does.
+     */
+    const getChartSuggestionsForData = (
+        tabularData,
+        selectedColumns,
+        gridRows,
+        existingDateGroupCalcFunction
+    ) => {
+
+        const columnResolver = tabularData?.columnResolver;
+
+        if (!columnResolver || !selectedColumns) return [];
+
+        const profiles = [];
+
+        for (let i = 0; i < selectedColumns.length; i++) {
+
+            const columnIndex = columnResolver.getColumnIndex(selectedColumns[i]);
+
+            if (columnIndex == null) continue;
+
+            const key = columnResolver.getColumnIdOrHeading(columnIndex);
+
+            if (Ren.DateValueChart_InputColumns.isInternalColumn(key)) continue;
+            if (profiles.some(profile => profile.key === key)) continue;
+
+            const columnModel = tabularData.ColumnModels[columnIndex];
+
+            const column = {
+                key,
+                heading: columnModel.Heading ?? key,
+                kind: getColumnKind(tabularData, columnIndex),
+                isPercentage:
+                    columnModel.ColumnFormat === Ren.SpreadsheetColumnFormatEnum.Percentage
+            };
+
+            if (gridRows) {
+
+                profiles.push(profileColumn(
+                    column,
+                    gridRows.length,
+                    rowIndex => gridRows[rowIndex][key]
+                ));
+                continue;
+            }
+
+            const rowModels = tabularData.RowModels;
+            const isCompressed = tabularData.IsColumnCompressed[columnIndex];
+            const decompressValue = tabularData.CompressionDictionary.decompressValue;
+
+            profiles.push(profileColumn(
+                column,
+                Math.min(tabularData.DataRowCount, rowModels.length),
+                rowIndex => {
+
+                    const value = rowModels[rowIndex].CV[columnIndex];
+
+                    return isCompressed ? decompressValue(value, columnIndex) : value;
+                }
+            ));
+        }
+
+        return getChartSuggestions(profiles, {
+            canCountRows: gridRows
+                ? true
+                : columnResolver.getColumnIndex(Ren.DateValueChart_RowCount.COUNT_COLUMN) != null,
+            existingDateGroupCalcFunction
+        });
+    };
+
+    /**
+     * Gets the options a suggestion is created with (see Ren.CreateDateValueChartCreator), its
+     * columns named as getColumnName names them: by heading for a chart of selected cells, whose
+     * data name their columns so.  countColumn is the column a chart counting rows takes as its
+     * value, where it must be selected.
+     */
+    const getCreateOptions = (suggestion, getColumnName, countColumn) => {
+
+        const SeriesChartType = Ren.SeriesChartTypeEnum;
+        const name = (columnKey) => columnKey == null ? null : getColumnName(columnKey);
+
+        const valueColumns = suggestion.valueColumns.length > 0
+            ? suggestion.valueColumns.map(name)
+            : (countColumn ? [countColumn] : []);
+
+        // A subdivide column isn't selected, as the chart would take it as a value or split.
+        const selectedColumns = [
+            name(suggestion.dateColumn),
+            name(suggestion.xColumn),
+            name(suggestion.splitColumn)
+        ].filter(column => column != null);
+
+        valueColumns.forEach(column => {
+
+            if (selectedColumns.indexOf(column) === -1) selectedColumns.push(column);
+        });
+
+        const visualisationOptions = {
+            selectedColumns,
+            initialChartSplitColumn: name(suggestion.splitColumn)
+        };
+
+        if (suggestion.barLayout != null) visualisationOptions.barLayout = suggestion.barLayout;
+
+        if (suggestion.subdivideColumn != null) {
+
+            const subdivideColumn = name(suggestion.subdivideColumn);
+
+            visualisationOptions.subdivideColumn = subdivideColumn;
+
+            // As choosing it from the chart's Subdivide by menu names its subdivisions.
+            const nameFormatFunction = Ren.DateValueChart_SeriesSubdivisions
+                .getInitialNameFormatFunction(subdivideColumn);
+
+            if (nameFormatFunction) {
+                visualisationOptions.subdivisionNameFormatFunction = nameFormatFunction;
+            }
+        }
+
+        // A split chart's series are made from its values, so take their type from its defaults.
+        const seriesChartType = suggestion.seriesChartType;
+
+        if (seriesChartType != null && seriesChartType !== SeriesChartType.Bar) {
+
+            if (suggestion.splitColumn != null) {
+                visualisationOptions.splitSeriesDefaults = { chartType: seriesChartType };
+            }
+            else {
+                visualisationOptions.series = valueColumns.map(() =>
+                    ({ chartType: seriesChartType }));
+            }
+        }
+
+        return {
+            dateGroupCalcFunction: suggestion.dateGroupCalcFunction,
+            xAxisType: suggestion.xAxisType,
+            xColumn: name(suggestion.xColumn),
+            visualisationOptions
+        };
+    };
+
+    return {
+        countPeriods,
+        getTrendPeriods,
+        getChartSuggestions,
+        profileColumn,
+        getChartSuggestionsForData,
+        getCreateOptions
+    };
+})();

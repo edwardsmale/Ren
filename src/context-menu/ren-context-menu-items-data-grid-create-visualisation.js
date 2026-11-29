@@ -99,7 +99,7 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
         /**
          * If the source grid's second-outermost grouping groups by the detected date column,
          * returns the calc function name it groups by (e.g. "date-month-start"), so that clicking
-         * "Chart" directly produces a chart with matching granularity instead of always defaulting
+         * "Date/Value Chart" directly produces a chart with matching granularity instead of always defaulting
          * to "By Day".
          */
         const getExistingDateGroupCalcFunction = () => {
@@ -128,6 +128,24 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             return secondOutermostGrouping.groupByCalcFunctions?.[positionInGrouping]?.name ?? null;
         };
 
+        /**
+         * Gets the date period a chart over the selection's dates is grouped by unless one is
+         * picked: the grid's own where it groups by one, or else the dates' granularity, so that
+         * quarterly dates aren't drawn as a spike on the first day of each quarter.
+         */
+        const getDefaultDateGroupCalcFunction = () => {
+
+            const detectedPeriod = getDetectedDatePeriod();
+
+            const detectedPeriodCalcFunction = detectedPeriod > Ren.DatePeriodEnum.Day
+                ? Ren.DatePeriodDetector.getCalcFunctionForPeriod(detectedPeriod)
+                : null;
+
+            return getExistingDateGroupCalcFunction()
+                ?? detectedPeriodCalcFunction
+                ?? "date-day-start";
+        };
+
         // A grouping option only makes sense if it is at, or coarser than, the data's own
         // granularity - e.g. monthly data can be grouped by month/quarter/year but not by day.
         // If the period can't be detected, fall open and show every option.
@@ -151,9 +169,11 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             return !!detectedDateHeading;
         };
 
-        const createDateValueChartWithPeriod = (dateGroupCalcFunction) => {
-
-            const options = { dateGroupCalcFunction };
+        /**
+         * Creates a chart from the selected columns, or from the selected cells as an ad hoc
+         * chart, with the given options (see Ren.CreateDateValueChartCreator).
+         */
+        const createChart = (options) => {
 
             if (dataGridCellSelection.selectionType() === "column") {
 
@@ -174,6 +194,147 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
                 );
             }
         };
+
+        const createDateValueChartWithPeriod = (dateGroupCalcFunction) =>
+            createChart({ dateGroupCalcFunction });
+
+        const XAxisType = Ren.DateValueChart_SlotAxis.XAxisType;
+
+        /**
+         * Creates one of the charts the selection can be drawn as (see
+         * Ren.DateValueChart_ChartChoices), with any further settings for the chart.  One drawn
+         * across dates is grouped as clicking "Date/Value Chart" groups it.
+         */
+        const createChartAs = (chartChoice, visualisationOptions) => {
+
+            if (chartChoice.xAxisType === XAxisType.Date) {
+
+                createChart({
+                    dateGroupCalcFunction: getDefaultDateGroupCalcFunction(),
+                    visualisationOptions
+                });
+
+                return;
+            }
+
+            createChart({
+                xAxisType: chartChoice.xAxisType,
+
+                // An ad hoc chart's data name their columns by heading.
+                xColumn: dataGridCellSelection.selectionType() === "column"
+                    ? chartChoice.columnKey
+                    : chartChoice.heading,
+
+                visualisationOptions
+            });
+        };
+
+        // The charts the selected columns can be drawn as, worked out once for this menu.
+        let chartChoices;
+
+        const getAllChartChoices = () => {
+
+            if (!chartChoices) {
+
+                getDetectedDatePeriod();
+
+                chartChoices = Ren.DateValueChart_ChartChoices.getChartChoicesForData(
+                    tabularData,
+                    dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
+                    detectedDateHeading ?? null
+                );
+            }
+
+            return chartChoices;
+        };
+
+        // The charts suggested for the selection, worked out once for this menu.
+        let chartSuggestions;
+
+        const getChartSuggestions = () => {
+
+            if (!chartSuggestions) {
+
+                const isColumnSelection = dataGridCellSelection.selectionType() === "column";
+
+                // A chart of selected cells is drawn from the rows the grid shows, and one of
+                // whole columns from the data source's own.
+                const gridRows = isColumnSelection
+                    ? null
+                    : Ren.VisualisationInputDataHelper.getInputData(tabularData, visualisation)
+                        .inputData ?? [];
+
+                chartSuggestions = Ren.DateValueChart_ChartSuggestions.getChartSuggestionsForData(
+                    tabularData,
+                    dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
+                    gridRows,
+                    getExistingDateGroupCalcFunction()
+                );
+            }
+
+            return chartSuggestions;
+        };
+
+        /**
+         * Creates one of the charts suggested for the selection (see
+         * Ren.DateValueChart_ChartSuggestions), with any further settings for the chart.
+         */
+        const createSuggestedChart = (suggestion, visualisationOptions) => {
+
+            const isColumnSelection = dataGridCellSelection.selectionType() === "column";
+            const columnResolver = tabularData.columnResolver;
+
+            // An ad hoc chart's data name their columns by heading, and count rows by themselves.
+            const options = Ren.DateValueChart_ChartSuggestions.getCreateOptions(
+                suggestion,
+                columnKey => isColumnSelection
+                    ? columnKey
+                    : columnResolver.getColumnHeading(columnResolver.getColumnIndex(columnKey)),
+                isColumnSelection ? Ren.DateValueChart_RowCount.COUNT_COLUMN : null
+            );
+
+            options.visualisationOptions = {
+
+                ...options.visualisationOptions,
+                ...visualisationOptions
+            };
+
+            createChart(options);
+        };
+
+        const getChartChoices = (xAxisType) =>
+            getAllChartChoices().filter(chartChoice => chartChoice.xAxisType === xAxisType);
+
+        // A chart drawn across dates is offered where the selection holds them, or where it can be
+        // drawn as nothing else, as an all-time chart.
+        const isDateValueChartOffered = () => hasDetectedDateColumn()
+            || (getChartChoices(XAxisType.Category).length === 0
+                && getChartChoices(XAxisType.Number).length === 0);
+
+        /**
+         * Builds the Create menu item for a bar chart or histogram: clicked, it is drawn across the
+         * first of the selected columns it can be, and where there are several, its submenu offers
+         * each.
+         */
+        const buildChartAcrossMenuItem = (text, id, xAxisType, title) => ({
+            text,
+            id,
+            title,
+            visible: () => dataGridCellSelection.areMultipleCellsSelected()
+                && getChartChoices(xAxisType).length > 0,
+            action: () => createChartAs(getChartChoices(xAxisType)[0]),
+            get submenu() {
+
+                const choices = getChartChoices(xAxisType);
+
+                return choices.length > 1
+                    ? choices.map(chartChoice => ({
+                        text: chartChoice.heading,
+                        action: () => createChartAs(chartChoice)
+                    }))
+                    : undefined;
+            }
+        });
 
         const datePeriodMenuItems = [
             {
@@ -238,12 +399,12 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             id: "create-visualisation",
             submenu: [
                 {
-                    text: "Chart",
+                    text: () => hasDetectedDateColumn() ? "Date/Value Chart" : "Chart",
                     id: "create-visualisation-date-value-chart",
-                    visible: () => dataGridCellSelection.areMultipleCellsSelected(),
-                    action: () => createDateValueChartWithPeriod(
-                        getExistingDateGroupCalcFunction() ?? "date-day-start"
-                    ),
+                    title: "Draws the selected values over their dates",
+                    visible: () => dataGridCellSelection.areMultipleCellsSelected()
+                        && isDateValueChartOffered(),
+                    action: () => createDateValueChartWithPeriod(getDefaultDateGroupCalcFunction()),
 
                     // Selected columns holding no dates make an all-time chart, with no period to
                     // choose.  The renderer drops an item whose submenu is all hidden, so there is
@@ -252,6 +413,29 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
 
                         return hasDetectedDateColumn() ? datePeriodMenuItems : undefined;
                     }
+                },
+                buildChartAcrossMenuItem(
+                    "Bar Chart",
+                    "create-visualisation-bar-chart",
+                    XAxisType.Category,
+                    "Draws a bar for each of a column's values"
+                ),
+                buildChartAcrossMenuItem(
+                    "Histogram",
+                    "create-visualisation-histogram",
+                    XAxisType.Number,
+                    "Counts the rows whose number in a column falls in each bin"
+                ),
+                {
+                    text: "Suggested Charts...",
+                    id: "create-visualisation-chart-browser",
+                    title: "Shows a preview of each chart that suits the selected data, to pick one",
+                    visible: () => dataGridCellSelection.areMultipleCellsSelected()
+                        && getChartSuggestions().length > 0,
+                    action: () => Ren.DateValueChart_ChartBrowser.show(
+                        getChartSuggestions(),
+                        createSuggestedChart
+                    )
                 },
                 {
                     text: "Word Cloud",

@@ -3,18 +3,292 @@ using Microsoft.Playwright;
 namespace Ren.Client.Tests.Browser;
 
 // These tests cover charts drawn across a column's categories, or as a histogram of a column's
-// numbers, rather than across dates, chosen through the chart's "Chart type" item.
+// numbers, rather than across dates, chosen through the grid's Create menu or the chart's
+// "Chart type" item.
 [TestClass]
 public class ChartXAxisTests : BrowserTest
 {
     // Eight order lines, half Nuts (605 between them) and half Screws (355), over 2024.
     private const string Fixture = "ported/DateValueChartTest06.html";
 
+    // Creates a chart over the order dates, as well as the columns given, so that it can then be
+    // drawn as another type of chart.
     private async Task CreateChartAsync(params string[] columnHeadings)
     {
         await Ren.OpenAsync(Fixture);
-        await Ren.Report.SelectColumnsAsync(columnHeadings);
+        await Ren.Report.SelectColumnsAsync(columnHeadings.Prepend("Order Date").Distinct().ToArray());
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, columnHeadings[0]);
+    }
+
+    private async Task<string[]> CreateMenuItemsAsync()
+    {
+        await Ren.Report.RightClickAsync(".ren-data-grid__column-heading[title='Order Lines']");
+        await Ren.Root.MouseOverAsync("#create-visualisation");
+
+        var items = new List<string>();
+
+        foreach (var id in new[] { "date-value-chart", "bar-chart", "histogram", "chart-browser" })
+        {
+            if (await Ren.Root.Locator("#create-visualisation-" + id).IsVisibleAsync()) items.Add(id);
+        }
+
+        await Page.Keyboard.PressAsync("Escape");
+
+        return items.ToArray();
+    }
+
+    [TestMethod("the grid's Create menu offers the charts the selected columns can be drawn as")]
+    public async Task TheCreateMenuOffersTheChartsTheSelectedColumnsCanBeDrawnAs()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        await Ren.Report.SelectColumnsAsync("Category", "Order Lines");
+        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "bar-chart", "histogram", "chart-browser" });
+
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines");
+        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "date-value-chart", "histogram", "chart-browser" });
+
+        // Eight numbers are too few for a histogram to suggest.
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectColumnsAsync("Order Lines");
+        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "histogram" });
+    }
+
+    private async Task OpenChartBrowserAsync()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectColumnsAsync("Order Date", "Category", "Order Lines");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Category", "#create-visualisation-chart-browser");
+    }
+
+    private Task<string[]> ChartBrowserCaptionsAsync() =>
+        Ren.Root.Locator(".ren-chart-browser__caption").EvaluateAllAsync<string[]>(
+            "captions => captions.map(caption => Array.from(caption.children, part => part.textContent).join(': '))");
+
+    // The eight order dates over most of 2024 are charted by month rather than by day or week, and
+    // the two categories split, subdivide and slice the order lines.
+    private static readonly string[] SuggestedCharts =
+    {
+        "Date/Value Chart: Order Lines by Month",
+        "Date/Value Chart: Order Lines by Month, split by Category, stacked",
+        "Date/Value Chart: Order Lines by Month, subdivided by Category",
+        "Bar Chart: Order Lines by Category",
+        "Date/Value Chart: Order Lines by Quarter",
+        "Pie Chart: Share of Order Lines by Category"
+    };
+
+    private const int StackedBarChartByMonth = 1;
+    private const int SubdividedBarChartByMonth = 2;
+    private const int BarChartByCategory = 3;
+
+    private const string FocusModeButton = ".js-ren-visualisation-focus-mode-button";
+    private const string FocusModeWindow = ".ren-visualisation-focus-mode-popup";
+    private const string SubdivisionMark = ".ren-bar-subdivision";
+
+    [TestMethod("Suggested Charts previews the charts that suit the selected columns' data")]
+    public async Task SuggestedChartsPreviewsTheChartsThatSuitTheSelectedColumnsData()
+    {
+        await OpenChartBrowserAsync();
+
+        Expect(await ChartBrowserCaptionsAsync()).ToEqual(SuggestedCharts);
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(SuggestedCharts.Length);
+        await Poll(() => Ren.Root.Locator(".ren-chart-browser__preview .ren-x-axis g.tick").CountAsync())
+            .ToBeGreaterThan(0);
+    }
+
+    [TestMethod("Suggested Charts previews the charts that suit selected cells")]
+    public async Task SuggestedChartsPreviewsTheChartsThatSuitSelectedCells()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectCellsAsync("Order Date", 1, "Order Lines", 8);
+
+        await Ren.Report.RightClickCellAsync("Category", 1);
+        await Ren.Root.MouseOverAsync("#create-visualisation");
+        await Ren.Root.ClickAsync("#create-visualisation-chart-browser");
+
+        await Poll(ChartBrowserCaptionsAsync).ToEqual(SuggestedCharts);
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(SuggestedCharts.Length);
+
+        await Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(BarChartByCategory).ClickAsync();
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+        await Poll(ValuesAsync).ToEqual(new[] { "605", "355" });
+    }
+
+    [TestMethod("picking a chart in Suggested Charts closes it and creates that chart")]
+    public async Task PickingAChartInSuggestedChartsClosesItAndCreatesThatChart()
+    {
+        await OpenChartBrowserAsync();
+
+        await Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(BarChartByCategory).ClickAsync();
+
+        await Poll(() => Ren.Root.Locator(".ren-chart-browser").CountAsync()).ToBe(0);
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+        await Poll(ValuesAsync).ToEqual(new[] { "605", "355" });
+        await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(1);
+    }
+
+    [TestMethod("a chart picked in Suggested Charts has its preview's aspect ratio")]
+    public async Task AChartPickedInSuggestedChartsHasItsPreviewsAspectRatio()
+    {
+        await OpenChartBrowserAsync();
+
+        var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(BarChartByCategory);
+        var previewRatio = await choice.Locator(".ren-chart-browser__preview")
+            .EvaluateAsync<double>("preview => preview.clientWidth / preview.clientHeight");
+
+        await choice.ClickAsync();
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(async () => Math.Abs(await Ren.Root
+                .Locator(".ren-visualisation-popup .ren-report-popup-window__content-container")
+                .EvaluateAsync<double>("content => content.clientWidth / content.clientHeight") - previewRatio))
+            .ToBeLessThan(0.02);
+    }
+
+    [TestMethod("a chart picked in Suggested Charts takes the settings it was suggested with")]
+    public async Task AChartPickedInSuggestedChartsTakesTheSettingsItWasSuggestedWith()
+    {
+        await OpenChartBrowserAsync();
+
+        await Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(StackedBarChartByMonth).ClickAsync();
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(2);
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToContain("Jun");
+    }
+
+    [TestMethod("a chart picked in Suggested Charts can be subdivided by the selected text column")]
+    public async Task AChartPickedInSuggestedChartsCanBeSubdividedByTheSelectedTextColumn()
+    {
+        await OpenChartBrowserAsync();
+
+        await Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(SubdividedBarChartByMonth).ClickAsync();
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(1);
+        await Poll(() => Ren.Root.Locator(SubdivisionMark).CountAsync()).ToBeGreaterThan(0);
+    }
+
+    [TestMethod("a chart picked in Suggested Charts from selected cells can be subdivided too")]
+    public async Task AChartPickedInSuggestedChartsFromSelectedCellsCanBeSubdividedToo()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectCellsAsync("Order Date", 1, "Order Lines", 8);
+
+        await Ren.Report.RightClickCellAsync("Category", 1);
+        await Ren.Root.MouseOverAsync("#create-visualisation");
+        await Ren.Root.ClickAsync("#create-visualisation-chart-browser");
+
+        await Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(SubdividedBarChartByMonth).ClickAsync();
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(() => Ren.Root.Locator(SubdivisionMark).CountAsync()).ToBeGreaterThan(0);
+    }
+
+    private record PreviewSize(double Preview, double Chart);
+
+    // The first preview's width, and that of the widest drawing in it, which is the chart's.
+    private async Task<PreviewSize> FirstPreviewSizeAsync()
+    {
+        var widths = await Ren.Root.Locator(".ren-chart-browser__preview").First.EvaluateAsync<double[]>("""
+            preview => [
+                preview.clientWidth,
+                Math.max(...Array.from(preview.querySelectorAll("svg"), svg => svg.getBoundingClientRect().width))
+            ]
+            """);
+
+        return new PreviewSize(widths[0], widths[1]);
+    }
+
+    private async Task DragChartBrowserCornerAsync(float dx, float dy)
+    {
+        var handle = (await Ren.Root
+            .Locator(".ren-chart-browser-window .ren-report-popup-window__resize-handle--bottom-right")
+            .BoundingBoxAsync())!;
+
+        var x = handle.X + handle.Width / 2;
+        var y = handle.Y + handle.Height / 2;
+
+        await Page.Mouse.MoveAsync(x, y);
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(x + dx, y + dy, new() { Steps = 5 });
+        await Page.Mouse.UpAsync();
+    }
+
+    [TestMethod("the previews in Suggested Charts grow and shrink with its window")]
+    public async Task ThePreviewsInSuggestedChartsGrowAndShrinkWithItsWindow()
+    {
+        await OpenChartBrowserAsync();
+        await Poll(() => Ren.Root.Locator(".ren-chart-browser__preview .ren-x-axis g.tick").CountAsync())
+            .ToBeGreaterThan(0);
+
+        var before = await FirstPreviewSizeAsync();
+
+        // Still wide enough for three previews in a row.
+        await DragChartBrowserCornerAsync(-150, -100);
+
+        await Poll(async () => (await FirstPreviewSizeAsync()).Preview).ToBeLessThan(before.Preview - 30);
+        await Poll(async () =>
+        {
+            var size = await FirstPreviewSizeAsync();
+            return Math.Abs(size.Chart - size.Preview);
+        }).ToBeLessThan(5);
+
+        var shrunk = await FirstPreviewSizeAsync();
+
+        await DragChartBrowserCornerAsync(250, 100);
+
+        await Poll(async () => (await FirstPreviewSizeAsync()).Chart).ToBeGreaterThan(shrunk.Chart + 30);
+    }
+
+    [TestMethod("a preview in Suggested Charts can be shown in focus mode without picking it")]
+    public async Task APreviewInSuggestedChartsCanBeShownInFocusModeWithoutPickingIt()
+    {
+        await OpenChartBrowserAsync();
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(SuggestedCharts.Length);
+
+        var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(BarChartByCategory);
+
+        await choice.HoverAsync();
+        await choice.Locator(FocusModeButton).ClickAsync();
+
+        await Poll(() => Ren.Root.Locator(FocusModeWindow).CountAsync()).ToBe(1);
+        Expect(await Ren.Root.Locator(FocusModeWindow).TextContentAsync())
+            .ToContain("Bar Chart: Order Lines by Category");
+        Expect(await Ren.Root.Locator(".ren-chart-browser").CountAsync()).ToBe(1);
+
+        await Ren.Root.Locator(FocusModeWindow + " " + FocusModeButton).ClickAsync();
+
+        await Poll(() => Ren.Root.Locator(FocusModeWindow).CountAsync()).ToBe(0);
+        await Poll(() => choice.Locator(".ren-visualisation").CountAsync()).ToBe(1);
+        Expect(await DateValueChart.ChartCountAsync(Ren)).ToBe(SuggestedCharts.Length);
+    }
+
+    [TestMethod("a bar chart created from the grid is drawn across the selected text column")]
+    public async Task ABarChartCreatedFromTheGridIsDrawnAcrossTheSelectedTextColumn()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectColumnsAsync("Category", "Order Lines");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Category", "#create-visualisation-bar-chart");
+
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[] { "Nuts", "Screws" });
+        await Poll(ValuesAsync).ToEqual(new[] { "605", "355" });
+        await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(1);
+    }
+
+    [TestMethod("a histogram created from the grid bins the selected number column")]
+    public async Task AHistogramCreatedFromTheGridBinsTheSelectedNumberColumn()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectColumnsAsync("Category", "Order Lines");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Category", "#create-visualisation-histogram");
+
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
     }
 
     private async Task<string[]> ValuesAsync() => (await DateValueChart.DateValuesAsync(Ren)).Values.ToArray();
@@ -268,7 +542,7 @@ public class ChartXAxisTests : BrowserTest
     public async Task AHistogramCountsItsRowsItsPickerChoosingTheColumnItBins()
     {
         await Ren.OpenAsync("ported/DateValueChartTest05.html");
-        await Ren.Report.SelectColumnsAsync(new[] { "Searches", "Published" });
+        await Ren.Report.SelectColumnsAsync(new[] { "Date", "Searches", "Published" });
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Searches");
 
         await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Histogram of", "Published");
@@ -302,7 +576,7 @@ public class ChartXAxisTests : BrowserTest
     public async Task ABarChartsValueCanBeItsRowCount()
     {
         await Ren.OpenAsync("ported/DateValueChartTest05.html");
-        await Ren.Report.SelectColumnsAsync(new[] { "Searches", "Published" });
+        await Ren.Report.SelectColumnsAsync(new[] { "Date", "Searches", "Published" });
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Searches");
 
         await DateValueChart.ClickMenuPathAsync(Ren, "Chart type", "Categories of", "Event");

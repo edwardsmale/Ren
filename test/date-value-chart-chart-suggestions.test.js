@@ -1,0 +1,267 @@
+describe("Ren.DateValueChart_ChartSuggestions", () => {
+
+    const Suggestions = Ren.DateValueChart_ChartSuggestions;
+    const Period = Ren.DatePeriodEnum;
+
+    const time = (date) => Date.parse(date + "T00:00:00Z");
+
+    const dates = (key, datePeriod, from, to, distinctCount = 1000) =>
+        ({ key, heading: key, kind: "date", datePeriod, minTime: time(from), maxTime: time(to), distinctCount });
+
+    const measure = (key, distinctCount, settings = {}) => Object.assign(
+        { key, heading: key, kind: "measure", valueCount: 100, distinctCount, min: 0, max: 50 },
+        settings
+    );
+
+    const category = (key, distinctCount, topShare = 0.5) =>
+        ({ key, heading: key, kind: "category", valueCount: 100, distinctCount, topShare });
+
+    // Eleven quarters, from Q2 2024.
+    const QUARTERS = dates("Quarter", Period.Quarter, "2024-04-01", "2026-10-01");
+
+    const describeSuggestions = (profiles, options = { canCountRows: true }) => Suggestions
+        .getChartSuggestions(profiles, options)
+        .map(suggestion => suggestion.chartTypeName + ": " + suggestion.title);
+
+    test("getTrendPeriods_QuarterlyDates_ByQuarterThenYear", () => {
+
+        expect(Suggestions.getTrendPeriods(QUARTERS)).toEqual([Period.Quarter, Period.Year]);
+    });
+
+    test("getTrendPeriods_DailyDatesOverTwoYears_CoarsenedToAtMostSixtyPeriodsThenFinerAndCoarser", () => {
+
+        const days = dates("Day", Period.Day, "2024-01-01", "2025-12-31");
+
+        expect(Suggestions.getTrendPeriods(days)).toEqual([Period.Month, Period.Week, Period.Quarter]);
+    });
+
+    test("getTrendPeriods_MonthlyDatesOverManyYears_ByMonthThenQuarterAndYear", () => {
+
+        const months = dates("Month", Period.Month, "2020-01-01", "2024-12-01");
+
+        expect(Suggestions.getTrendPeriods(months)).toEqual([Period.Month, Period.Quarter, Period.Year]);
+    });
+
+    test("getTrendPeriods_FewDatesOverALongTime_CoarsenedToAboutAsManyPeriodsAsDates", () => {
+
+        // Eight dates over most of a year span 45 weeks, but 11 months.
+        const days = dates("Day", Period.Day, "2024-01-16", "2024-11-21", 8);
+
+        expect(Suggestions.getTrendPeriods(days)).toEqual([Period.Month, Period.Quarter]);
+    });
+
+    test("getTrendPeriods_GridGroupsByAPeriodTheDatesSuit_ByThatPeriod", () => {
+
+        const days = dates("Day", Period.Day, "2024-01-01", "2025-12-31");
+
+        expect(Suggestions.getTrendPeriods(days, "date-week-start"))
+            .toEqual([Period.Week, Period.Month, Period.Quarter]);
+    });
+
+    test("getTrendPeriods_GridGroupsByAPeriodFinerThanTheDates_ByTheDatesOwn", () => {
+
+        expect(Suggestions.getTrendPeriods(QUARTERS, "date-day-start")).toEqual([Period.Quarter, Period.Year]);
+    });
+
+    test("getTrendPeriods_DatesSpanTooFewPeriods_NoTrend", () => {
+
+        expect(Suggestions.getTrendPeriods(dates("Quarter", Period.Quarter, "2024-01-01", "2024-04-01")))
+            .toEqual([]);
+    });
+
+    test("getChartSuggestions_QuarterlyCountsOfNoughtsAndOnes_NoHistogram", () => {
+
+        expect(describeSuggestions([QUARTERS, measure("Order Lines", 2, { max: 1 })])).toEqual([
+            "Date/Value Chart: Order Lines by Quarter",
+            "Date/Value Chart: Order Lines by Year"
+        ]);
+    });
+
+    test("getChartSuggestions_DatesCategoriesAndValues_SuggestsTrendsComparisonsAndShares", () => {
+
+        expect(describeSuggestions([QUARTERS, category("Region", 4), measure("Revenue", 2)])).toEqual([
+            "Date/Value Chart: Revenue by Quarter",
+            "Date/Value Chart: Revenue by Quarter, split by Region, stacked",
+            "Date/Value Chart: Revenue by Quarter, subdivided by Region",
+            "Bar Chart: Revenue by Region",
+            "Date/Value Chart: Revenue by Year",
+            "Pie Chart: Share of Revenue by Region"
+        ]);
+    });
+
+    test("getChartSuggestions_DatesAndTwoCategories_SplitAndSubdividedByEach", () => {
+
+        const suggestions = describeSuggestions(
+            [QUARTERS, category("Category", 20), category("Top-Level Category", 5), measure("Order Lines", 2)]
+        );
+
+        // Twenty categories are too many series to split by, but not to subdivide by.
+        expect(suggestions).toEqual([
+            "Date/Value Chart: Order Lines by Quarter",
+            "Date/Value Chart: Order Lines by Quarter, split by Top-Level Category, stacked",
+            "Date/Value Chart: Order Lines by Quarter, subdivided by Top-Level Category",
+            "Date/Value Chart: Order Lines by Quarter, subdivided by Category",
+            "Bar Chart: Order Lines by Top-Level Category",
+            "Date/Value Chart: Order Lines by Year",
+            "Bar Chart: Order Lines by Category",
+            "Stacked Bar Chart: Order Lines by Category, split by Top-Level Category, stacked",
+            "Pie Chart: Share of Order Lines by Top-Level Category"
+        ]);
+    });
+
+    test("getChartSuggestions_ManyPeriods_DrawnAsLines", () => {
+
+        const weeks = dates("Week", Period.Week, "2024-01-01", "2024-12-30");
+
+        expect(describeSuggestions([weeks, measure("Revenue", 2)])[0])
+            .toBe("Date/Value Chart: Revenue by Week, as lines");
+    });
+
+    test("getChartSuggestions_Percentages_NeitherStackedNorSliced", () => {
+
+        expect(describeSuggestions([QUARTERS, category("Region", 4), measure("Margin", 2, { isPercentage: true })]))
+            .toEqual([
+                "Date/Value Chart: Margin by Quarter, as lines",
+                "Date/Value Chart: Margin by Quarter, split by Region, as lines",
+                "Bar Chart: Margin by Region",
+                "Date/Value Chart: Margin by Year, as lines"
+            ]);
+    });
+
+    test("getChartSuggestions_TwoCategories_DrawnAcrossTheLargerAndStackedByTheSmaller", () => {
+
+        expect(describeSuggestions([category("Shape", 12), category("Colour", 3), measure("Weight", 2)]))
+            .toEqual([
+                "Bar Chart: Weight by Shape",
+                "Stacked Bar Chart: Weight by Shape, split by Colour, stacked",
+                "Bar Chart: Weight by Colour",
+                "Pie Chart: Share of Weight by Colour"
+            ]);
+    });
+
+    test("getChartSuggestions_ManyDistinctNumbers_Histogram", () => {
+
+        expect(describeSuggestions([measure("Weight", 40)])).toEqual(["Histogram: Distribution of Weight"]);
+    });
+
+    test("getChartSuggestions_TooManyCategoriesOrOnlyOne_NotDrawnAcross", () => {
+
+        expect(describeSuggestions([category("Product", 500), category("Country", 1), measure("Weight", 2)]))
+            .toEqual([]);
+    });
+
+    test("getChartSuggestions_OneValueAlmostEverywhere_NoPie", () => {
+
+        expect(describeSuggestions([category("Colour", 3, 0.99), measure("Weight", 2)]))
+            .toEqual(["Bar Chart: Weight by Colour"]);
+    });
+
+    test("getChartSuggestions_NoValues_CountsRowsWhereItCan", () => {
+
+        expect(describeSuggestions([category("Colour", 3)])).toEqual([
+            "Bar Chart: Rows by Colour",
+            "Pie Chart: Share of Rows by Colour"
+        ]);
+
+        expect(describeSuggestions([category("Colour", 3)], { canCountRows: false })).toEqual([]);
+    });
+
+    test("getCreateOptions_StackedOverTime_SplitAndStackedAtThePeriod", () => {
+
+        const suggestion = Suggestions.getChartSuggestions(
+            [QUARTERS, category("Region", 4), measure("Revenue", 2)],
+            { canCountRows: true }
+        )[1];
+
+        const options = Suggestions.getCreateOptions(suggestion, key => key.toUpperCase(), "__Count");
+
+        expect(options.dateGroupCalcFunction).toBe("date-quarter-start");
+        expect(options.visualisationOptions).toEqual({
+            selectedColumns: ["QUARTER", "REGION", "REVENUE"],
+            initialChartSplitColumn: "REGION",
+            barLayout: Ren.BarLayoutEnum.Stacked
+        });
+    });
+
+    test("getCreateOptions_SubdividedOverTime_SubdividedNotSelected", () => {
+
+        const suggestion = Suggestions.getChartSuggestions(
+            [QUARTERS, category("Region", 4), measure("Revenue", 2)],
+            { canCountRows: true }
+        )[2];
+
+        const options = Suggestions.getCreateOptions(suggestion, key => key.toUpperCase(), "__Count");
+
+        expect(options.dateGroupCalcFunction).toBe("date-quarter-start");
+        expect(options.visualisationOptions).toEqual({
+            selectedColumns: ["QUARTER", "REVENUE"],
+            initialChartSplitColumn: null,
+            subdivideColumn: "REGION"
+        });
+    });
+
+    test("getCreateOptions_SubdividedByATrueOrFalseColumn_SubdivisionsNamed", () => {
+
+        const suggestion = Suggestions.getChartSuggestions(
+            [QUARTERS, category("IsUrgent", 2), measure("Revenue", 2)],
+            { canCountRows: true }
+        )[2];
+
+        const options = Suggestions.getCreateOptions(suggestion, key => key, "__Count");
+
+        expect(options.visualisationOptions.subdivideColumn).toBe("IsUrgent");
+        expect(options.visualisationOptions.subdivisionNameFormatFunction)
+            .toEqual(Ren.DateValueChart_SeriesSubdivisions.getInitialNameFormatFunction("IsUrgent"));
+    });
+
+    test("getCreateOptions_LinesOrPies_SeriesDrawnSo", () => {
+
+        const weeks = dates("Week", Period.Week, "2024-01-01", "2024-12-30");
+
+        const [line] = Suggestions.getChartSuggestions([weeks, measure("Revenue", 2)], { canCountRows: true });
+
+        expect(Suggestions.getCreateOptions(line, key => key, "__Count").visualisationOptions.series)
+            .toEqual([{ chartType: Ren.SeriesChartTypeEnum.Line }]);
+
+        const pie = Suggestions.getChartSuggestions([category("Colour", 3)], { canCountRows: true })[1];
+        const pieOptions = Suggestions.getCreateOptions(pie, key => key, "__Count");
+
+        expect(pieOptions.visualisationOptions.selectedColumns).toEqual(["Colour", "__Count"]);
+        expect(pieOptions.visualisationOptions.splitSeriesDefaults)
+            .toEqual({ chartType: Ren.SeriesChartTypeEnum.Pie });
+        expect(pieOptions.xColumn).toBeNull();
+        expect(pieOptions.dateGroupCalcFunction).toBeNull();
+    });
+
+    test("profileColumn_Dates_GranularityAndRange", () => {
+
+        const values = ["2024-04-01", "2024-07-01", null, "2024-07-01", "2024-10-01"];
+
+        const profile = Suggestions.profileColumn(
+            { key: "Quarter", heading: "Quarter", kind: "date" },
+            values.length,
+            i => values[i]
+        );
+
+        expect(profile.datePeriod).toBe(Period.Quarter);
+        expect(profile.distinctCount).toBe(3);
+        expect(profile.valueCount).toBe(4);
+        expect(new Date(profile.minTime).getMonth()).toBe(3);
+        expect(new Date(profile.maxTime).getMonth()).toBe(9);
+    });
+
+    test("profileColumn_Numbers_RangeDistinctValuesAndCommonestShare", () => {
+
+        const values = [3, "1,200", -2, 3, ""];
+
+        const profile = Suggestions.profileColumn(
+            { key: "Weight", heading: "Weight", kind: "measure" },
+            values.length,
+            i => values[i]
+        );
+
+        expect([profile.min, profile.max, profile.hasNegatives]).toEqual([-2, 1200, true]);
+        expect([profile.distinctCount, profile.valueCount]).toEqual([3, 4]);
+        expect(profile.topShare).toBe(0.5);
+    });
+});

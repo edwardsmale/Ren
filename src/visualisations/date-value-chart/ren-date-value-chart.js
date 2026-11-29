@@ -385,11 +385,17 @@ Ren.CreateDateValueChart = (() => {
                 visualisation.chartDataGroupingSettings.dataRows = { columns: dataRowColumns };
             }
 
+            // A bar chart or histogram isn't split by a date column selected with it, as each
+            // date would be drawn as a series of its own.
+            const splitCandidates = slotAxis
+                ? selectedColumns.filter(column => !isDateColumn(inputData, column))
+                : selectedColumns;
+
             // One counted by its values is split by them even where they are numbers, as IDs are.
             const initialSplitColumn = visualisation.initialChartSplitColumn
                 ?? Ren.DateValueChart_SeriesSplit.getInitialSplitColumn(
                     inputData,
-                    selectedColumns,
+                    splitCandidates,
                     slotAxis ? slotAxis.columnKey : props.dateHeading,
                     column => columns[resolveColumnKey(columnResolver, column)]
                 );

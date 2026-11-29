@@ -479,18 +479,6 @@ Ren.DateValueChart_SlotAxis = (() => {
         return [{ type: "includeCombinations", columns: [column], tuples: [[values[index]]] }];
     };
 
-    /**
-     * Gets the first of a new chart's selected columns to draw across where it has no date column:
-     * the first holding values that are not numbers, as getInitialSplitColumn would split by.
-     */
-    const getInitialCategoryColumn = (rows, selectedColumns, getColumnSettings) =>
-        Ren.DateValueChart_SeriesSplit.getInitialSplitColumn(
-            rows,
-            selectedColumns,
-            null,
-            getColumnSettings
-        );
-
     return {
         XAxisType,
         MAX_CATEGORIES,
@@ -511,7 +499,6 @@ Ren.DateValueChart_SlotAxis = (() => {
         buildCategorySlots,
         getSlotAxisSettings,
         getSlotAxisProps,
-        buildSlotPredicates,
-        getInitialCategoryColumn
+        buildSlotPredicates
     };
 })();
