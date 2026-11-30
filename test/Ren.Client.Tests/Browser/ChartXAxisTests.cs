@@ -150,7 +150,7 @@ public class ChartXAxisTests : BrowserTest
             .ToBeLessThan(0.02);
     }
 
-    [TestMethod("Suggested Charts draws values in different units on axes of their own")]
+    [TestMethod("Suggested Charts draws values in different units on axes of their own, named after them")]
     public async Task SuggestedChartsDrawsValuesInDifferentUnitsOnAxesOfTheirOwn()
     {
         await Ren.OpenAsync("ported/ChartSuggestionsAxesTest.html");
@@ -170,6 +170,10 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(3);
         await Poll(() => Ren.Root.Locator(rightAxisTicks).AllTextContentsAsync())
             .ToContain("£4k");
+
+        // Each axis is named after the series drawn on it, though Revenue is not the second series.
+        await Poll(() => Ren.Root.Locator(".ren-value-axis-label").TextContentAsync()).ToBe("Order Lines and Qty Sold");
+        await Poll(() => Ren.Root.Locator(".ren-value-axis-label-2").TextContentAsync()).ToBe("Revenue");
     }
 
     [TestMethod("a chart picked in Suggested Charts takes the settings it was suggested with")]

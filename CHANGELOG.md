@@ -14,6 +14,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add "Date/Value Chart", "Bar Chart" and "Histogram" to the grid's Create menu, shown to suit the columns selected.
 - Add "Suggested Charts..." to the grid's Create menu, to preview charts suited to the selected data and pick one.
 - Draw suggested charts' values on a right axis where their units or sizes differ widely.
+- Name a chart's value axes after the series drawn on them, rather than its first and second.
 - Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "X axis" menu.
 - Add `filterValues` to charts, set by "Filter values...", to keep only rows meeting conditions like `value != 0`.
 - Group the chart's menu into Analysis, Filter, Export, Titles and Window, hiding date items where they don't apply.

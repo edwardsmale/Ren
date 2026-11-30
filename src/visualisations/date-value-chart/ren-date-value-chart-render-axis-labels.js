@@ -27,6 +27,39 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
             props.seriesSourceHeadings?.[seriesIndex] ?? props.valueHeadings[seriesIndex]
         );
 
+    /**
+     * Gets the heading an axis is named after where it has no label of its own: the headings of
+     * the series shown on it, joined as "A, B and C", or failing that of the first series drawn on
+     * it, or failing that of the series given.  A chart without a right axis draws all its
+     * series on the left.
+     */
+    const getAxisHeading = (props, axisName, fallbackIndex) => {
+
+        const hasRightAxis = Ren.DateValueChart_YScales.hasRightAxis(props);
+        const indexes = [];
+
+        for (let i = 0; i < props.seriesCount; i++) {
+
+            const seriesAxisName = hasRightAxis
+                ? props.series?.[i]?.valueAxis || "leftAxis"
+                : "leftAxis";
+
+            if (seriesAxisName === axisName) indexes.push(i);
+        }
+
+        const shownIndexes = indexes.filter(i => props.series[i].isEnabled !== false);
+        const namedIndexes = shownIndexes.length > 0
+            ? shownIndexes
+            : [indexes[0] ?? fallbackIndex];
+
+        // Split series made from one value column share its heading.
+        const headings = [...new Set(namedIndexes.map(i => getSeriesSourceHeading(props, i)))];
+
+        return headings.length <= 1
+            ? headings.join("")
+            : headings.slice(0, -1).join(", ") + " and " + headings[headings.length - 1];
+    };
+
     // What a value column is called on the chart (see props.valueColumnLabels).
     const getColumnLabel = (props, column) => props.valueColumnLabels?.[column] ?? column;
 
@@ -51,13 +84,14 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
 
             if (showLeftHeading) {
 
-                const leftLabel = props.axes.leftAxis.label || getSeriesSourceHeading(props, 0);
+                const leftLabel = props.axes.leftAxis.label || getAxisHeading(props, "leftAxis", 0);
                 appendAxisLabel(props.svg, "ren-value-axis-label", leftLabel);
             }
 
             if (Ren.DateValueChart_YScales.hasRightAxis(props) && showRightHeading) {
 
-                const rightLabel = props.axes.rightAxis.label || getSeriesSourceHeading(props, 1);
+                const rightLabel =
+                    props.axes.rightAxis.label || getAxisHeading(props, "rightAxis", 1);
                 appendAxisLabel(props.svg, "ren-value-axis-label-2", rightLabel, 90);
             }
         }
