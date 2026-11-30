@@ -7,15 +7,34 @@ Ren.DateValueChart_RenderChartSetup = (() => {
     const AXIS_HEADING_MARGIN_PX = 30;
     const EDGE_GAP_PX = 10;
 
+    // The space kept between a value axis' heading and the chart's edge.
+    const HEADING_EDGE_GAP_PX = 4;
+
     /**
-     * Gets the room to keep at one side of the plot for a value axis. A hidden axis gives its space
-     * to the plot rather than having it held empty.
+     * Gets the room to keep at one side of the plot for a value axis, and for its heading where
+     * that reaches further, as one beyond wide tick labels or of several lines does (see
+     * Ren.DateValueChart_Render_AxisLabel.getHeadingReachPx).  The room is kept smaller along
+     * with a small chart's headings.  A hidden axis gives its space to the plot rather than
+     * having it held empty.
      */
-    const getValueAxisMarginPx = (isAxisShown, isHeadingShown, axisMarginPx) => {
+    const getValueAxisMarginPx = (
+        props,
+        axisName,
+        isAxisShown,
+        isHeadingShown,
+        axisMarginPx,
+        headingScale
+    ) => {
 
-        if (isAxisShown) return axisMarginPx;
+        if (!isHeadingShown) return isAxisShown ? axisMarginPx : EDGE_GAP_PX;
 
-        return isHeadingShown ? AXIS_HEADING_MARGIN_PX : EDGE_GAP_PX;
+        const headingReachPx = Ren.DateValueChart_Render_AxisLabel
+            .getHeadingReachPx(props, axisName, isAxisShown, headingScale);
+
+        return Math.max(
+            (isAxisShown ? axisMarginPx : AXIS_HEADING_MARGIN_PX) * headingScale,
+            headingReachPx + HEADING_EDGE_GAP_PX
+        );
     };
 
     /**
@@ -28,21 +47,29 @@ Ren.DateValueChart_RenderChartSetup = (() => {
         // Pies are not read off a value axis, so the axes and their headings are left out.
         const isPies = Ren.DateValueChart_Pies.isShown(props);
 
+        const headingScale = Ren.DateValueChart_Render_AxisLabel.fitHeadingScale(props);
+
         const dateAxisMargin = props.showDateAxis !== false
             ? DATE_AXIS_MARGIN_PX
             : EDGE_GAP_PX;
 
         return {
             left: getValueAxisMarginPx(
+                props,
+                "leftAxis",
                 props.showLeftAxis !== false && !isPies,
                 props.showLeftAxisHeading !== false && !isPies,
-                LEFT_AXIS_MARGIN_PX
+                LEFT_AXIS_MARGIN_PX,
+                headingScale
             ),
             right: hasRightAxis
                 ? getValueAxisMarginPx(
+                    props,
+                    "rightAxis",
                     props.showRightAxis !== false && !isPies,
                     props.showRightAxisHeading !== false && !isPies,
-                    RIGHT_AXIS_MARGIN_PX
+                    RIGHT_AXIS_MARGIN_PX,
+                    headingScale
                 )
                 : EDGE_GAP_PX
                 + Ren.DateValueChart_LineNames.getReservedWidthPx(props),

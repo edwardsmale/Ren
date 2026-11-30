@@ -297,6 +297,11 @@ Ren.DateValueChart_Render = (() => {
             Ren.DateValueChart_ValueFormats.resolveFormats(props);
             Ren.DateValueChart_ValueTransforms.applyTransformFormats(props);
 
+            // Measured again now the value axes' tick labels are known, as a heading stands beyond
+            // them.  Only the side margins can change, which the value scales don't depend on.
+            Ren.DateValueChart_RenderChartSetup.updateAxisMargins(props);
+            Ren.DateValueChart_PeriodSlider.align(props);
+
             props.chartGroup.replaceChildren();
 
             // props.defs persists across redraws, so gradients are recreated for added or removed
@@ -1190,8 +1195,9 @@ Ren.DateValueChart_Render = (() => {
 
                 const openEditor = () => {
 
-                    const axisLabel = axisLabelElement.querySelector(".ren-axis-label");
-                    const currentLabel = axisLabel ? axisLabel.textContent : "";
+                    // A heading naming several series has a line for each, given here in one.
+                    const lines = axisLabelElement.querySelectorAll(".ren-axis-label__line");
+                    const currentLabel = Array.from(lines, line => line.textContent).join(", ");
 
                     Ren.DateValueChart_AxisLabelEditor.showAxisLabelEditor(axisName, currentLabel, (name, newLabel) => {
 

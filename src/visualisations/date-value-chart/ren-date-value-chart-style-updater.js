@@ -190,16 +190,44 @@ Ren.DateValueChart_StyleUpdater = (() => {
             `.ren-marker-line-flag { scale: ${textScaleX} ${textScaleY}; transform-origin: 0 0 }`
         );
 
-        // A heading stands outside its axis' tick labels, or just inside the chart's edge where the
-        // axis is hidden and the margin is only as wide as the heading.
-        const leftAxisLabelInsetPx = props.showLeftAxis === false ? 20 : 50;
-        const rightAxisLabelInsetPx = 25;
+        // A heading stands just beyond its axis' tick labels, which are as wide as their text
+        // whatever the chart's size, or nearer the axis where that is hidden.  The right axis is
+        // drawn at the plot's width, scaled, from the left margin.  A small chart's headings are
+        // drawn smaller, with less space around them, and the chart is redrawn where resizing
+        // calls for another size.
+        const AxisLabel = Ren.DateValueChart_Render_AxisLabel;
+        const headingScale = AxisLabel.getHeadingScale(props);
+
+        AxisLabel.refitHeadingScale(props, containerWidth);
         const leftAxisVisualX = props.margin.left;
-        const rightAxisVisualX = (props.width - props.margin.right) / props.width * containerWidth;
+        const rightAxisVisualX = props.margin.left + props.innerWidth * scaleX;
+        const leftLabelX = leftAxisVisualX - AxisLabel.getHeadingOffsetPx(
+            props,
+            "leftAxis",
+            props.showLeftAxis !== false,
+            headingScale
+        );
+
+        const rightLabelX = rightAxisVisualX + AxisLabel.getHeadingOffsetPx(
+            props,
+            "rightAxis",
+            props.showRightAxis !== false,
+            headingScale
+        );
+
+        styles.push(
+            `.ren-axis-label { font-size: ${AxisLabel.getHeadingFontSizePx(headingScale)}px }`
+        );
+
         // Halfway down the plot area rather than the chart's own coordinates (see updateScales).
         const labelY = props.margin.top + (props.innerHeight / 2) * scaleY;
-        styles.push(`.ren-value-axis-label { transform: translate(${leftAxisVisualX - leftAxisLabelInsetPx}px, ${labelY}px); }`);
-        styles.push(`.ren-value-axis-label-2 { transform: translate(${rightAxisVisualX - rightAxisLabelInsetPx}px, ${labelY}px); }`);
+        styles.push(
+            `.ren-value-axis-label { transform: translate(${leftLabelX}px, ${labelY}px); }`
+        );
+
+        styles.push(
+            `.ren-value-axis-label-2 { transform: translate(${rightLabelX}px, ${labelY}px); }`
+        );
 
         for (let i = 0; i < axisTickLabelClasses.length; i++) {
 

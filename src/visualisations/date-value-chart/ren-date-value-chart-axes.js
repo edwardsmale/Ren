@@ -145,6 +145,35 @@ Ren.DateValueChart_Axes = (() => {
     };
 
     /**
+     * Gets the width of a value axis' widest tick label, in pixels, at the number of ticks the
+     * chart's height gives it, or 0 where the axis has no scale yet.  It is worked out from the
+     * labels' text, so is known before the axis is drawn.
+     */
+    const getTickLabelWidthPx = (props, axisName) => {
+
+        const axis = props.axes?.[axisName];
+
+        if (!axis?.yScale) return 0;
+
+        const tickFormat = makeAxisTickFormatter(axis);
+        const tickCount = getValueTickCount(props);
+
+        const tickLabelClass = Ren.DateValueChart_StyleBuilders.axisTickLabelClasses
+            .find(labelClass => labelClass.selector === ".ren-y-axis text");
+        const fontSizePx = props.axisLabelFontSize ?? tickLabelClass.defaultFontSizePx;
+
+        let widestPx = 0;
+
+        for (const tick of axis.yScale.getTicks(tickCount)) {
+
+            widestPx = Math.max(widestPx, Ren.TextUtils.measureText(tickFormat(tick)));
+        }
+
+        // measureText measures at 12px.
+        return Math.ceil(widestPx * fontSizePx / 12);
+    };
+
+    /**
      * Draws a value axis into its group, emptied first, so that the group (and the context menu
      * on it) is kept when the axis is ticked again at a new size.
      */
@@ -334,6 +363,7 @@ Ren.DateValueChart_Axes = (() => {
     return {
         buildValueAxis,
         getDefaultValueAxis,
+        getTickLabelWidthPx,
         getValueTickCount,
         makeAxisTickFormatter,
         renderAxes,

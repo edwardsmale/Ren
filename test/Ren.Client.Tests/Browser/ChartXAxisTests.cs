@@ -172,8 +172,55 @@ public class ChartXAxisTests : BrowserTest
             .ToContain("£4k");
 
         // Each axis is named after the series drawn on it, though Revenue is not the second series.
-        await Poll(() => Ren.Root.Locator(".ren-value-axis-label").TextContentAsync()).ToBe("Order Lines and Qty Sold");
-        await Poll(() => Ren.Root.Locator(".ren-value-axis-label-2").TextContentAsync()).ToBe("Revenue");
+        await Poll(() => Ren.Root.Locator(".ren-value-axis-label tspan").AllTextContentsAsync())
+            .ToEqual(new[] { "Order Lines", "Qty Sold" });
+        await Poll(() => Ren.Root.Locator(".ren-value-axis-label-2 tspan").AllTextContentsAsync())
+            .ToEqual(new[] { "Revenue" });
+
+        // Each heading stands clear of its axis' tick labels, and inside the chart.
+        var chartSvg = Ren.Root.Locator("svg:has(.ren-value-axis-label-2)").First;
+
+        await Poll(() => chartSvg.EvaluateAsync<string>(
+            @"svg => {
+                const box = selector => Array.from(svg.querySelectorAll(selector),
+                    element => element.getBoundingClientRect());
+                const svgBox = svg.getBoundingClientRect();
+                const leftHeading = box('.ren-value-axis-label')[0];
+                const rightHeading = box('.ren-value-axis-label-2')[0];
+                const leftTicks = box('.ren-y-axis:not(.ren-y-axis-2) .tick text');
+                const rightTicks = box('.ren-y-axis-2 .tick text');
+                return [
+                    leftHeading.right <= Math.min(...leftTicks.map(tick => tick.left)),
+                    leftHeading.left >= svgBox.left,
+                    rightHeading.left >= Math.max(...rightTicks.map(tick => tick.right)),
+                    rightHeading.right <= svgBox.right
+                ].join();
+            }")).ToBe("true,true,true,true");
+    }
+
+    [TestMethod("a chart's value axis headings are drawn smaller when small, and full size when maximised")]
+    public async Task ValueAxisHeadingsFollowTheChartsSize()
+    {
+        await Ren.OpenAsync("ported/ChartSuggestionsAxesTest.html");
+        await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines", "Qty Sold", "Revenue");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Order Lines", "#create-visualisation-chart-browser");
+
+        var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").First;
+        var headingFontSize = "text => parseFloat(getComputedStyle(text).fontSize)";
+
+        var previewHeading = choice.Locator(".ren-value-axis-label-2 text");
+
+        await Poll(() => previewHeading.EvaluateAsync<double>(headingFontSize)).ToBeLessThan(16);
+
+        await choice.ClickAsync();
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+
+        var heading = Ren.Root.Locator(".ren-value-axis-label-2 text").First;
+        var chartWindow = Ren.Root.Locator(".ren-report-popup-window:has(.ren-value-axis-label-2)");
+
+        await chartWindow.Locator(".ren-report-popup-window__maximise-button").ClickAsync();
+
+        await Poll(() => heading.EvaluateAsync<double>(headingFontSize)).ToBe(16);
     }
 
     [TestMethod("a chart picked in Suggested Charts takes the settings it was suggested with")]
