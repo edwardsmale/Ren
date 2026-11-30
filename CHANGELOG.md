@@ -9,6 +9,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Rename date/value charts to charts: `<ren-chart>` replaces `<ren-date-value-chart>`.
 - Keep reading `DateValueChart` in settings files, for backwards compatibility.
 - Let charts plot across a text column's categories (bar charts) or a number column's bins (histograms).
+- Narrow a histogram's default bins where a few outliers stretch its range.
 - Add "Chart type" to the chart's menu, to draw it across dates, categories or a histogram's bins.
 - Add "Date/Value Chart", "Bar Chart" and "Histogram" to the grid's Create menu, shown to suit the columns selected.
 - Add "Suggested Charts..." to the grid's Create menu, to preview charts suited to the selected data and pick one.

@@ -27,6 +27,12 @@ Ren.DateValueChart_SlotAxis = (() => {
     const MAX_BINS_ACROSS_DATA = 10000;
     const TARGET_BIN_COUNT = 12;
 
+    // Where most of the values crowd together, short of a few far off, the share of them a
+    // histogram drawn with no width given has about TARGET_BIN_COUNT bins across, and the most bins
+    // that leaves across all its data.
+    const BULK_SHARE = 0.95;
+    const MAX_DEFAULT_BINS = 48;
+
     const OTHER_LABEL = "Other";
 
     const MS_PER_DAY = 86400000;
@@ -127,6 +133,28 @@ Ren.DateValueChart_SlotAxis = (() => {
     };
 
     /**
+     * Gets the bin width a histogram of the given numbers, from min to max, is drawn with where no
+     * width is given: one cutting the span of most of them (see BULK_SHARE) into about
+     * TARGET_BIN_COUNT bins, so a few values far off don't leave the rest crowded into a bin or
+     * two.  It is no narrower than cuts the whole span into MAX_DEFAULT_BINS, nor than 1 where the
+     * numbers are all whole, and no wider than cuts it into TARGET_BIN_COUNT.
+     */
+    const getDefaultBinWidth = (numbers, min, max) => {
+
+        const widest = getNiceBinWidth(min, max);
+        const narrowest = getNiceBinWidth(min, max, MAX_DEFAULT_BINS);
+
+        // Rounded up, so none of a few values is taken to be far off.
+        const sorted = Float64Array.from(numbers).sort();
+        const bulkMax = sorted[Math.ceil((sorted.length - 1) * BULK_SHARE)];
+        const bulkWidth = bulkMax > min ? getNiceBinWidth(min, bulkMax) : 0;
+
+        const leastWholeWidth = numbers.every(Number.isInteger) ? 1 : 0;
+
+        return Math.min(widest, Math.max(narrowest, bulkWidth, leastWholeWidth));
+    };
+
+    /**
      * Gets the bin widths a histogram of values from min to max can usefully be drawn with,
      * narrowest first: each of 1, 2, 2.5 or 5 times a power of ten, from one cutting the span into
      * about half the most bins it can be cut into, to one wide enough to hold it all in a bin or
@@ -193,12 +221,15 @@ Ren.DateValueChart_SlotAxis = (() => {
 
         let min = Infinity;
         let max = -Infinity;
+        const numbers = [];
 
         for (let i = 0; i < rows.length; i++) {
 
             const number = readNumber(rows[i], columnKey);
 
             if (number === null) continue;
+
+            numbers.push(number);
 
             if (number < min) min = number;
             if (number > max) max = number;
@@ -218,7 +249,7 @@ Ren.DateValueChart_SlotAxis = (() => {
             };
         }
 
-        let width = binWidth > 0 ? Number(binWidth) : getNiceBinWidth(min, max);
+        let width = binWidth > 0 ? Number(binWidth) : getDefaultBinWidth(numbers, min, max);
 
         if ((max - min) / width >= MAX_BINS_ACROSS_DATA) {
             width = getNiceBinWidth(min, max, MAX_BINS_ACROSS_DATA / 2);
@@ -494,6 +525,7 @@ Ren.DateValueChart_SlotAxis = (() => {
         formatEdge,
         readNumber,
         getNiceBinWidth,
+        getDefaultBinWidth,
         getBinWidthChoices,
         buildNumberSlots,
         buildCategorySlots,

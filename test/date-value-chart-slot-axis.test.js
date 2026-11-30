@@ -81,6 +81,50 @@ describe("Ren.DateValueChart_SlotAxis", () => {
         expect(SlotAxis.getBinWidthChoices(5, 5)).toEqual([1]);
     });
 
+    // A thousand whole numbers from 0 to 20, and three far off at 210.
+    const crowdedNumbers = () => [...Array.from({ length: 1000 }, (_, i) => i % 21), 210, 210, 210];
+
+    test("getDefaultBinWidth_EvenlySpread_AboutTwelveBinsAcross", () => {
+
+        const numbers = Array.from({ length: 101 }, (_, i) => i);
+
+        expect(SlotAxis.getDefaultBinWidth(numbers, 0, 100)).toBe(10);
+    });
+
+    test("getDefaultBinWidth_MostCrowdedTogetherAndAFewFarOff_NarrowerButNoMoreThan48BinsAcross", () => {
+
+        // 2 would fit the crowd, but cut the whole span into over a hundred bins.
+        expect(SlotAxis.getDefaultBinWidth(crowdedNumbers(), 0, 210)).toBe(5);
+    });
+
+    test("getDefaultBinWidth_FewValues_NoneTakenAsFarOff", () => {
+
+        expect(SlotAxis.getDefaultBinWidth([0, 10, 20, 30, 100], 0, 100)).toBe(10);
+    });
+
+    test("getDefaultBinWidth_FractionsCrowdedTogether_NarrowerThanOne", () => {
+
+        const numbers = [...Array.from({ length: 100 }, (_, i) => i / 100), 50];
+
+        expect(SlotAxis.getDefaultBinWidth(numbers, 0, 50)).toBe(2);
+    });
+
+    test("getDefaultBinWidth_WholeNumbersCrowdedTogether_NoNarrowerThanOne", () => {
+
+        const numbers = [...Array.from({ length: 1000 }, (_, i) => i % 3), 20];
+
+        // 0.2 would fit the crowd, and 0.5 the 48 bins across.
+        expect(SlotAxis.getDefaultBinWidth(numbers, 0, 20)).toBe(1);
+    });
+
+    test("buildNumberSlots_NoWidthGiven_DefaultWidth", () => {
+
+        const slots = SlotAxis.buildNumberSlots(crowdedNumbers().map(X => ({ X })), "X", null);
+
+        expect(slots.binWidth).toBe(5);
+        expect(slots.labels.length).toBe(43);
+    });
+
     test("buildNumberSlots_RecordsLeastAndGreatestValues", () => {
 
         expect(SlotAxis.buildNumberSlots(createRows(), "Size", 5).valueExtent).toEqual([3, 18]);
