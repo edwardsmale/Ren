@@ -150,6 +150,28 @@ public class ChartXAxisTests : BrowserTest
             .ToBeLessThan(0.02);
     }
 
+    [TestMethod("Suggested Charts draws values in different units on axes of their own")]
+    public async Task SuggestedChartsDrawsValuesInDifferentUnitsOnAxesOfTheirOwn()
+    {
+        await Ren.OpenAsync("ported/ChartSuggestionsAxesTest.html");
+        await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines", "Qty Sold", "Revenue");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Order Lines", "#create-visualisation-chart-browser");
+
+        await Poll(ChartBrowserCaptionsAsync).ToContain("Date/Value Chart: Order Lines, Qty Sold and Revenue by Month");
+
+        var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").First;
+        var rightAxisTicks = ".ren-y-axis-2 g.tick";
+
+        await Poll(() => choice.Locator(rightAxisTicks).CountAsync()).ToBeGreaterThan(0);
+
+        await choice.ClickAsync();
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(3);
+        await Poll(() => Ren.Root.Locator(rightAxisTicks).AllTextContentsAsync())
+            .ToContain("£4k");
+    }
+
     [TestMethod("a chart picked in Suggested Charts takes the settings it was suggested with")]
     public async Task AChartPickedInSuggestedChartsTakesTheSettingsItWasSuggestedWith()
     {

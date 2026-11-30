@@ -5,8 +5,9 @@
  * period, split, subdivision, bar layout or series type.  The grid's chart browser previews them.
  *
  * Each suggestion is { chartTypeName, title, xAxisType, xColumn, dateColumn,
- * dateGroupCalcFunction, valueColumns, splitColumn, subdivideColumn, barLayout, seriesChartType },
- * where columns are keys and valueColumns is empty where the chart counts rows.
+ * dateGroupCalcFunction, valueColumns, valueAxes, splitColumn, subdivideColumn, barLayout,
+ * seriesChartType }, where columns are keys, valueColumns is empty where the chart counts rows, and
+ * valueAxes, where not null, names the axis each value column is drawn on.
  */
 Ren.DateValueChart_ChartSuggestions = (() => {
 
@@ -47,6 +48,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     const MAX_SUBDIVIDE_CATEGORIES = MAX_BAR_CATEGORIES;
 
     const MAX_SUGGESTIONS = 16;
+
+    // Value columns whose totals differ by this many times or more are drawn on different axes, as
+    // the smaller would be squashed flat on the larger's.
+    const MAX_SCALE_RATIO = 10;
 
     // Distinct values are counted only up to this, which is more than any chart here draws.
     const MAX_DISTINCT_VALUES_COUNTED = 1000;
@@ -140,6 +145,44 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      */
     const isAdditive = (profile) => !profile.isPercentage && !profile.hasNegatives;
 
+    /**
+     * Gets the unit a column's numbers are in: "currency", "percentage" or "number".
+     */
+    const getUnit = (profile) => profile.unit ?? (profile.isPercentage ? "percentage" : "number");
+
+    /**
+     * Gets a value indicating whether two value columns can be read off one axis: they are in the
+     * same unit, and their totals differ by less than MAX_SCALE_RATIO times.
+     */
+    const isSameScale = (profile, otherProfile) => {
+
+        if (getUnit(profile) !== getUnit(otherProfile)) return false;
+
+        if (!(profile.total > 0 && otherProfile.total > 0)) return true;
+
+        const ratio = Math.max(profile.total, otherProfile.total)
+            / Math.min(profile.total, otherProfile.total);
+
+        return ratio < MAX_SCALE_RATIO;
+    };
+
+    /**
+     * Gets the axis each value column is drawn on, where they can't all be read off one: those of
+     * the same scale as the first that isn't a percentage on the left, and the rest on the right.
+     * Null where they all go on the left.
+     */
+    const getValueAxes = (measures) => {
+
+        if (measures.length < 2) return null;
+
+        const leftMeasure = measures.find(profile => !profile.isPercentage) ?? measures[0];
+
+        const valueAxes = measures.map(profile =>
+            isSameScale(profile, leftMeasure) ? "leftAxis" : "rightAxis");
+
+        return valueAxes.includes("rightAxis") ? valueAxes : null;
+    };
+
     const joinHeadings = (profiles) => {
 
         const headings = profiles.map(profile => profile.heading);
@@ -163,7 +206,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      *    values to have a shape.
      *
      * Where no column holds numbers, the charts count rows instead, where canCountRows is set.
-     * Columns with a single value, or too many categories to draw, take no part.
+     * Columns with a single value, or too many categories to draw, take no part.  Value columns in
+     * different units, or of very different sizes, are drawn on different axes (see
+     * getValueAxes).
      */
     const getChartSuggestions = (profiles, options) => {
 
@@ -193,6 +238,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         if (countsRows && !options?.canCountRows) return [];
 
         const valueColumns = measures.map(profile => profile.key);
+        const valueAxes = getValueAxes(measures);
         const valueName = countsRows ? "Rows" : joinHeadings(measures);
 
         // The value a chart stacks or slices: the first that adds up, or the row count.
@@ -208,6 +254,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             dateColumn: null,
             dateGroupCalcFunction: null,
             valueColumns,
+            valueAxes: null,
             splitColumn: null,
             subdivideColumn: null,
             barLayout: null,
@@ -236,6 +283,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                     chartTypeName: "Date/Value Chart",
                     title: valueName + " by " + getPeriodName(period)
                         + (isLine ? ", as lines" : ""),
+                    valueAxes,
                     seriesChartType: isLine
                         ? Ren.SeriesChartTypeEnum.Line
                         : Ren.SeriesChartTypeEnum.Bar
@@ -297,6 +345,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             add(80 - index * 10, {
                 chartTypeName: "Bar Chart",
                 title: valueName + " by " + category.heading,
+                valueAxes,
                 xAxisType: XAxisType.Category,
                 xColumn: category.key,
                 seriesChartType: measures.every(profile => profile.isPercentage) && !countsRows
@@ -360,9 +409,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     };
 
     /**
-     * Profiles a column from its values: { key, heading, kind, isPercentage, valueCount,
+     * Profiles a column from its values: { key, heading, kind, isPercentage, unit, valueCount,
      * distinctCount, topShare } and, for a date column, { datePeriod, minTime, maxTime }, or for
-     * a column of numbers, { min, max, hasNegatives }.  column is { key, heading, kind,
+     * a column of numbers, { min, max, hasNegatives, total }, total being the sum of the numbers'
+     * sizes.  column is { key, heading, kind,
      * isPercentage }, kind being "date", "measure" or "category", and getValue(rowIndex) gets
      * each of rowCount rows' values.  Values that don't read as the column's kind are left out.
      */
@@ -378,6 +428,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const dateTimes = new Set();
         let min = Infinity;
         let max = -Infinity;
+        let total = 0;
 
         for (let i = 0; i < rowCount; i++) {
 
@@ -405,6 +456,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
                 if (number < min) min = number;
                 if (number > max) max = number;
+
+                total += Math.abs(number);
             }
 
             profile.valueCount++;
@@ -439,6 +492,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             profile.min = min;
             profile.max = max;
             profile.hasNegatives = min < 0;
+            profile.total = total;
         }
 
         return profile;
@@ -471,6 +525,19 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             && Ren.DateValueChart_InputColumns.getValueColumns(tabularData).indexOf(key) !== -1;
 
         return isMeasure ? "measure" : "category";
+    };
+
+    /**
+     * Gets the unit a column format's numbers are in (see getUnit).
+     */
+    const getFormatUnit = (format) => {
+
+        const Formats = Ren.SpreadsheetColumnFormatEnum;
+
+        if (format === Formats.Currency) return "currency";
+        if (format === Formats.Percentage) return "percentage";
+
+        return "number";
     };
 
     /**
@@ -510,7 +577,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 heading: columnModel.Heading ?? key,
                 kind: getColumnKind(tabularData, columnIndex),
                 isPercentage:
-                    columnModel.ColumnFormat === Ren.SpreadsheetColumnFormatEnum.Percentage
+                    columnModel.ColumnFormat === Ren.SpreadsheetColumnFormatEnum.Percentage,
+                unit: getFormatUnit(columnModel.ColumnFormat)
             };
 
             if (gridRows) {
@@ -598,16 +666,22 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         // A split chart's series are made from its values, so take their type from its defaults.
         const seriesChartType = suggestion.seriesChartType;
+        const hasSeriesChartType =
+            seriesChartType != null && seriesChartType !== SeriesChartType.Bar;
+        const valueAxes = suggestion.valueAxes;
 
-        if (seriesChartType != null && seriesChartType !== SeriesChartType.Bar) {
+        if (suggestion.splitColumn != null) {
 
-            if (suggestion.splitColumn != null) {
+            if (hasSeriesChartType) {
                 visualisationOptions.splitSeriesDefaults = { chartType: seriesChartType };
             }
-            else {
-                visualisationOptions.series = valueColumns.map(() =>
-                    ({ chartType: seriesChartType }));
-            }
+        }
+        else if (hasSeriesChartType || valueAxes) {
+
+            visualisationOptions.series = valueColumns.map((column, index) => Object.assign(
+                hasSeriesChartType ? { chartType: seriesChartType } : {},
+                valueAxes ? { valueAxis: valueAxes[index] } : {}
+            ));
         }
 
         return {
@@ -621,6 +695,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     return {
         countPeriods,
         getTrendPeriods,
+        getValueAxes,
         getChartSuggestions,
         profileColumn,
         getChartSuggestionsForData,

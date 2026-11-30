@@ -166,6 +166,80 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(describeSuggestions([category("Colour", 3)], { canCountRows: false })).toEqual([]);
     });
 
+    test("getValueAxes_DifferentUnits_OthersOnTheRight", () => {
+
+        const measures = [
+            measure("Order Lines", 50, { total: 8000 }),
+            measure("Qty Sold", 50, { total: 20000 }),
+            measure("Revenue", 50, { unit: "currency", total: 400000 })
+        ];
+
+        expect(Suggestions.getValueAxes(measures)).toEqual(["leftAxis", "leftAxis", "rightAxis"]);
+    });
+
+    test("getValueAxes_SameUnitButTenTimesTheSize_OnTheRight", () => {
+
+        const measures = [measure("Orders", 50, { total: 900 }), measure("Units", 50, { total: 9000 })];
+
+        expect(Suggestions.getValueAxes(measures)).toEqual(["leftAxis", "rightAxis"]);
+    });
+
+    test("getValueAxes_SameUnitAndSimilarSizes_AllOnTheLeft", () => {
+
+        const measures = [measure("Orders", 50, { total: 1000 }), measure("Units", 50, { total: 9000 })];
+
+        expect(Suggestions.getValueAxes(measures)).toBeNull();
+        expect(Suggestions.getValueAxes([measures[0]])).toBeNull();
+    });
+
+    test("getValueAxes_PercentageFirst_OnTheRightAsTheChartDrawsItByDefault", () => {
+
+        const measures = [measure("Margin", 50, { isPercentage: true }), measure("Units", 50)];
+
+        expect(Suggestions.getValueAxes(measures)).toEqual(["rightAxis", "leftAxis"]);
+    });
+
+    test("getCreateOptions_ValuesInDifferentUnits_SeriesOnTheirAxes", () => {
+
+        const profiles = [
+            QUARTERS,
+            category("Region", 4),
+            measure("Order Lines", 50, { total: 8000 }),
+            measure("Revenue", 50, { unit: "currency", total: 400000 })
+        ];
+
+        const suggestions = Suggestions.getChartSuggestions(profiles, { canCountRows: true });
+        const getSeries = (title) => Suggestions.getCreateOptions(
+            suggestions.find(suggestion => suggestion.title === title),
+            key => key,
+            "__Count"
+        ).visualisationOptions.series;
+
+        const axes = [{ valueAxis: "leftAxis" }, { valueAxis: "rightAxis" }];
+
+        expect(getSeries("Order Lines and Revenue by Quarter")).toEqual(axes);
+        expect(getSeries("Order Lines and Revenue by Region")).toEqual(axes);
+
+        // A split chart draws one value.
+        expect(getSeries("Order Lines by Quarter, split by Region, stacked")).toBeUndefined();
+    });
+
+    test("getCreateOptions_LinesInDifferentUnits_LinesOnTheirAxes", () => {
+
+        const weeks = dates("Week", Period.Week, "2024-01-01", "2024-12-30");
+
+        const [line] = Suggestions.getChartSuggestions(
+            [weeks, measure("Units", 50, { total: 100 }), measure("Revenue", 50, { unit: "currency" })],
+            { canCountRows: true }
+        );
+
+        expect(Suggestions.getCreateOptions(line, key => key, "__Count").visualisationOptions.series)
+            .toEqual([
+                { chartType: Ren.SeriesChartTypeEnum.Line, valueAxis: "leftAxis" },
+                { chartType: Ren.SeriesChartTypeEnum.Line, valueAxis: "rightAxis" }
+            ]);
+    });
+
     test("getCreateOptions_StackedOverTime_SplitAndStackedAtThePeriod", () => {
 
         const suggestion = Suggestions.getChartSuggestions(
@@ -261,6 +335,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         );
 
         expect([profile.min, profile.max, profile.hasNegatives]).toEqual([-2, 1200, true]);
+        expect(profile.total).toBe(1208);
         expect([profile.distinctCount, profile.valueCount]).toEqual([3, 4]);
         expect(profile.topShare).toBe(0.5);
     });
