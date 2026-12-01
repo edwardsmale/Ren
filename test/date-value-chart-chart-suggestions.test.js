@@ -153,6 +153,11 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(describeSuggestions([measure("Weight", 40)])).toEqual(["Histogram: Distribution of Weight"]);
     });
 
+    test("getChartSuggestions_ManyDistinctNonQuantities_NoHistogram", () => {
+
+        expect(describeSuggestions([measure("Orders", 40, { isNonQuantity: true })])).toEqual([]);
+    });
+
     test("getChartSuggestions_NearlyAllInOneBin_NoHistogram", () => {
 
         expect(describeSuggestions([measure("Qty Sold", 40, { histogramTopShare: 0.97 })]))

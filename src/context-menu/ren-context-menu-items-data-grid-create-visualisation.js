@@ -165,6 +165,34 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
         };
 
         /**
+         * Gets the columns the source grid's second-outermost grouping aggregates other than by
+         * adding them up or averaging them, or with respect to another column, as their numbers
+         * aren't a quantity of each row: IDs it counts, say, or a month's total on each of its
+         * rows.
+         */
+        const getNonQuantityColumns = () => {
+
+            const dataGroupingSettings =
+                Ren.DataGroupingSettingsSource.getActiveDataGroupingSettings(visualisation);
+
+            const columns = dataGroupingSettings?.groupings?.secondToLastGrouping()?.columns;
+
+            if (!columns) return [];
+
+            return Object.keys(columns).filter(columnIdOrHeading => {
+
+                const settings = columns[columnIdOrHeading];
+                const aggregationType = settings?.aggregationType;
+
+                if (settings?.aggregateWithRespectToColumn) return true;
+
+                return aggregationType != null
+                    && aggregationType !== Ren.AggregationTypeEnum.Sum
+                    && aggregationType !== Ren.AggregationTypeEnum.Average;
+            });
+        };
+
+        /**
          * Gets the date period a chart over the selection's dates is grouped by unless one is
          * picked: the grid's own where it groups by one, or else the dates' granularity, so that
          * quarterly dates aren't drawn as a spike on the first day of each quarter.
@@ -328,7 +356,8 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
                     tabularData,
                     dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
                     gridRows,
-                    getExistingDateGroupCalcFunction()
+                    getExistingDateGroupCalcFunction(),
+                    getNonQuantityColumns()
                 );
             }
 

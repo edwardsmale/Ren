@@ -289,7 +289,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      *  - As a word cloud, where the only column is one of text, and rows are counted.
      *  - Spread across their range, as a histogram, where a column of numbers has enough distinct
      *    values to have a shape, and they aren't nearly all in one of its bins (see
-     *    MAX_HISTOGRAM_TOP_BIN_SHARE).
+     *    MAX_HISTOGRAM_TOP_BIN_SHARE).  Numbers that aren't a quantity of each row, such as IDs
+     *    or a month's total repeated on each of its rows, aren't spread so.
      *
      * Where no column holds numbers, the charts count rows instead, where canCountRows is set.
      * Columns with a single value, or too many categories to draw, take no part.  Value columns in
@@ -752,6 +753,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         profiles
             .filter(profile => profile.kind === "measure"
+                && !profile.isNonQuantity
                 && profile.valueCount >= MIN_HISTOGRAM_ROWS
                 && profile.distinctCount >= MIN_HISTOGRAM_DISTINCT_VALUES
                 && profile.max > profile.min
@@ -780,8 +782,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      * total being the sum of the numbers' sizes, negativeTotal that of the negative numbers', and
      * histogramTopShare the share of them in the fullest bin of the
      * histogram drawn of them by default.  column is { key, heading, kind, isPercentage, unit,
-     * isText }, kind being "date", "measure" or "category", and isText set for a column of words,
-     * and getValue(rowIndex) gets each of rowCount rows' values.  Values that don't read as the column's kind are left out.
+     * isText, isNonQuantity }, kind being "date", "measure" or "category", isText set for a
+     * column of words and isNonQuantity for numbers that aren't a quantity of each row, and
+     * getValue(rowIndex) gets each of rowCount rows' values.  Values that don't read as the
+     * column's kind are left out.
      */
     const profileColumn = (column, rowCount, getValue) => {
 
@@ -969,13 +973,16 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      * Gets the charts that suit a grid's selected columns (see getChartSuggestions).  The columns
      * are profiled from the data source's rows, which a chart of whole columns is drawn from, or
      * else from the given rows of the grid, keyed by column, which a chart of selected cells is.
-     * existingDateGroupCalcFunction is how the grid groups the date column, if it does.
+     * existingDateGroupCalcFunction is how the grid groups the date column, if it does, and
+     * nonQuantityColumns those whose numbers aren't a quantity of each row, as the grid shows by
+     * aggregating them other than by adding them up or averaging them.
      */
     const getChartSuggestionsForData = (
         tabularData,
         selectedColumns,
         gridRows,
-        existingDateGroupCalcFunction
+        existingDateGroupCalcFunction,
+        nonQuantityColumns
     ) => {
 
         const columnResolver = tabularData?.columnResolver;
@@ -1016,6 +1023,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 ));
                 continue;
             }
+
+            // The grid's rows hold what it aggregates them to, but the data source's rows don't.
+            column.isNonQuantity = nonQuantityColumns?.indexOf(key) > -1;
 
             const rowModels = tabularData.RowModels;
             const isCompressed = tabularData.IsColumnCompressed[columnIndex];
