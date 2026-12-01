@@ -11,10 +11,9 @@
  * value column is drawn on, valueFormatNames, where not null, names the format each value column,
  * or the row count, is shown in, and xAxisPointCount, where not null, is the number of bars or
  * points drawn side by side across the x axis.  A pie's suggestion also has pieSliceLimit, where
- * not null the most slices it draws before gathering the rest into one, and may have pieHoleRadius
- * and pieTotalFormatName, the format of the total written in its hole.  One of lines may have
- * lineLayout and shadeLines, where its lines are stacked and shaded.  A word cloud's suggestion
- * also has wordColumn, the column of words it draws.
+ * not null the most slices it draws before gathering the rest into one.  A suggestion may have
+ * chartSettings, further settings the chart is created with, such as its line layout or its pies'
+ * holes.  A word cloud's suggestion also has wordColumn, the column of words it draws.
  */
 Ren.DateValueChart_ChartSuggestions = (() => {
 
@@ -45,6 +44,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
     // The radius of a pie's hole, as a share of the pie's, as the chart's Holes menu item draws it.
     const PIE_HOLE_RADIUS = 0.4;
+
+    // The years a chart of a pie per year shows side by side, a slider beneath them stepping back
+    // through the earlier ones.
+    const PIE_YEARS_SHOWN = 2;
 
     // The fewest rows each of a column's values is in, on average, for a bar chart to be drawn
     // across it where it has more values than are drawn, the least being gathered into one bar.
@@ -292,6 +295,17 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const shareValueColumns = countsRows ? [] : [additiveMeasure?.key];
         const shareValueName = countsRows ? "Rows" : additiveMeasure?.heading;
 
+        // A pie's hole holds its total, abbreviated, as it is drawn small there.
+        const holedPieSettings = canShareOut
+            ? {
+                pieHoleRadius: PIE_HOLE_RADIUS,
+                pieTotalFormatFunction: [{
+                    name: (countsRows ? "number" : getUnit(additiveMeasure))
+                        + "-abbreviated-auto-dp"
+                }]
+            }
+            : null;
+
         const add = (score, suggestion) => suggestions.push(withXAxisPointCount(withValueFormats({
             score,
             xAxisType: XAxisType.Date,
@@ -446,6 +460,45 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             }));
         };
 
+        /**
+         * Adds a pie with a hole for each year, of a value that adds up split by a category, its
+         * total in the hole and its slices labelled with their values, the latest PIE_YEARS_SHOWN
+         * years side by side, to compare what each year's total is made of.  A slider beneath them
+         * steps back through the earlier years.
+         */
+        const addPiesByYear = () => {
+
+            const Year = Ren.DatePeriodEnum.Year;
+
+            // A pie of a category nearly all of whose rows hold one value is a circle.
+            const category = splitCategories.find(profile => profile.topShare < 0.95);
+
+            const yearCount = countPeriods(dateProfile.minTime, dateProfile.maxTime, Year);
+
+            if (countsRows || !additiveMeasure || !category || yearCount < PIE_YEARS_SHOWN) return;
+
+            add(87, {
+                chartTypeName: "Date/Value Chart",
+                title: "Share of " + shareValueName + " by " + category.heading
+                    + ", as a pie per year",
+                dateColumn: dateProfile.key,
+                dateGroupCalcFunction: Ren.DatePeriodDetector.getCalcFunctionForPeriod(Year),
+                valueColumns: shareValueColumns,
+                splitColumn: category.key,
+                seriesChartType: Ren.SeriesChartTypeEnum.Pie,
+                pieSliceLimit: category.distinctCount > MAX_PIE_SLICES ? MAX_PIE_SLICES : null,
+                chartSettings: {
+
+                    ...holedPieSettings,
+                    pieLabelValues: true,
+                    pieValuePosition: "below",
+                    multiChartPeriod: "year",
+                    multiChartMaxCount: PIE_YEARS_SHOWN,
+                    multiChartSlider: true
+                }
+            });
+        };
+
         if (dateProfile) {
 
             const periods = getTrendPeriods(dateProfile, options?.existingDateGroupCalcFunction);
@@ -514,8 +567,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                                 valueColumns: shareValueColumns,
                                 splitColumn: category.key,
                                 seriesChartType: Ren.SeriesChartTypeEnum.Line,
-                                lineLayout: Ren.LineLayoutEnum.Stacked,
-                                shadeLines: true
+                                chartSettings: {
+                                    lineLayout: Ren.LineLayoutEnum.Stacked,
+                                    shadeLines: true
+                                }
                             }, dateSettings));
                         }
                     }
@@ -533,6 +588,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                         seriesChartType: Ren.SeriesChartTypeEnum.Bar
                     }, dateSettings));
                 });
+
+                addPiesByYear();
             });
         }
 
@@ -603,14 +660,11 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             add(60, pie);
 
-            // Its total, written in its hole, is abbreviated, as it is drawn small there.
             if (isLoneCategory) add(58, {
 
                 ...pie,
                 chartTypeName: "Pie Chart with Hole",
-                pieHoleRadius: PIE_HOLE_RADIUS,
-                pieTotalFormatName: (countsRows ? "number" : getUnit(additiveMeasure))
-                    + "-abbreviated-auto-dp"
+                chartSettings: holedPieSettings
             });
         }
 
@@ -940,21 +994,13 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         };
 
         if (suggestion.barLayout != null) visualisationOptions.barLayout = suggestion.barLayout;
-        if (suggestion.lineLayout != null) visualisationOptions.lineLayout = suggestion.lineLayout;
-        if (suggestion.shadeLines != null) visualisationOptions.shadeLines = suggestion.shadeLines;
 
-        // As choosing them from the chart's own menus sets them.
+        // As choosing it from the chart's own menu sets it.
         if (suggestion.pieSliceLimit != null) {
             visualisationOptions.legendSeriesLimit = suggestion.pieSliceLimit;
         }
 
-        if (suggestion.pieHoleRadius != null) {
-            visualisationOptions.pieHoleRadius = suggestion.pieHoleRadius;
-        }
-
-        if (suggestion.pieTotalFormatName != null) {
-            visualisationOptions.pieTotalFormatFunction = [{ name: suggestion.pieTotalFormatName }];
-        }
+        Object.assign(visualisationOptions, suggestion.chartSettings);
 
         // As choosing the aggregation or format from the chart's own menu sets it for each value
         // column.

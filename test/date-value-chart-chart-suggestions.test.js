@@ -84,6 +84,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             "Date/Value Chart: Revenue by Quarter, split by Region, stacked",
             "Date/Value Chart: Revenue by Quarter, split by Region, as stacked, shaded lines",
             "Date/Value Chart: Revenue by Quarter, subdivided by Region",
+            "Date/Value Chart: Share of Revenue by Region, as a pie per year",
             "Bar Chart: Revenue by Region",
             "Date/Value Chart: Revenue by Year",
             "Pie Chart: Share of Revenue by Region"
@@ -102,6 +103,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             "Date/Value Chart: Order Lines by Quarter, split by Top-Level Category, stacked",
             "Date/Value Chart: Order Lines by Quarter, split by Top-Level Category, as stacked, shaded lines",
             "Date/Value Chart: Order Lines by Quarter, subdivided by Top-Level Category",
+            "Date/Value Chart: Share of Order Lines by Top-Level Category, as a pie per year",
             "Date/Value Chart: Order Lines by Quarter, subdivided by Category",
             "Bar Chart: Order Lines by Top-Level Category",
             "Date/Value Chart: Order Lines by Year",
@@ -492,6 +494,41 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             "Date/Value Chart: Revenue by Quarter, split by Region, as stacked, shaded lines"
         );
         expect(describeSuggestions([QUARTERS, category("Region", 4), profits]).some(isShared)).toBe(false);
+    });
+
+    test("getCreateOptions_PiesPerYear_HoledWithValuesBelowNamesTwoYearsAtATime", () => {
+
+        const suggestion = Suggestions.getChartSuggestions(
+            [QUARTERS, category("Region", 4), measure("Revenue", 2)],
+            { canCountRows: true }
+        )[4];
+
+        const options = Suggestions.getCreateOptions(suggestion, key => key, "__Count");
+
+        expect(options.dateGroupCalcFunction).toBe("date-year-start");
+        expect(options.visualisationOptions).toEqual({
+            selectedColumns: ["Quarter", "Region", "Revenue"],
+            initialChartSplitColumn: "Region",
+            pieHoleRadius: 0.4,
+            pieTotalFormatFunction: [{ name: "number-abbreviated-auto-dp" }],
+            pieLabelValues: true,
+            pieValuePosition: "below",
+            multiChartPeriod: "year",
+            multiChartMaxCount: 2,
+            multiChartSlider: true,
+            splitSeriesDefaults: { chartType: Ren.SeriesChartTypeEnum.Pie }
+        });
+    });
+
+    test("getChartSuggestions_UnderTwoYearsOrRowsCounted_NoPiesPerYear", () => {
+
+        const isPiesPerYear = title => title.endsWith("a pie per year");
+        const months = dates("Month", Period.Month, "2025-01-01", "2025-10-01");
+
+        expect(describeSuggestions([QUARTERS, category("Region", 4)]).some(isPiesPerYear))
+            .toBe(false);
+        expect(describeSuggestions([months, category("Region", 4), measure("Revenue", 2)])
+            .some(isPiesPerYear)).toBe(false);
     });
 
     test("getChartSuggestions_RowsCountedOverTime_NoStackedLines", () => {

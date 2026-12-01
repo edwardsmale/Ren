@@ -18,6 +18,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Suggest pies, with and without a hole, for a single column of words, alone or with values.
 - Suggest stacked, shaded lines over time, split by a text column, for a date, text and number selection.
 - Suggest stacked charts and pies of values with only a few negatives, such as sales with refunds.
+- Suggest holed pies per year, two at a time with a slider, for a date, text and number selection.
 - Draw suggested charts' values on a right axis where their units or sizes differ widely.
 - Name a chart's value axes after the series drawn on them, a line each, rather than its first and second.
 - Head a chart's value axis "Average Revenue" where its values are averaged.

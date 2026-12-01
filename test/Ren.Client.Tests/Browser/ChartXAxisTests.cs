@@ -81,6 +81,8 @@ public class ChartXAxisTests : BrowserTest
 
     private const int StackedBarChartByMonth = 1;
     private const int StackedLinesByMonth = 2;
+
+    private const string PeriodSlider = ".ren-date-value-chart-period-slider [role=slider]";
     private const int SubdividedBarChartByMonth = 3;
     private const int BarChartByCategory = 4;
 
@@ -365,6 +367,37 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(2);
         await Poll(() => Ren.Root.Locator(".ren-data-series__line-area").CountAsync()).ToBe(2);
+    }
+
+    [TestMethod("pies per year picked in Suggested Charts show two years at a time, totals in their holes")]
+    public async Task PiesPerYearPickedInSuggestedChartsShowTwoYearsAtATimeTotalsInTheirHoles()
+    {
+        // Sales by category from 2021 to 2025: Core's 40 in 2024, and Core's 50 and Launch's 7 in
+        // 2025.
+        await Ren.OpenAsync("filter-module-chart-dates/category-sales.html");
+        await Ren.Report.SelectColumnsAsync("OrderDate", "Category", "Sales");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Category", "#create-visualisation-chart-browser");
+
+        const string caption = "Date/Value Chart: Share of Sales by Category, as a pie per year";
+
+        await Poll(ChartBrowserCaptionsAsync).ToContain(caption);
+
+        var index = Array.IndexOf(await ChartBrowserCaptionsAsync(), caption);
+        var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(index);
+
+        // The latest two years side by side, a slider beneath them stepping back through the rest.
+        await Poll(() => choice.Locator(".ren-pie-total").CountAsync()).ToBe(2);
+        await Poll(() => choice.Locator(PeriodSlider).CountAsync()).ToBe(1);
+
+        await choice.ClickAsync();
+
+        await Poll(() => Ren.Root.Locator(PeriodSlider).CountAsync()).ToBe(1);
+        await Poll(() => Ren.Root.Locator(".ren-pie-total").AllTextContentsAsync())
+            .ToEqual(new[] { "40", "57" });
+
+        // Each slice's share is inside it, and its name outside, its value on the line below.
+        await Poll(() => Ren.Root.Locator(".ren-pie-label").AllTextContentsAsync())
+            .ToEqual(new[] { "100%", "Core40", "88%", "Core50", "12%", "Launch7" });
     }
 
     [TestMethod("a chart picked in Suggested Charts can be subdivided by the selected text column")]
