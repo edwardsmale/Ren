@@ -11,19 +11,20 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Let charts plot across a text column's categories (bar charts) or a number column's bins (histograms).
 - Narrow a histogram's default bins where a few outliers stretch its range.
 - Add "Chart type" to the chart's menu, to draw it across dates, categories or a histogram's bins.
-- Add "Date/Value Chart", "Bar Chart" and "Histogram" to the grid's Create menu, shown to suit the columns selected.
-- Add "Suggested Charts..." to the grid's Create menu, to preview charts suited to the selected data and pick one.
+- Add "Date/value chart", "Bar chart" and "Histogram" to the grid's Create menu, shown to suit the columns selected.
+- Add "Suggested charts..." to the grid's Create menu, to preview charts suited to the selected data and pick one.
 - Suggest average values over time as lines, and no histograms where nearly all values fall in one bin.
 - Suggest a bar chart of counts and a word cloud for a single column of words.
 - Suggest pies, with and without a hole, for a single column of words, alone or with values.
 - Suggest stacked, shaded lines over time, split by a text column, for a date, text and number selection.
 - Suggest stacked charts and pies of values with only a few negatives, such as sales with refunds.
 - Suggest holed pies per year, two at a time with a slider, for a date, text and number selection.
+- Put "Suggested charts..." first in the grid's Create menu, then the chart types, then the grids and modules.
 - Draw suggested charts' values on a right axis where their units or sizes differ widely.
 - Name a chart's value axes after the series drawn on them, a line each, rather than its first and second.
 - Head a chart's value axis "Average Revenue" where its values are averaged.
 - Let a chart's value axis labels hold line breaks, each drawn as a line of its own.
-- Preview charts with many bars or points two or three columns wide in Suggested Charts.
+- Preview charts with many bars or points two or three columns wide in Suggested charts.
 - Keep a chart's value axis headings clear of its tick labels.
 - Draw a small chart's value axis headings smaller, with less space around them.
 - Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "X axis" menu.
