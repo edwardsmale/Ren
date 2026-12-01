@@ -203,10 +203,13 @@ Ren.DateValueChart_PieLabels = (() => {
 
                 const slice = pie.slices[i];
 
-                // In a group of its own, so that it is kept where the label outside is dropped.
+                // In a group of its own, so that it is kept where the label outside is dropped,
+                // and takes the chart's effects as its slice does.
                 if (sharesInside || valuesInside) {
 
-                    const shareGroupNode = Ren.Svg.append(getSeriesGroup(slice.seriesIndex), "g");
+                    const shareGroupNode = Ren.Svg.append(getSeriesGroup(slice.seriesIndex), "g", {
+                        "class": Ren.VisualisationEffects.EFFECTS_APPLY_CLASS_NAME
+                    });
                     const backgroundNode = Ren.Svg.append(shareGroupNode, "rect", {
                         "class": SHARE_BACKGROUND_CLASS,
                         "rx": SHARE_BACKGROUND_RADIUS_PX

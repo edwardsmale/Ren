@@ -651,6 +651,38 @@ public class DateValueChartSubdivisionsTests : BrowserTest
         }
     }
 
+    [TestMethod("a share inside a slice takes the chart's effects, as the slice does")]
+    public async Task AShareInsideASlice_TakesTheChartsEffects()
+    {
+        await CreateChartAsync();
+        await DateValueChart.ClickMenuPathAsync(Ren, "Draw as", "Pies");
+        await SubdivideByAsync("Search Terms");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Effects...");
+
+        var invertInput = Ren.Root.Locator(".js-ren-visualisation-effects-popup-input").Last;
+
+        await invertInput.FillAsync("100");
+
+        var filters = await EvaluateAsync<string[][]>("""
+            () => Array.from(document.querySelectorAll(
+                ".ren-pie-labels-layer > g > g:has(.ren-pie-share-background)"
+            )).map((group) => {
+                const series = group.parentNode.getAttribute("data-series");
+                const slice = document.querySelector(`.ren-pie-slice[data-series="${series}"]`);
+
+                return [group.style.filter, slice.closest(".ren-data-series").style.filter];
+            })
+            """);
+
+        Expect(filters.Length).ToBeGreaterThan(0);
+
+        foreach (var filter in filters)
+        {
+            Expect(filter[0]).ToBe("invert(100%)");
+            Expect(filter[0]).ToBe(filter[1]);
+        }
+    }
+
     [TestMethod("a pie's band rules are scoped to its own chart")]
     public async Task APiesBandRules_AreScopedToItsOwnChart()
     {

@@ -37,6 +37,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add horizontal bar charts, with "Chart orientation" on the chart's menu and a suggested chart: bars run across from dates, categories or bins named down the left (up to 150px, then cut short with the full name as a tooltip), with values along the bottom.  Lines are drawn across too, each ending in a circle.
 - Limit a bar chart to its top categories with "Categories shown..." and a Show picker with a slider, as split series are, the rest gathered into an "Other" bar drawn in grey, which Show "Other" category hides.
 - Draw a word cloud of a column the grid isn't grouped by from its data rows, filtered as the grid is, rather than from group rows with no words.
+- Apply a chart's effects to the values and shares written inside its pies' slices, and their backgrounds, as to the slices.
 
 ## 1.2.7 (2026-11-26)
 
