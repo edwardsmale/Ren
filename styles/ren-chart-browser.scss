@@ -1,9 +1,11 @@
 /* The window previewing each chart a selection can be drawn as (see
    Ren.DateValueChart_ChartBrowser).  The grid's columns, rows and spacing are set where it is
-   drawn, from the number of previews. */
+   drawn, from the number of previews and the columns each spans.  A later preview fills a gap
+   that a wide one left, as the layout counts its rows that way. */
 .ren-chart-browser
 {
     display: grid;
+    grid-auto-flow: row dense;
     box-sizing: border-box;
 
     &__choice

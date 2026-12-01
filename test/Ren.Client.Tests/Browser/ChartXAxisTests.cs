@@ -267,7 +267,14 @@ public class ChartXAxisTests : BrowserTest
         await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines", "Qty Sold", "Revenue");
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Order Lines", "#create-visualisation-chart-browser");
 
-        var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").First;
+        // The narrowest preview with a right axis, as one over many periods is previewed wider.
+        var choices = Ren.Root.Locator(".qa-ren-chart-browser-choice:has(.ren-value-axis-label-2)");
+
+        await Poll(() => choices.CountAsync()).ToBeGreaterThan(0);
+
+        var widths = await choices.EvaluateAllAsync<double[]>(
+            "choices => choices.map(choice => choice.clientWidth)");
+        var choice = choices.Nth(Array.IndexOf(widths, widths.Min()));
         var headingFontSize = "text => parseFloat(getComputedStyle(text).fontSize)";
 
         var previewHeading = choice.Locator(".ren-value-axis-label-2 text");
@@ -283,6 +290,20 @@ public class ChartXAxisTests : BrowserTest
         await chartWindow.Locator(".ren-report-popup-window__maximise-button").ClickAsync();
 
         await Poll(() => heading.EvaluateAsync<double>(headingFontSize)).ToBe(16);
+    }
+
+    [TestMethod("a chart over many periods is previewed wider in Suggested Charts")]
+    public async Task AChartOverManyPeriodsIsPreviewedWiderInSuggestedCharts()
+    {
+        await Ren.OpenAsync("ported/ChartSuggestionsAxesTest.html");
+        await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines", "Qty Sold", "Revenue");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Order Lines", "#create-visualisation-chart-browser");
+
+        var widths = await Ren.Root.Locator(".qa-ren-chart-browser-choice").EvaluateAllAsync<double[]>(
+            "choices => choices.map(choice => choice.clientWidth)");
+
+        // Spanning two or three columns, with the gaps between them.
+        Expect(widths.Max()).ToBeGreaterThan(widths.Min() * 2);
     }
 
     [TestMethod("a chart picked in Suggested Charts takes the settings it was suggested with")]

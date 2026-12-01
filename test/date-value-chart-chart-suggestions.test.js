@@ -204,6 +204,25 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             .toEqual({ "Revenue": { aggregationType: Ren.AggregationTypeEnum.Average } });
     });
 
+    test("getChartSuggestions_BarsOrPointsAcrossTheXAxis_Counted", () => {
+
+        const pointCounts = Object.fromEntries(Suggestions
+            .getChartSuggestions(
+                [QUARTERS, measure("Revenue", 400), measure("Qty Sold", 40), category("Region", 4)],
+                { canCountRows: true }
+            )
+            .map(suggestion => [suggestion.title, suggestion.xAxisPointCount]));
+
+        // Ten quarters, with bars side by side for each value column or subdivision, but not for
+        // each stacked split.
+        expect(pointCounts["Revenue and Qty Sold by Quarter"]).toBe(20);
+        expect(pointCounts["Revenue by Quarter, split by Region, stacked"]).toBe(10);
+        expect(pointCounts["Revenue by Quarter, subdivided by Region"]).toBe(40);
+        expect(pointCounts["Revenue and Qty Sold by Region"]).toBe(8);
+        expect(pointCounts["Share of Revenue by Region"]).toBeNull();
+        expect(pointCounts["Distribution of Revenue"]).toBeNull();
+    });
+
     test("getCreateOptions_ManyRowsCountedInFewBars_CountShownAbbreviated", () => {
 
         const profiles = [Object.assign(category("Region", 4), { valueCount: 200000 })];

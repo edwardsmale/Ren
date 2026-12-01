@@ -2,9 +2,12 @@ describe("Ren.DateValueChart_ChartBrowser", () => {
 
     const ChartBrowser = Ren.DateValueChart_ChartBrowser;
 
-    const describeLayout = (choiceCount, availableWidth, availableHeight = 2000) => {
+    // Previews a column wide each, or spanning the given numbers of columns.
+    const toSpans = (choices) => Array.isArray(choices) ? choices : new Array(choices).fill(1);
 
-        const layout = ChartBrowser.getLayout(choiceCount, availableWidth, availableHeight);
+    const describeLayout = (choices, availableWidth, availableHeight = 2000) => {
+
+        const layout = ChartBrowser.getLayout(toSpans(choices), availableWidth, availableHeight);
 
         return layout.columns + "x" + layout.rows + " of " + layout.previewWidth + "px";
     };
@@ -38,7 +41,7 @@ describe("Ren.DateValueChart_ChartBrowser", () => {
 
     test("getLayout_WindowSizedToItsPreviews", () => {
 
-        const layout = ChartBrowser.getLayout(3, 2000, 2000);
+        const layout = ChartBrowser.getLayout(toSpans(3), 2000, 2000);
 
         // The previews, with the gaps around and between them, and a caption above each.
         expect(layout.width).toBe(12 + 3 * (400 + 12));
@@ -48,16 +51,16 @@ describe("Ren.DateValueChart_ChartBrowser", () => {
 
     test("getLayout_RowsTooTallForTheSpace_ScrollsThem", () => {
 
-        const layout = ChartBrowser.getLayout(9, 2000, 600);
+        const layout = ChartBrowser.getLayout(toSpans(9), 2000, 600);
 
         // The space less the window's title bar.
         expect(layout.height).toBe(600 - 24);
         expect(layout.scrolls).toBe(true);
     });
 
-    const describeGridLayout = (choiceCount, contentWidth, contentHeight) => {
+    const describeGridLayout = (choices, contentWidth, contentHeight) => {
 
-        const layout = ChartBrowser.getGridLayout(choiceCount, contentWidth, contentHeight);
+        const layout = ChartBrowser.getGridLayout(toSpans(choices), contentWidth, contentHeight);
 
         return layout.columns + " columns of " + layout.previewWidth + "x" + layout.previewHeight + "px";
     };
@@ -77,6 +80,38 @@ describe("Ren.DateValueChart_ChartBrowser", () => {
     test("getGridLayout_WindowMadeShorter_RowsKeptToTheLeastHeightAndScrolled", () => {
 
         expect(describeGridLayout(9, 1200, 300)).toBe("3 columns of 384x180px");
+    });
+
+    test("getPreviewSpan_ManyPointsAcrossTheXAxis_SpansColumnsEnoughForThemUpToThree", () => {
+
+        // 60px for the value axis, and 24px a point, in columns of 400px and a gap of 12px.
+        expect(ChartBrowser.getPreviewSpan(null)).toBe(1);
+        expect(ChartBrowser.getPreviewSpan(12)).toBe(1);
+        expect(ChartBrowser.getPreviewSpan(14)).toBe(1);
+        expect(ChartBrowser.getPreviewSpan(15)).toBe(2);
+        expect(ChartBrowser.getPreviewSpan(31)).toBe(2);
+        expect(ChartBrowser.getPreviewSpan(32)).toBe(3);
+        expect(ChartBrowser.getPreviewSpan(400)).toBe(3);
+    });
+
+    test("getLayout_WidePreviews_ColumnsEnoughForTheWidestAndGapsFilledByLaterOnes", () => {
+
+        // A wide one alone, with one either side of it.
+        expect(describeLayout([3], 2000)).toBe("3x1 of 400px");
+        expect(describeLayout([1, 3, 1], 2000)).toBe("3x2 of 400px");
+
+        // Two wide and two narrow in a grid of three, the last narrow one beside the second
+        // wide one.
+        expect(describeLayout([2, 2, 1, 1], 2000)).toBe("3x2 of 400px");
+
+        // Spanning no more than the columns that fit.
+        expect(describeLayout([3, 1], 700)).toBe("2x2 of 332px");
+    });
+
+    test("getGridLayout_WidePreviews_RowsShareTheHeightAsTheyAreFilled", () => {
+
+        // Two rows: 640 - 12 less 2 * (12 + 28), halved.
+        expect(describeGridLayout([2, 2, 1, 1], 1248, 640)).toBe("3 columns of 400x274px");
     });
     test("getChartSize_PreviewNarrowerThanAChart_WidenedToAChartsWidthAtTheSameAspectRatio", () => {
 

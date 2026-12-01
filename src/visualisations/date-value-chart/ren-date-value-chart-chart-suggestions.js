@@ -6,10 +6,11 @@
  *
  * Each suggestion is { chartTypeName, title, xAxisType, xColumn, dateColumn,
  * dateGroupCalcFunction, valueColumns, valueAxes, splitColumn, subdivideColumn, barLayout,
- * seriesChartType, aggregationType, valueFormatNames }, where columns are keys, valueColumns is
- * empty where the chart counts rows, valueAxes, where not null, names the axis each value column is
- * drawn on, and valueFormatNames, where not null, names the format each value column, or the row
- * count, is shown in.
+ * seriesChartType, aggregationType, valueFormatNames, xAxisPointCount }, where columns are keys,
+ * valueColumns is empty where the chart counts rows, valueAxes, where not null, names the axis each
+ * value column is drawn on, valueFormatNames, where not null, names the format each value column,
+ * or the row count, is shown in, and xAxisPointCount, where not null, is the number of bars or
+ * points drawn side by side across the x axis.
  */
 Ren.DateValueChart_ChartSuggestions = (() => {
 
@@ -277,7 +278,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const shareValueColumns = countsRows ? [] : [additiveMeasure?.key];
         const shareValueName = countsRows ? "Rows" : additiveMeasure?.heading;
 
-        const add = (score, suggestion) => suggestions.push(withValueFormats(Object.assign({
+        const add = (score, suggestion) => suggestions.push(withXAxisPointCount(withValueFormats({
             score,
             xAxisType: XAxisType.Date,
             xColumn: null,
@@ -290,8 +291,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             barLayout: null,
             seriesChartType: null,
             aggregationType: null,
-            visualisationTypeName: "Chart"
-        }, suggestion)));
+            visualisationTypeName: "Chart",
+            ...suggestion
+        })));
 
         const profilesByKey = new Map(profiles.map(profile => [profile.key, profile]));
         const rowCount = Math.max(0, ...profiles.map(profile => profile.valueCount));
@@ -306,24 +308,60 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             if (suggestion.xAxisType !== XAxisType.Date
                 && suggestion.xAxisType !== XAxisType.Category) return null;
 
-            let count = 1;
-
-            if (suggestion.dateGroupCalcFunction != null) {
-
-                const period = Ren.DatePeriodDetector
-                    .getPeriodForCalcFunction(suggestion.dateGroupCalcFunction);
-
-                count *= countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
-            }
-
-            [suggestion.xColumn, suggestion.splitColumn, suggestion.subdivideColumn]
-                .filter(key => key != null)
-                .forEach(key => {
-                    count *= Math.min(profilesByKey.get(key).distinctCount, MAX_BAR_CATEGORIES);
-                });
+            const count = countSuggestionPeriods(suggestion)
+                * countCategories(suggestion.xColumn)
+                * countCategories(suggestion.splitColumn)
+                * countCategories(suggestion.subdivideColumn);
 
             return Math.max(count, 1);
         };
+
+        // Gets the number of periods a suggestion is drawn across, or 1 where it isn't drawn
+        // across dates.
+        const countSuggestionPeriods = (suggestion) => {
+
+            if (suggestion.dateGroupCalcFunction == null) return 1;
+
+            const period = Ren.DatePeriodDetector
+                .getPeriodForCalcFunction(suggestion.dateGroupCalcFunction);
+
+            return countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+        };
+
+        // Gets the number of categories drawn of the given column, or 1 where there is none.
+        const countCategories = (key) => key == null
+            ? 1
+            : Math.min(profilesByKey.get(key).distinctCount, MAX_BAR_CATEGORIES);
+
+        /**
+         * Gives a suggestion drawn across periods or categories the number of bars or points drawn
+         * side by side across its x axis: one for each period or category, and for each
+         * subdivision of it, and, where bars are drawn side by side, for each split or value
+         * column.  The chart browser widens the previews of those with many.
+         */
+        function withXAxisPointCount(suggestion) {
+
+            suggestion.xAxisPointCount = null;
+
+            if (suggestion.visualisationTypeName !== "Chart"
+                || suggestion.seriesChartType === Ren.SeriesChartTypeEnum.Pie
+                || (suggestion.xAxisType !== XAxisType.Date
+                    && suggestion.xAxisType !== XAxisType.Category)) return suggestion;
+
+            const isSideBySideBars = suggestion.seriesChartType === Ren.SeriesChartTypeEnum.Bar
+                && suggestion.barLayout !== Ren.BarLayoutEnum.Stacked;
+
+            const barsEach = !isSideBySideBars ? 1
+                : suggestion.splitColumn != null ? countCategories(suggestion.splitColumn)
+                    : Math.max(1, suggestion.valueColumns.length);
+
+            suggestion.xAxisPointCount = countSuggestionPeriods(suggestion)
+                * countCategories(suggestion.xColumn)
+                * countCategories(suggestion.subdivideColumn)
+                * barsEach;
+
+            return suggestion;
+        }
 
         /**
          * Gives a suggestion the abbreviated format for each value column, or the row count, whose

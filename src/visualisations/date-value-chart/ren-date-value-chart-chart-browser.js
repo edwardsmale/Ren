@@ -1,7 +1,8 @@
 /**
  * Shows a window with a preview of each chart suggested for a selection (see
  * Ren.DateValueChart_ChartSuggestions), so the user can pick the one that looks right.  Up to three
- * are shown side by side, and more in a grid, which grows and shrinks with the window.  Clicking a
+ * are shown side by side, and more in a grid, which grows and shrinks with the window.  A chart
+ * with many bars or points across its x axis is previewed two or three columns wide.  Clicking a
  * preview closes the window and creates that chart, and its focus mode button shows it full screen
  * first.
  */
@@ -23,34 +24,94 @@ Ren.DateValueChart_ChartBrowser = (() => {
 
     const MAX_PREVIEWS_IN_A_ROW = 3;
 
+    // The width a chart needs for each bar or point across its x axis, so that their labels fit,
+    // and for its value axis, and the most columns its preview spans to give it that.
+    const WIDTH_PER_X_AXIS_POINT = 24;
+    const VALUE_AXIS_WIDTH = 60;
+    const MAX_PREVIEW_SPAN = 3;
+
     // The width a picked chart's window opens at, as a new chart's does, unless its preview was
     // wider.
     const CHART_WIDTH = 640;
 
-    const getPreferredColumns = (choiceCount) => choiceCount <= MAX_PREVIEWS_IN_A_ROW
-        ? choiceCount
-        : Math.ceil(Math.sqrt(choiceCount));
+    /**
+     * Gets the number of columns a chart's preview spans, given the number of bars or points
+     * across its x axis (see Ren.DateValueChart_ChartSuggestions): enough for each to have
+     * WIDTH_PER_X_AXIS_POINT, up to MAX_PREVIEW_SPAN.
+     */
+    const getPreviewSpan = (xAxisPointCount) => {
+
+        if (!xAxisPointCount) return 1;
+
+        const width = VALUE_AXIS_WIDTH + xAxisPointCount * WIDTH_PER_X_AXIS_POINT;
+
+        return Math.min(MAX_PREVIEW_SPAN, Math.max(1, Math.ceil(width / (PREVIEW_WIDTH + GAP))));
+    };
+
+    // Up to three columns side by side, and more in a grid as near square as it can be, and as
+    // many as the widest preview spans.
+    const getPreferredColumns = (spans) => {
+
+        const cellCount = spans.reduce((total, span) => total + span, 0);
+
+        return Math.max(
+            cellCount <= MAX_PREVIEWS_IN_A_ROW ? cellCount : Math.ceil(Math.sqrt(cellCount)),
+            ...spans
+        );
+    };
 
     /**
-     * Gets the number of columns and rows of previews, their width, and the window's width and
-     * height, for the given number of charts: up to three side by side, and more in a grid that
-     * is as near square as it can be.  The previews are narrowed to fit the given space, and put
-     * in fewer columns where they would be too narrow.  The window scrolls where the rows don't
-     * fit in it.
+     * Gets the number of rows the previews, spanning the given numbers of columns, take in a grid
+     * of the given number of columns, each put in the first place it fits, as the grid's dense
+     * flow puts them.  A preview spans no more than all the columns.
      */
-    const getLayout = (choiceCount, availableWidth, availableHeight) => {
+    const countRows = (spans, columns) => {
+
+        const rows = [];
+
+        spans.forEach(span => {
+
+            const width = Math.min(span, columns);
+
+            for (let row = 0; ; row++) {
+
+                if (row === rows.length) rows.push(new Array(columns).fill(false));
+
+                const cells = rows[row];
+                const start = cells.findIndex((_, column) => column + width <= columns
+                    && cells.slice(column, column + width).every(taken => !taken));
+
+                if (start >= 0) {
+
+                    cells.fill(true, start, start + width);
+                    break;
+                }
+            }
+        });
+
+        return rows.length;
+    };
+
+    /**
+     * Gets the number of columns and rows of previews, a column's width, and the window's width
+     * and height, for charts whose previews span the given numbers of columns: up to three
+     * columns side by side, and more in a grid that is as near square as it can be.  The
+     * previews are narrowed to fit the given space, and put in fewer columns where they would be
+     * too narrow.  The window scrolls where the rows don't fit in it.
+     */
+    const getLayout = (spans, availableWidth, availableHeight) => {
 
         const getPreviewWidth = (columns) =>
             Math.min(PREVIEW_WIDTH, Math.floor((availableWidth - GAP) / columns - GAP));
 
-        let columns = getPreferredColumns(choiceCount);
+        let columns = getPreferredColumns(spans);
 
         while (columns > 1 && getPreviewWidth(columns) < MIN_PREVIEW_WIDTH) columns--;
 
         columns = Math.max(1, columns);
 
         const previewWidth = Math.max(MIN_PREVIEW_WIDTH, getPreviewWidth(columns));
-        const rows = Math.ceil(choiceCount / columns);
+        const rows = countRows(spans, columns);
 
         const width = GAP + columns * (previewWidth + GAP);
 
@@ -68,22 +129,22 @@ Ren.DateValueChart_ChartBrowser = (() => {
     };
 
     /**
-     * Gets the number of columns of previews, and their width and height, that fill the window's
-     * content, of the given size, as it is resized: as many columns as it opened with, or fewer
-     * where they would be narrower than MIN_PREVIEW_WIDTH, and rows that share its height, or
-     * scroll where they would be shorter than MIN_PREVIEW_HEIGHT.
+     * Gets the number of columns of previews, a column's width, and the previews' height, that
+     * fill the window's content, of the given size, as it is resized: as many columns as it
+     * opened with, or fewer where they would be narrower than MIN_PREVIEW_WIDTH, and rows that
+     * share its height, or scroll where they would be shorter than MIN_PREVIEW_HEIGHT.
      */
-    const getGridLayout = (choiceCount, contentWidth, contentHeight) => {
+    const getGridLayout = (spans, contentWidth, contentHeight) => {
 
         const getPreviewWidth = (columns) => Math.floor((contentWidth - GAP) / columns - GAP);
 
-        let columns = getPreferredColumns(choiceCount);
+        let columns = getPreferredColumns(spans);
 
         while (columns > 1 && getPreviewWidth(columns) < MIN_PREVIEW_WIDTH) columns--;
 
         columns = Math.max(1, columns);
 
-        const rows = Math.ceil(choiceCount / columns);
+        const rows = countRows(spans, columns);
         const rowHeight = Math.floor((contentHeight - GAP) / rows - GAP);
 
         return {
@@ -117,12 +178,15 @@ Ren.DateValueChart_ChartBrowser = (() => {
      */
     const show = (suggestions, createChart) => {
 
+        const spans = suggestions.map(suggestion => getPreviewSpan(suggestion.xAxisPointCount));
+
         const layout = getLayout(
-            suggestions.length,
+            spans,
             window.innerWidth * 0.9,
             window.innerHeight * 0.85
         );
 
+        const choiceElements = [];
         const previewElements = [];
         let popupWindow = null;
         let resizeObserver = null;
@@ -160,7 +224,7 @@ Ren.DateValueChart_ChartBrowser = (() => {
             const applyGridLayout = () => {
 
                 const gridLayout = getGridLayout(
-                    suggestions.length,
+                    spans,
                     contentContainer.clientWidth,
                     contentContainer.clientHeight
                 );
@@ -168,6 +232,12 @@ Ren.DateValueChart_ChartBrowser = (() => {
                 grid.style.gridTemplateColumns =
                     "repeat(" + gridLayout.columns + ", minmax(0, 1fr))";
                 grid.style.gridAutoRows = (CAPTION_HEIGHT + gridLayout.previewHeight) + "px";
+
+                choiceElements.forEach((choiceElement, index) => {
+
+                    choiceElement.style.gridColumn =
+                        "span " + Math.min(spans[index], gridLayout.columns);
+                });
             };
 
             // Each chart is told its preview's new size, once the browser has laid the grid out,
@@ -230,6 +300,7 @@ Ren.DateValueChart_ChartBrowser = (() => {
                 choiceElement.addEventListener("click", () => pick(suggestion, preview));
 
                 grid._append(choiceElement);
+                choiceElements.push(choiceElement);
                 previewElements.push(preview);
             });
 
@@ -271,6 +342,7 @@ Ren.DateValueChart_ChartBrowser = (() => {
     };
 
     return {
+        getPreviewSpan,
         getLayout,
         getGridLayout,
         getChartSize,
