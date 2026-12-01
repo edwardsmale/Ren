@@ -109,7 +109,7 @@ Ren.DateValueChart_ContextMenu_YAxis = (props, visualisation) => {
         const axisRect = yAxis.getBoundingClientRect();
 
         // Bars drawn across the plot read their values off an axis running left to right.
-        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
+        if (Ren.DateValueChart_HorizontalLayout.isShown(props)) {
             return (event.clientX - axisRect.left) / axisRect.width;
         }
 

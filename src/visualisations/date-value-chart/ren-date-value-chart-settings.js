@@ -84,7 +84,7 @@ Ren.DateValueChart_Settings = (() => {
             readEnum(Ren.BarLayoutEnum, Ren.BarLayoutEnum.SideBySide)
         ),
 
-        stringSetting("barOrientation", "Vertical"),
+        stringSetting("chartOrientation", "Vertical"),
 
         // The screen pixels left clear between one period's bars and the next's; none by default.
         customSetting("periodGap", 0, value => value > 0 ? Number(value) : 0),

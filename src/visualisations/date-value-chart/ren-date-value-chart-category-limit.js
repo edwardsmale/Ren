@@ -7,8 +7,7 @@
  */
 Ren.DateValueChart_CategoryLimit = (() => {
 
-    const STATUS_CLASS_NAME = "ren-date-value-chart-category-limit";
-    const PICKERS_CLASS_NAME = "ren-date-value-chart-column-pickers";
+    const PICKER_CLASS_NAME = "ren-date-value-chart-category-limit";
     const OTHER_CLASS_NAME = "ren-other-category";
 
     // The highest limit the editor can be set to.
@@ -84,54 +83,30 @@ Ren.DateValueChart_CategoryLimit = (() => {
     };
 
     /**
-     * Opens an editor for the limit, with a spin box and a slider running up to the number of
+     * Opens an editor for the limit (see DateValueChart_LimitPicker), running up to the number of
      * categories, the last of which shows them all, or up to MAX_EDITOR_LIMIT where there are more.
-     * The chart is redrawn as the limit is changed, a typed one on Enter, and a burst of changes,
-     * as when the slider is dragged, is redrawn for the last of them only.  A click outside the
-     * editor closes it.
      */
     const openEditor = (props, point) => {
 
         const categoryCount = Math.max(1, getCategoryCount(props));
         const maxLimit = Math.min(categoryCount, MAX_EDITOR_LIMIT);
-        let pendingLimit;
-        let isRedrawPending = false;
 
-        const applyPendingLimit = () => {
-
-            isRedrawPending = false;
+        const applyLimit = limit => {
 
             // Every category is shown by default only where there are few enough of them.
-            const isDefault = pendingLimit >= categoryCount
+            const isDefault = limit >= categoryCount
                 && categoryCount <= Ren.DateValueChart_SlotAxis.MAX_CATEGORIES;
 
-            setLimit(props, isDefault ? null : pendingLimit);
+            setLimit(props, isDefault ? null : limit);
         };
 
-        Ren.CreateNumberEditorPopupWindow(
+        Ren.DateValueChart_LimitPicker.openEditor(
             "Categories Shown",
+            `Top categories (of ${categoryCount})`,
             Math.min(getShownCount(props), maxLimit),
-            value => {
-
-                pendingLimit = Math.min(maxLimit, Math.max(1, Math.round(value)));
-
-                if (isRedrawPending) return;
-
-                isRedrawPending = true;
-                setTimeout(applyPendingLimit, 0);
-            },
-            {
-                label: `Top categories (of ${categoryCount})`,
-                min: 1,
-                max: maxLimit,
-                step: 1,
-                width: 200,
-                height: 90,
-                showSlider: true,
-                applyTypedValuesOnEnter: true,
-                closeWhenFocusLost: true,
-                centredOnPoint: point
-            }
+            maxLimit,
+            point,
+            applyLimit
         );
     };
 
@@ -185,40 +160,13 @@ Ren.DateValueChart_CategoryLimit = (() => {
 
         if (!isOffered(props)) return;
 
-        const status = Ren.HtmlUtils.create("button")
-            ._addClass(PICKERS_CLASS_NAME + "__picker")
-            ._addClass(STATUS_CLASS_NAME)
-            ._addClass("js-ren-context-menu-button")
-            ._set("type", "button")
-            ._set("title", "Limit the categories shown");
-
-        status.appendChild(
-            Ren.HtmlUtils.create("span")
-                ._addClass(PICKERS_CLASS_NAME + "__label")
-                ._textContent("Show:")
+        Ren.DateValueChart_LimitPicker.render(
+            container,
+            PICKER_CLASS_NAME,
+            "Limit the categories shown",
+            describe(getShownCount(props), getCategoryCount(props)),
+            point => openEditor(props, point)
         );
-
-        status.appendChild(
-            Ren.HtmlUtils.create("span")
-                ._addClass(PICKERS_CLASS_NAME + "__value")
-                ._textContent(describe(getShownCount(props), getCategoryCount(props)))
-        );
-
-        status.appendChild(
-            Ren.HtmlUtils.create("span")
-                ._addClass(PICKERS_CLASS_NAME + "__pencil")
-                ._textContent("✎")
-        );
-
-        // Kept from the chart beneath, which may start a drag or selection on it.
-        status.addEventListener("mousedown", e => e.stopPropagation());
-        status.addEventListener("click", e => {
-
-            e.stopPropagation();
-            openEditor(props, { x: e.pageX, y: e.pageY });
-        });
-
-        container.appendChild(status);
     };
 
     /**

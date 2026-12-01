@@ -399,19 +399,19 @@ describe("Ren.DateValueChart_SeriesSubdivisions", () => {
     test("parseBarPath_PlainBar_XYWidthAndHeight", () => {
 
         expect(Subdivisions.parseBarPath("M-5,0h10v40h-10Z"))
-            .toEqual({ x: -5, y: 0, width: 10, height: 40, isAcross: false });
+            .toEqual({ x: -5, y: 0, width: 10, height: 40, isHorizontal: false });
     });
 
     test("parseBarPath_StackedBar_XYWidthAndHeight", () => {
 
         expect(Subdivisions.parseBarPath("M 0,0 h 10 v -40 h -10 Z"))
-            .toEqual({ x: 0, y: 0, width: 10, height: -40, isAcross: false });
+            .toEqual({ x: 0, y: 0, width: 10, height: -40, isHorizontal: false });
     });
 
     test("parseBarPath_BarAcross_WidthFromBaseToEnd", () => {
 
         expect(Subdivisions.parseBarPath("M60,5H20V45H60Z"))
-            .toEqual({ x: 60, y: 5, width: -40, height: 40, isAcross: true });
+            .toEqual({ x: 60, y: 5, width: -40, height: 40, isHorizontal: true });
     });
 
     test("getBarMarkPath_BarAcrossFirstQuarter_NextToBase", () => {

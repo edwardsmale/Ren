@@ -667,11 +667,11 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             if (isBetterAcross || index === 0) {
 
+                const ChartOrientation = Ren.DateValueChart_HorizontalLayout.ChartOrientation;
+
                 add((isBetterAcross ? 85 : 75) - index * 10, Object.assign({}, barSuggestion, {
                     chartTypeName: "Horizontal Bar Chart",
-                    chartSettings: {
-                        barOrientation: Ren.DateValueChart_HorizontalBars.BarOrientation.Horizontal
-                    }
+                    chartSettings: { chartOrientation: ChartOrientation.Horizontal }
                 }));
             }
 

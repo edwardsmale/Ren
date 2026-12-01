@@ -59,8 +59,8 @@ describe("Ren.DateValueChart_SeriesLimit", () => {
 
     test("describe_LimitPerColumn_SaysSo", () => {
 
-        expect(SeriesLimit.describe(5, 74, 37)).toBe("Showing top 5 per column of 74 series");
-        expect(SeriesLimit.describe(40, 74, 37)).toBe("Showing all 74 series");
+        expect(SeriesLimit.describe(5, 74, 37)).toBe("top 5 per column of 74 series");
+        expect(SeriesLimit.describe(40, 74, 37)).toBe("all 74 series");
     });
 
     test("openEditor_LimitPerColumn_RunsUpToTheMostInAColumn", () => {
@@ -96,11 +96,11 @@ describe("Ren.DateValueChart_SeriesLimit", () => {
 
     test("describe_LimitOrNone_SaysWhatIsShown", () => {
 
-        expect(SeriesLimit.describe(5, 37)).toBe("Showing top 5 of 37 series");
-        expect(SeriesLimit.describe(5)).toBe("Showing top 5 series");
-        expect(SeriesLimit.describe(null, 37)).toBe("Showing all 37 series");
-        expect(SeriesLimit.describe(40, 37)).toBe("Showing all 37 series");
-        expect(SeriesLimit.describe(null)).toBe("Showing all series");
+        expect(SeriesLimit.describe(5, 37)).toBe("top 5 of 37 series");
+        expect(SeriesLimit.describe(5)).toBe("top 5 series");
+        expect(SeriesLimit.describe(null, 37)).toBe("all 37 series");
+        expect(SeriesLimit.describe(40, 37)).toBe("all 37 series");
+        expect(SeriesLimit.describe(null)).toBe("all series");
     });
 
     test("render_Limited_SaysSoInAButton", () => {
@@ -122,7 +122,7 @@ describe("Ren.DateValueChart_SeriesLimit", () => {
         expect(status.querySelector(".ren-date-value-chart-column-pickers__label").textContent)
             .toBe("Show:");
         expect(status.querySelector(".ren-date-value-chart-column-pickers__value").textContent)
-            .toBe("top 3 of 5");
+            .toBe("top 3 of 5 series");
     });
 
     test("render_OneSeriesAndNoLimit_NothingDrawn", () => {

@@ -33,7 +33,7 @@ Ren.DateValueChart_Gridlines = (() => {
     const getLinePixels = (props, axis) => {
 
         const ticks = axis.yScale.getTicks(props.valueAxisTickCount);
-        const isHorizontal = Ren.DateValueChart_HorizontalBars.isShown(props);
+        const isHorizontal = Ren.DateValueChart_HorizontalLayout.isShown(props);
         const pixels = [];
 
         for (let i = 0; i < ticks.length; i++) {
@@ -76,7 +76,7 @@ Ren.DateValueChart_Gridlines = (() => {
             "pointer-events": "none"
         });
 
-        const isHorizontal = Ren.DateValueChart_HorizontalBars.isShown(props);
+        const isHorizontal = Ren.DateValueChart_HorizontalLayout.isShown(props);
 
         for (let i = 0; i < pixels.length; i++) {
 

@@ -71,12 +71,12 @@ describe("Ren.DateValueChart_Gridlines", () => {
         expect(props.chartGroup.firstChild.getAttribute("class")).toBe("ren-gridlines");
     });
 
-    test("render_HorizontalBars_VerticalLinePerTickLeavingOutPlotLeft", () => {
+    test("render_Horizontal_VerticalLinePerTickLeavingOutPlotLeft", () => {
 
         // Ranged across the plot's 300 width for bars drawn across it.
         const scale = { getTicks: () => [0, 50, 100], getPixel: value => value * 3 };
         const props = makeProps({
-            barOrientation: "Horizontal",
+            chartOrientation: "Horizontal",
             axes: { leftAxis: { yScale: scale }, rightAxis: { yScale: scale }, hiddenAxis: {} }
         });
 

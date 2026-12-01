@@ -13,7 +13,7 @@ Ren.DateValueChart_YScales = (() => {
 
         const domain = [Ren.DateValueChart_ValueAxisFit.getDomainMin(axis), axis.yExtent[1]];
         // Bars drawn across the plot read their values from left to right.
-        const range = Ren.DateValueChart_HorizontalBars.isShown(props)
+        const range = Ren.DateValueChart_HorizontalLayout.isShown(props)
             ? [0, props.innerWidth]
             : [props.innerHeight, 0];
 

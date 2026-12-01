@@ -319,7 +319,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
     /**
      * Gets the bar a path draws, or null where it isn't the plain rectangle bars are drawn as.  A
-     * bar running across is isAcross, its width running from its base, at x, to its end.
+     * horizontal bar is isHorizontal, its width running from its base, at x, to its end.
      */
     const parseBarPath = (pathData) => {
 
@@ -332,7 +332,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
                 y: Number(match[2]),
                 width: Number(match[3]),
                 height: Number(match[4]),
-                isAcross: false
+                isHorizontal: false
             };
         }
 
@@ -348,7 +348,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
             y,
             width: Number(acrossMatch[3]) - x,
             height: Number(acrossMatch[4]) - y,
-            isAcross: true
+            isHorizontal: true
         };
     };
 
@@ -358,7 +358,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
      */
     const getBarMarkPath = (bar, startShare, endShare) => {
 
-        if (bar.isAcross) {
+        if (bar.isHorizontal) {
 
             const nearX = bar.x + bar.width * startShare;
             const farX = bar.x + bar.width * endShare;
@@ -380,7 +380,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
      */
     const getBarGroovePath = (bar, shares) => {
 
-        if (bar.isAcross) {
+        if (bar.isHorizontal) {
 
             let acrossPath = "";
 
@@ -648,8 +648,8 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
                 addPendingLabel(props, seriesIndex, subdivisions[i], {
                     barNode,
-                    isAcross: bar.isAcross,
-                    isDown: bar.isAcross ? bar.width < 0 : bar.height < 0,
+                    isHorizontal: bar.isHorizontal,
+                    isDown: bar.isHorizontal ? bar.width < 0 : bar.height < 0,
                     startShare,
                     endShare
                 });
@@ -658,7 +658,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
             }
 
             // A groove down a bar running across faces away from the light, to its right.
-            if (bar.isAcross) {
+            if (bar.isHorizontal) {
                 appendGroove(barNode, getBarGroovePath(bar, grooveShares), 1, 0);
             }
             else {
@@ -1015,8 +1015,8 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
                 fullText: label.fullText,
                 prefixLengths: measurement.prefixLengths,
                 thickness: measurement.thickness * GLYPH_HEIGHT_FRACTION,
-                bandWidthPx: label.isAcross ? bandShare * bandWidthPx : bandWidthPx,
-                bandHeightPx: label.isAcross ? bottom - top : bandShare * (bottom - top)
+                bandWidthPx: label.isHorizontal ? bandShare * bandWidthPx : bandWidthPx,
+                bandHeightPx: label.isHorizontal ? bottom - top : bandShare * (bottom - top)
             });
 
             if (!fit) {
@@ -1028,7 +1028,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
             let x = left + bandWidthPx / 2;
             let y;
 
-            if (label.isAcross) {
+            if (label.isHorizontal) {
 
                 x = label.isDown
                     ? left + bandWidthPx - middleShare * bandWidthPx

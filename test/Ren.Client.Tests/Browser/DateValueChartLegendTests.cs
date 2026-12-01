@@ -484,7 +484,7 @@ public class DateValueChartLegendTests : BrowserTest
         await input.PressAsync("Enter");
         await Ren.WaitUntilLoadedAsync();
 
-        await Poll(LimitTextAsync).ToMatch(new Regex(@"^top 2 of \d+$"));
+        await Poll(LimitTextAsync).ToMatch(new Regex(@"^top 2 of \d+ series$"));
 
         // The top two and the "Other" series gathering the rest.
         Expect(await SeriesCountAsync()).ToBe(3);
@@ -500,10 +500,10 @@ public class DateValueChartLegendTests : BrowserTest
         var slider = Ren.Root.Locator(".qa-ren-number-editor-slider");
 
         await slider.FillAsync("1");
-        await Poll(LimitTextAsync).ToMatch(new Regex(@"^top 1 of \d+$"));
+        await Poll(LimitTextAsync).ToMatch(new Regex(@"^top 1 of \d+ series$"));
 
         await slider.FillAsync(await slider.GetAttributeAsync("max") ?? "");
-        await Poll(LimitTextAsync).ToMatch(new Regex(@"^all \d+$"));
+        await Poll(LimitTextAsync).ToMatch(new Regex(@"^all \d+ series$"));
         await Poll(SeriesCountAsync).ToBe(seriesCount);
     }
 
@@ -518,7 +518,7 @@ public class DateValueChartLegendTests : BrowserTest
         var slider = Ren.Root.Locator(".qa-ren-number-editor-slider");
 
         await slider.FillAsync(await slider.GetAttributeAsync("max") ?? "");
-        await Poll(LimitTextAsync).ToMatch(new Regex(@"^all \d+$"));
+        await Poll(LimitTextAsync).ToMatch(new Regex(@"^all \d+ series$"));
         await Page.Mouse.ClickAsync(5, 5);
 
         var layout = await EvaluateAsync<LegendLayout>("""

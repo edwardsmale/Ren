@@ -548,13 +548,13 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         ]
     };
 
-    const BarOrientation = Ren.DateValueChart_HorizontalBars.BarOrientation;
+    const ChartOrientation = Ren.DateValueChart_HorizontalLayout.ChartOrientation;
 
-    const buildBarOrientationOption = (text, orientation, title) => ({
+    const buildChartOrientationOption = (text, orientation, title) => ({
         text,
         title,
-        action: () => setChartProperty("barOrientation", orientation, props.redrawChart),
-        ticked: () => (props.barOrientation || BarOrientation.Vertical) === orientation
+        action: () => setChartProperty("chartOrientation", orientation, props.redrawChart),
+        ticked: () => (props.chartOrientation || ChartOrientation.Vertical) === orientation
     });
 
     const ORIENTED_CHART_TYPES = [
@@ -580,14 +580,14 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
             return false;
         },
         submenu: [
-            buildBarOrientationOption(
+            buildChartOrientationOption(
                 "Vertical",
-                BarOrientation.Vertical,
+                ChartOrientation.Vertical,
                 "Draws the bars, lines or dots up from the dates or categories along the bottom"
             ),
-            buildBarOrientationOption(
+            buildChartOrientationOption(
                 "Horizontal",
-                BarOrientation.Horizontal,
+                ChartOrientation.Horizontal,
                 "Draws the bars, lines or dots across from the dates or categories down the "
                 + "left, with the values along the bottom"
             )

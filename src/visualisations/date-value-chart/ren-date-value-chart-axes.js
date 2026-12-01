@@ -116,8 +116,8 @@ Ren.DateValueChart_Axes = (() => {
      */
     const getValueTickCount = props => {
 
-        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
-            return Ren.DateValueChart_HorizontalBars.getValueTickCount(props);
+        if (Ren.DateValueChart_HorizontalLayout.isShown(props)) {
+            return Ren.DateValueChart_HorizontalLayout.getValueTickCount(props);
         }
 
         if (!(props.scaleY > 0)) return MAX_VALUE_TICK_COUNT;
@@ -183,9 +183,9 @@ Ren.DateValueChart_Axes = (() => {
      */
     const drawValueAxis = (props, axisGroup, axis, isRight) => {
 
-        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
+        if (Ren.DateValueChart_HorizontalLayout.isShown(props)) {
 
-            Ren.DateValueChart_HorizontalBars.drawValueAxis(
+            Ren.DateValueChart_HorizontalLayout.drawValueAxis(
                 props,
                 axisGroup,
                 axis,
@@ -298,10 +298,10 @@ Ren.DateValueChart_Axes = (() => {
 
         // Bars drawn across the plot are named down its left, and read off value axes along its
         // bottom and top.
-        const isHorizontal = Ren.DateValueChart_HorizontalBars.isShown(props);
+        const isHorizontal = Ren.DateValueChart_HorizontalLayout.isShown(props);
 
         if (isHorizontal) {
-            Ren.DateValueChart_HorizontalBars.renderCategoryAxis(props);
+            Ren.DateValueChart_HorizontalLayout.renderCategoryAxis(props);
         }
         else {
 

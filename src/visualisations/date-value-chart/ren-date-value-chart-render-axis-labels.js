@@ -236,7 +236,7 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
         const showRightHeading = props.showRightAxisHeading !== false && !isPies;
 
         // Headings beneath and above bars drawn across the plot read across as their axes do.
-        const isHorizontal = Ren.DateValueChart_HorizontalBars.isShown(props);
+        const isHorizontal = Ren.DateValueChart_HorizontalLayout.isShown(props);
         const leftRotation = isHorizontal ? 0 : -90;
         const rightRotation = isHorizontal ? 0 : 90;
 

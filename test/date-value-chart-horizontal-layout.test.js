@@ -1,6 +1,6 @@
-describe("Ren.DateValueChart_HorizontalBars", () => {
+describe("Ren.DateValueChart_HorizontalLayout", () => {
 
-    const HorizontalBars = Ren.DateValueChart_HorizontalBars;
+    const HorizontalLayout = Ren.DateValueChart_HorizontalLayout;
     const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
     // A scale from 0 to 100 across a plot 200 wide.
@@ -20,7 +20,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             svg,
             chartGroup,
             guid: "horizontal-bars-test",
-            barOrientation: "Horizontal",
+            chartOrientation: "Horizontal",
             slotAxis: { type: Ren.DateValueChart_SlotAxis.XAxisType.Category, labels: ["A", "B"] },
             dateHeading: "Date",
             valueHeadings: ["Revenue"],
@@ -38,30 +38,30 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
         Revenue: revenue
     });
 
-    test("isShown_HorizontalBars_True", () => {
+    test("isShown_Horizontal_True", () => {
 
-        expect(HorizontalBars.isShown(makeProps())).toBe(true);
+        expect(HorizontalLayout.isShown(makeProps())).toBe(true);
     });
 
-    test("isShown_VerticalBars_False", () => {
+    test("isShown_Vertical_False", () => {
 
-        expect(HorizontalBars.isShown(makeProps({ barOrientation: "Vertical" }))).toBe(false);
+        expect(HorizontalLayout.isShown(makeProps({ chartOrientation: "Vertical" }))).toBe(false);
     });
 
     test("isShown_NoOrientation_False", () => {
 
-        expect(HorizontalBars.isShown(makeProps({ barOrientation: undefined }))).toBe(false);
+        expect(HorizontalLayout.isShown(makeProps({ chartOrientation: undefined }))).toBe(false);
     });
 
     test("truncateLabel_FitsWithin150px_Unchanged", () => {
 
-        expect(HorizontalBars.truncateLabel("Stationery", 12)).toBe("Stationery");
+        expect(HorizontalLayout.truncateLabel("Stationery", 12)).toBe("Stationery");
     });
 
     test("truncateLabel_WiderThan150px_CutShortWithEllipsisWithin150px", () => {
 
         const label = "Office furniture, chairs, desks and filing cabinets";
-        const truncated = HorizontalBars.truncateLabel(label, 12);
+        const truncated = HorizontalLayout.truncateLabel(label, 12);
 
         expect(truncated.endsWith("…")).toBe(true);
         expect(label.startsWith(truncated.slice(0, -1))).toBe(true);
@@ -77,7 +77,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             }
         });
 
-        expect(HorizontalBars.getCategoryLabelWidthPx(props)).toBe(150);
+        expect(HorizontalLayout.getCategoryLabelWidthPx(props)).toBe(150);
     });
 
     test("getCategoryLabelWidthPx_ShortNames_WidestName", () => {
@@ -86,16 +86,16 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
         const fontSizePx = Ren.DateValueChart_StyleBuilders.axisTickLabelClasses[0]
             .defaultFontSizePx;
 
-        expect(HorizontalBars.getCategoryLabelWidthPx(props))
+        expect(HorizontalLayout.getCategoryLabelWidthPx(props))
             .toBe(Math.ceil(Ren.TextUtils.measureText("A") * fontSizePx / 12));
     });
 
     test("getMarginsPx_SingleAxis_NamesOnLeftAndDefaultTop", () => {
 
         const props = makeProps({ showLeftAxisHeading: false });
-        const margins = HorizontalBars.getMarginsPx(props, 1);
+        const margins = HorizontalLayout.getMarginsPx(props, 1);
 
-        expect(margins.left).toBe(HorizontalBars.getCategoryLabelWidthPx(props) + 19);
+        expect(margins.left).toBe(HorizontalLayout.getCategoryLabelWidthPx(props) + 19);
         expect(margins.top).toBe(20);
         expect(margins.bottom).toBeGreaterThan(9);
     });
@@ -104,7 +104,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
 
         const props = makeProps();
 
-        HorizontalBars.renderSeries(props, [row(0, 50), row(1, 25)]);
+        HorizontalLayout.renderSeries(props, [row(0, 50), row(1, 25)]);
 
         const bars = props.chartGroup.querySelectorAll(".ren-bar.ren-horizontal path");
 
@@ -119,7 +119,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
 
         const props = makeProps();
 
-        HorizontalBars.renderSeries(props, [row(1, 25)]);
+        HorizontalLayout.renderSeries(props, [row(1, 25)]);
 
         const title = props.chartGroup.querySelector(".ren-bar.ren-horizontal title");
 
@@ -130,7 +130,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
 
         const props = makeProps();
 
-        HorizontalBars.renderSeries(props, [row(5, 25)]);
+        HorizontalLayout.renderSeries(props, [row(5, 25)]);
 
         expect(props.chartGroup.querySelectorAll(".ren-bar").length).toBe(0);
     });
@@ -145,7 +145,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             barLayout: Ren.BarLayoutEnum.Stacked
         });
 
-        HorizontalBars.renderSeries(props, [{ Date: row(0).Date, Revenue: 30, Cost: 20 }]);
+        HorizontalLayout.renderSeries(props, [{ Date: row(0).Date, Revenue: 30, Cost: 20 }]);
 
         const costBar = props.chartGroup.querySelector(".ren-series-2 .ren-bar path");
 
@@ -159,7 +159,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             seriesTypeStrings: ["line"]
         });
 
-        HorizontalBars.renderSeries(props, [row(0, 50), row(1, 25)]);
+        HorizontalLayout.renderSeries(props, [row(0, 50), row(1, 25)]);
 
         const lines = props.chartGroup.querySelectorAll(".ren-line.ren-horizontal");
 
@@ -183,7 +183,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             seriesTypeStrings: ["line", "line"]
         });
 
-        HorizontalBars.renderSeries(props, [{ Date: row(0).Date, Revenue: 30, Cost: 20 }]);
+        HorizontalLayout.renderSeries(props, [{ Date: row(0).Date, Revenue: 30, Cost: 20 }]);
 
         const costLine = props.chartGroup
             .querySelector(".ren-series-2 .ren-data-series__line-path");
@@ -202,7 +202,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             }
         });
 
-        HorizontalBars.renderCategoryAxis(props);
+        HorizontalLayout.renderCategoryAxis(props);
 
         const texts = props.chartGroup.querySelectorAll(".ren-category-axis text");
 
@@ -216,8 +216,8 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
 
         const props = makeProps();
 
-        HorizontalBars.renderCategoryAxis(props);
-        HorizontalBars.thinCategoryAxisLabels(props, 1);
+        HorizontalLayout.renderCategoryAxis(props);
+        HorizontalLayout.thinCategoryAxisLabels(props, 1);
 
         const ticks = props.chartGroup.querySelectorAll(".ren-category-axis .tick");
 
@@ -234,10 +234,10 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             }
         });
 
-        HorizontalBars.renderCategoryAxis(props);
+        HorizontalLayout.renderCategoryAxis(props);
 
         // Drawn 50 high, each band is 5 high, so two lines of text cover five bands.
-        HorizontalBars.thinCategoryAxisLabels(props, 0.5);
+        HorizontalLayout.thinCategoryAxisLabels(props, 0.5);
 
         const ticks = props.chartGroup.querySelectorAll(".ren-category-axis .tick");
         const shown = [];
@@ -265,7 +265,7 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
             }
         });
 
-        HorizontalBars.renderCategoryAxis(props);
+        HorizontalLayout.renderCategoryAxis(props);
 
         expect(props.chartGroup.querySelectorAll(".ren-category-axis .tick").length).toBe(3);
     });

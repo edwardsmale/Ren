@@ -1,15 +1,15 @@
 /**
- * Draws a bar chart's bars across the plot rather than up it: a band down the left for each
- * category, bin or period, named there, with the values read off an axis along the bottom, and the
- * right axis' values off one along the top.  A chart is drawn this way where its barOrientation is
- * "Horizontal".
+ * Draws a chart across the plot rather than up it: a band down the left for each category, bin or
+ * period, named there, its bars, lines and dots running across it, with the values read off an axis
+ * along the bottom, and the right axis' values off one along the top.  A chart is drawn this way
+ * where its chartOrientation is "Horizontal".
  *
  * The value axes' scales are ranged across the plot's width rather than up its height (see
  * Ren.DateValueChart_YScales), so the axes, gridlines and labels read them as they are.
  */
-Ren.DateValueChart_HorizontalBars = (() => {
+Ren.DateValueChart_HorizontalLayout = (() => {
 
-    const BarOrientation = {
+    const ChartOrientation = {
         Vertical: "Vertical",
         Horizontal: "Horizontal"
     };
@@ -40,6 +40,14 @@ Ren.DateValueChart_HorizontalBars = (() => {
     // The gap between a bar's end and its value label.
     const VALUE_LABEL_GAP_PX = 4;
 
+    // Where a value label goes: beyond the end of its mark, before it, or within it, with the text
+    // anchored and offset, in visual pixels, to suit.
+    const VALUE_LABEL_PLACEMENTS = {
+        after: { anchor: "start", offsetPx: VALUE_LABEL_GAP_PX },
+        before: { anchor: "end", offsetPx: -VALUE_LABEL_GAP_PX },
+        inside: { anchor: "middle", offsetPx: 0 }
+    };
+
     // How far apart (in visual pixels) the value axis' ticks are wanted, being as wide as their
     // labels rather than as tall, and the fewest and most it ticks at.
     const VALUE_TICK_SPACING_PX = 80;
@@ -49,10 +57,10 @@ Ren.DateValueChart_HorizontalBars = (() => {
     const CATEGORY_AXIS_CLASS = "ren-category-axis";
 
     /**
-     * Gets a value indicating whether the chart draws its bars across the plot: one whose bars are
-     * turned on their side, and not drawn as pies.
+     * Gets a value indicating whether the chart is drawn across the plot: one turned on its side,
+     * and not drawn as pies.
      */
-    const isShown = props => props?.barOrientation === BarOrientation.Horizontal
+    const isShown = props => props?.chartOrientation === ChartOrientation.Horizontal
         && !Ren.DateValueChart_Pies.isShown(props);
 
     const toSingleLine = label => String(label ?? "").replace(/\n/g, " ");
@@ -248,6 +256,17 @@ Ren.DateValueChart_HorizontalBars = (() => {
         return Math.ceil(Math.max(reachPx + EDGE_GAP_PX / 2, EDGE_GAP_PX));
     };
 
+    const formatValue = (props, seriesIndex, value) => Ren.ValueFormatter.formatValue(
+        value,
+        null,
+        props.valueColumnFormats?.[seriesIndex],
+        props.valueColumnFormatFunctions?.[seriesIndex],
+        null,
+        null,
+        null,
+        null
+    ) ?? "";
+
     /**
      * Gets the room the widest value label takes beyond the end of the longest bar, or none where
      * no series shows its values.
@@ -267,18 +286,7 @@ Ren.DateValueChart_HorizontalBars = (() => {
 
             if (!isFinite(max)) continue;
 
-            const text = Ren.ValueFormatter.formatValue(
-                max,
-                null,
-                props.valueColumnFormats?.[index],
-                props.valueColumnFormatFunctions?.[index],
-                null,
-                null,
-                null,
-                null
-            );
-
-            widestPx = Math.max(widestPx, measureTextPx(String(text ?? ""), 12));
+            widestPx = Math.max(widestPx, measureTextPx(formatValue(props, index, max), 12));
         }
 
         return widestPx > 0 ? Math.ceil(widestPx + VALUE_LABEL_GAP_PX) : 0;
@@ -384,17 +392,6 @@ Ren.DateValueChart_HorizontalBars = (() => {
     const getSeriesLabel = (props, seriesIndex) =>
         props.series?.[seriesIndex]?.label || props.valueHeadings[seriesIndex];
 
-    const formatValue = (props, seriesIndex, value) => Ren.ValueFormatter.formatValue(
-        value,
-        null,
-        props.valueColumnFormats?.[seriesIndex],
-        props.valueColumnFormatFunctions?.[seriesIndex],
-        null,
-        null,
-        null,
-        null
-    ) ?? "";
-
     const getTooltipText = (props, seriesIndex, bandLabel, value) => {
 
         const valueLabel = Ren.ValueFormatter.formatValueSimple(
@@ -421,66 +418,51 @@ Ren.DateValueChart_HorizontalBars = (() => {
         return scale.getPixel(Math.min(Math.max(0, low), high));
     };
 
-    const appendBar = (props, seriesGroup, seriesIndex, dataIndex, d, value, bandLabel, bounds) => {
+    /**
+     * Appends the group holding a row's mark for a series, which carries the row and a tooltip
+     * naming its band and value.
+     */
+    const appendMarkGroup = (props, dataGroup, className, seriesIndex, row) => {
 
-        const { x0, x1, y, height } = bounds;
-
-        const bar = Ren.Svg.append(seriesGroup, "g", {
-            "class": "ren-bar ren-horizontal",
-            "data-index": dataIndex,
+        const group = Ren.Svg.append(dataGroup, "g", {
+            "class": className,
+            "data-index": row.dataIndex,
             "data-series": seriesIndex + 1
         });
 
-        Ren.Svg.setDatum(bar, d);
+        Ren.Svg.setDatum(group, row.d);
 
-        // Drawn from its base to its end, the way its subdivisions run from.
-        Ren.Svg.append(bar, "path", {
-            "class": "ren-data-series__bar",
-            "d": `M${x0},${y}H${x1}V${y + height}H${x0}Z`
-        });
+        Ren.Svg.append(group, "title").textContent =
+            getTooltipText(props, seriesIndex, row.bandLabel, row.value);
 
-        Ren.Svg.append(bar, "title").textContent =
-            getTooltipText(props, seriesIndex, bandLabel, value);
+        return group;
     };
 
-    const appendDot = (props, seriesGroup, seriesIndex, dataIndex, d, value, bandLabel, centre) => {
+    const appendCircle = (props, parentNode, seriesIndex, x, y) => {
 
-        const { x, y } = centre;
-
-        const point = Ren.Svg.append(seriesGroup, "g", {
-            "class": "ren-point",
-            "data-index": dataIndex,
-            "data-series": seriesIndex + 1
-        });
-
-        Ren.Svg.setDatum(point, d);
-
-        Ren.Svg.append(point, "circle", {
+        Ren.Svg.append(parentNode, "circle", {
             "class": "ren-data-series__point",
             "cx": x,
             "cy": y,
             "r": Ren.DateValueChart_Render.getPointRadius(props, seriesIndex)
         });
-
-        Ren.Svg.append(point, "title").textContent =
-            getTooltipText(props, seriesIndex, bandLabel, value);
     };
 
-    /**
-     * Appends a line series' line for a row: a stem across from its base to its value, with a
-     * circle on the end.
-     */
-    const appendLine = (props, seriesGroup, seriesIndex, dataIndex, d, value, bandLabel, ends) => {
+    // Drawn from its base to its end, the way its subdivisions run from.
+    const appendBar = (props, dataGroup, seriesIndex, row, x0, x1, y, height) => {
 
-        const { x0, x1, y } = ends;
+        const bar = appendMarkGroup(props, dataGroup, "ren-bar ren-horizontal", seriesIndex, row);
 
-        const line = Ren.Svg.append(seriesGroup, "g", {
-            "class": "ren-line ren-horizontal",
-            "data-index": dataIndex,
-            "data-series": seriesIndex + 1
+        Ren.Svg.append(bar, "path", {
+            "class": "ren-data-series__bar",
+            "d": `M${x0},${y}H${x1}V${y + height}H${x0}Z`
         });
+    };
 
-        Ren.Svg.setDatum(line, d);
+    // A stem across from its base to its value, with a circle on the end.
+    const appendLine = (props, dataGroup, seriesIndex, row, x0, x1, y) => {
+
+        const line = appendMarkGroup(props, dataGroup, "ren-line ren-horizontal", seriesIndex, row);
 
         Ren.Svg.append(line, "path", {
             "class": "ren-data-series__line-path",
@@ -489,52 +471,47 @@ Ren.DateValueChart_HorizontalBars = (() => {
             "stroke-linecap": "round"
         });
 
-        Ren.Svg.append(line, "circle", {
-            "class": "ren-data-series__point",
-            "cx": x1,
-            "cy": y,
-            "r": Ren.DateValueChart_Render.getPointRadius(props, seriesIndex)
-        });
+        appendCircle(props, line, seriesIndex, x1, y);
+    };
 
-        Ren.Svg.append(line, "title").textContent =
-            getTooltipText(props, seriesIndex, bandLabel, value);
+    const appendDot = (props, dataGroup, seriesIndex, row, x, y) => {
+
+        const point = appendMarkGroup(props, dataGroup, "ren-point", seriesIndex, row);
+
+        appendCircle(props, point, seriesIndex, x, y);
     };
 
     /**
-     * Appends a value label: just beyond the end of its bar, or within a stacked bar's segment.
-     * The wrapper is placed in the plot's units and the text offset from it in visual pixels, as
-     * a label's text is drawn at its own size whatever the chart's scale.
+     * Appends a value label: beyond the end of its mark, before it where the mark runs back from
+     * its base, or within a stacked bar's segment.  The wrapper is placed in the plot's units and
+     * the text offset from it in visual pixels, as a label's text is drawn at its own size whatever
+     * the chart's scale.
      */
     const appendValueLabel = (props, labelsGroup, seriesIndex, value, x, y, placement) => {
-
-        const isInside = placement === "inside";
-        const isBeforeEnd = placement === "before";
 
         const wrapper = Ren.Svg.append(labelsGroup, "g", {
             "class": "ren-text-wrapper",
             "transform": `translate(${x}, ${y})`
         });
 
-        const offsetPx = isInside ? 0 : (isBeforeEnd ? -VALUE_LABEL_GAP_PX : VALUE_LABEL_GAP_PX);
-
-        let anchor = "start";
-
-        if (isInside) anchor = "middle";
-        else if (isBeforeEnd) anchor = "end";
-
         const text = Ren.Svg.append(wrapper, "text", {
-            "class": isInside
+            "class": placement === VALUE_LABEL_PLACEMENTS.inside
                 ? "ren-bar-value-label ren-bar-value-label--inside"
                 : "ren-bar-value-label",
             "x": 0,
             "y": 0,
             "dy": "0.32em",
-            "text-anchor": anchor,
-            "transform": `translate(${offsetPx}, 0)`
+            "text-anchor": placement.anchor,
+            "transform": `translate(${placement.offsetPx}, 0)`
         });
 
         text.textContent = formatValue(props, seriesIndex, value);
     };
+
+    // Gets where a value label goes beyond the end of a mark running from x0 to x1.
+    const getEndPlacement = (x0, x1) => x1 < x0
+        ? VALUE_LABEL_PLACEMENTS.before
+        : VALUE_LABEL_PLACEMENTS.after;
 
     /**
      * Gets the series drawn, in the order they are drawn: in a slot whose series are overlayed,
@@ -559,12 +536,17 @@ Ren.DateValueChart_HorizontalBars = (() => {
         return seriesIndexes.slice().sort((a, b) => averages.get(b) - averages.get(a));
     };
 
-    const createSeriesGroups = (props, seriesIndex, typeClass) => {
+    /**
+     * Draws a series into groups of its own, calling drawRow(groups, row) for each row it plots,
+     * one with a value in a band: { d, dataIndex, bandIndex, bandLabel, value }.  Returns the
+     * groups, { dataGroup, labelsGroup }, its marks being in the first.
+     */
+    const drawSeries = (props, data, bands, seriesIndex, typeClass, drawRow) => {
 
-        const seriesNum = seriesIndex + 1;
+        const seriesNumber = seriesIndex + 1;
         const seriesGroup = Ren.Svg.append(props.chartGroup, "g", {
-            "class": `ren-series-${seriesNum}`,
-            "data-series": seriesNum
+            "class": `ren-series-${seriesNumber}`,
+            "data-series": seriesNumber
         });
 
         const dataGroup = Ren.Svg.append(seriesGroup, "g", {
@@ -572,13 +554,35 @@ Ren.DateValueChart_HorizontalBars = (() => {
         });
 
         const seriesLabelsGroup = Ren.DateValueChart_RenderValueLabels
-            .getSeriesLabelsGroup(props, `.ren-series-${seriesNum}`);
+            .getSeriesLabelsGroup(props, `.ren-series-${seriesNumber}`);
         const labelsGroup = Ren.Svg.append(seriesLabelsGroup, "g", {
             "class": "ren-horizontal-bar-value-labels"
         });
 
-        return { dataGroup, labelsGroup };
+        const groups = { dataGroup, labelsGroup };
+        const valueFn = getValueFn(props, seriesIndex);
+
+        for (let dataIndex = 0; dataIndex < data.length; dataIndex++) {
+
+            const d = data[dataIndex];
+            const bandIndex = getBandIndex(props, bands, d);
+            const value = valueFn(d);
+
+            if (bandIndex == null || value == null || isNaN(value)) continue;
+
+            drawRow(groups, { d, dataIndex, bandIndex, bandLabel: bands.labels[bandIndex], value });
+        }
+
+        Ren.DateValueChart_OtherSeries.addTooltip(dataGroup, props, seriesIndex);
+
+        return groups;
     };
+
+    /**
+     * Gets the room down each band its bars, or lines, are spread across, centred in the band.
+     */
+    const getMarksHeight = (props, bandHeight) =>
+        bandHeight * (1 - BAND_PADDING) * (props.barNarrowingRatio || 1);
 
     /**
      * Draws the bar series across the plot, each band's bars in it: side by side, overlayed or
@@ -595,7 +599,7 @@ Ren.DateValueChart_HorizontalBars = (() => {
         const slotCount = Math.max(barSlots.slotCount, 1);
 
         const bandHeight = getBandHeight(props, bands);
-        const barsHeight = bandHeight * (1 - BAND_PADDING) * (props.barNarrowingRatio || 1);
+        const barsHeight = getMarksHeight(props, bandHeight);
         const slotHeight = barsHeight / slotCount;
 
         // Where each stack in each slot has reached, by data index, for a stacked layout.
@@ -613,74 +617,58 @@ Ren.DateValueChart_HorizontalBars = (() => {
             const slot = barSlots.slotBySeriesIndex[seriesIndex] ?? 0;
             const scale = getScale(props, seriesIndex);
             const basePixel = getBasePixel(scale);
-            const valueFn = getValueFn(props, seriesIndex);
-            const groups = createSeriesGroups(props, seriesIndex, "ren-data-series--bar");
 
-            for (let dataIndex = 0; dataIndex < data.length; dataIndex++) {
+            const drawRow = (groups, row) => {
 
-                const d = data[dataIndex];
-                const bandIndex = getBandIndex(props, bands, d);
-                const value = valueFn(d);
-
-                if (bandIndex == null || value == null || isNaN(value)) continue;
-
-                const bandCentre = (bandIndex + 0.5) * bandHeight;
-                const y = bandCentre - barsHeight / 2 + slot * slotHeight;
+                const y = (row.bandIndex + 0.5) * bandHeight - barsHeight / 2 + slot * slotHeight;
 
                 let x0 = basePixel;
-                let x1 = scale.getPixel(value);
+                let x1 = scale.getPixel(row.value);
 
                 if (isStacked) {
 
-                    const stackBase = stackTotals[slot][dataIndex];
+                    const stackBase = stackTotals[slot][row.dataIndex];
 
-                    stackTotals[slot][dataIndex] = stackBase + value;
+                    stackTotals[slot][row.dataIndex] = stackBase + row.value;
                     x0 = scale.getPixel(stackBase);
-                    x1 = scale.getPixel(stackBase + value);
+                    x1 = scale.getPixel(stackBase + row.value);
                 }
 
-                if (!isFinite(x0) || !isFinite(x1)) continue;
+                if (!isFinite(x0) || !isFinite(x1)) return;
 
-                appendBar(
-                    props,
-                    groups.dataGroup,
-                    seriesIndex,
-                    dataIndex,
-                    d,
-                    value,
-                    bands.labels[bandIndex],
-                    { x0, x1, y, height: slotHeight }
-                );
+                appendBar(props, groups.dataGroup, seriesIndex, row, x0, x1, y, slotHeight);
 
-                // A stacked segment's value is labelled within it, and any other bar's beyond its
-                // end, which is before its base where the value is negative.
-                let labelX = x1;
-                let placement = x1 < x0 ? "before" : "after";
-
+                // A stacked segment's value is labelled within it.
                 if (isStacked) {
 
-                    labelX = (x0 + x1) / 2;
-                    placement = "inside";
+                    appendValueLabel(
+                        props,
+                        groups.labelsGroup,
+                        seriesIndex,
+                        row.value,
+                        (x0 + x1) / 2,
+                        y + slotHeight / 2,
+                        VALUE_LABEL_PLACEMENTS.inside
+                    );
                 }
+                else {
 
-                appendValueLabel(
-                    props,
-                    groups.labelsGroup,
-                    seriesIndex,
-                    value,
-                    labelX,
-                    y + slotHeight / 2,
-                    placement
-                );
-            }
+                    appendValueLabel(
+                        props,
+                        groups.labelsGroup,
+                        seriesIndex,
+                        row.value,
+                        x1,
+                        y + slotHeight / 2,
+                        getEndPlacement(x0, x1)
+                    );
+                }
+            };
 
-            Ren.DateValueChart_SeriesSubdivisions.renderBarMarks(
-                props,
-                groups.dataGroup,
-                seriesIndex
-            );
+            const { dataGroup } =
+                drawSeries(props, data, bands, seriesIndex, "ren-data-series--bar", drawRow);
 
-            Ren.DateValueChart_OtherSeries.addTooltip(groups.dataGroup, props, seriesIndex);
+            Ren.DateValueChart_SeriesSubdivisions.renderBarMarks(props, dataGroup, seriesIndex);
         }
 
         Ren.ChartElementSelection.setupSelectionHandlers(
@@ -699,7 +687,7 @@ Ren.DateValueChart_HorizontalBars = (() => {
         if (lineSeriesIndexes.length === 0) return;
 
         const bandHeight = getBandHeight(props, bands);
-        const linesHeight = bandHeight * (1 - BAND_PADDING) * (props.barNarrowingRatio || 1);
+        const linesHeight = getMarksHeight(props, bandHeight);
         const lineSpacing = linesHeight / lineSeriesIndexes.length;
 
         for (let index = 0; index < lineSeriesIndexes.length; index++) {
@@ -707,46 +695,29 @@ Ren.DateValueChart_HorizontalBars = (() => {
             const seriesIndex = lineSeriesIndexes[index];
             const scale = getScale(props, seriesIndex);
             const basePixel = getBasePixel(scale);
-            const valueFn = getValueFn(props, seriesIndex);
-            const groups = createSeriesGroups(props, seriesIndex, "ren-data-series--line");
 
-            for (let dataIndex = 0; dataIndex < data.length; dataIndex++) {
+            const drawRow = (groups, row) => {
 
-                const d = data[dataIndex];
-                const bandIndex = getBandIndex(props, bands, d);
-                const value = valueFn(d);
+                const y = (row.bandIndex + 0.5) * bandHeight - linesHeight / 2
+                    + (index + 0.5) * lineSpacing;
+                const x1 = scale.getPixel(row.value);
 
-                if (bandIndex == null || value == null || isNaN(value)) continue;
+                if (!isFinite(basePixel) || !isFinite(x1)) return;
 
-                const bandCentre = (bandIndex + 0.5) * bandHeight;
-                const y = bandCentre - linesHeight / 2 + (index + 0.5) * lineSpacing;
-                const x1 = scale.getPixel(value);
-
-                if (!isFinite(basePixel) || !isFinite(x1)) continue;
-
-                appendLine(
-                    props,
-                    groups.dataGroup,
-                    seriesIndex,
-                    dataIndex,
-                    d,
-                    value,
-                    bands.labels[bandIndex],
-                    { x0: basePixel, x1, y }
-                );
+                appendLine(props, groups.dataGroup, seriesIndex, row, basePixel, x1, y);
 
                 appendValueLabel(
                     props,
                     groups.labelsGroup,
                     seriesIndex,
-                    value,
+                    row.value,
                     x1,
                     y,
-                    x1 < basePixel ? "before" : "after"
+                    getEndPlacement(basePixel, x1)
                 );
-            }
+            };
 
-            Ren.DateValueChart_OtherSeries.addTooltip(groups.dataGroup, props, seriesIndex);
+            drawSeries(props, data, bands, seriesIndex, "ren-data-series--line", drawRow);
         }
     };
 
@@ -759,37 +730,29 @@ Ren.DateValueChart_HorizontalBars = (() => {
 
             const seriesIndex = dotSeriesIndexes[index];
             const scale = getScale(props, seriesIndex);
-            const valueFn = getValueFn(props, seriesIndex);
-            const groups = createSeriesGroups(props, seriesIndex, "ren-data-series--point");
+            const basePixel = getBasePixel(scale);
 
-            for (let dataIndex = 0; dataIndex < data.length; dataIndex++) {
+            const drawRow = (groups, row) => {
 
-                const d = data[dataIndex];
-                const bandIndex = getBandIndex(props, bands, d);
-                const value = valueFn(d);
+                const x = scale.getPixel(row.value);
+                const y = (row.bandIndex + 0.5) * bandHeight;
 
-                if (bandIndex == null || value == null || isNaN(value)) continue;
+                if (!isFinite(x)) return;
 
-                const x = scale.getPixel(value);
-                const y = (bandIndex + 0.5) * bandHeight;
+                appendDot(props, groups.dataGroup, seriesIndex, row, x, y);
 
-                if (!isFinite(x)) continue;
-
-                appendDot(
+                appendValueLabel(
                     props,
-                    groups.dataGroup,
+                    groups.labelsGroup,
                     seriesIndex,
-                    dataIndex,
-                    d,
-                    value,
-                    bands.labels[bandIndex],
-                    { x, y }
+                    row.value,
+                    x,
+                    y,
+                    getEndPlacement(basePixel, x)
                 );
+            };
 
-                appendValueLabel(props, groups.labelsGroup, seriesIndex, value, x, y, "after");
-            }
-
-            Ren.DateValueChart_OtherSeries.addTooltip(groups.dataGroup, props, seriesIndex);
+            drawSeries(props, data, bands, seriesIndex, "ren-data-series--point", drawRow);
         }
     };
 
@@ -930,7 +893,7 @@ Ren.DateValueChart_HorizontalBars = (() => {
     };
 
     return {
-        BarOrientation,
+        ChartOrientation,
         MAX_CATEGORY_LABEL_WIDTH_PX,
         CATEGORY_AXIS_CLASS,
         isShown,

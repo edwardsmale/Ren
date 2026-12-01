@@ -6,8 +6,7 @@
  */
 Ren.DateValueChart_SeriesLimit = (() => {
 
-    const STATUS_CLASS_NAME = "ren-date-value-chart-series-limit";
-    const PICKERS_CLASS_NAME = "ren-date-value-chart-column-pickers";
+    const PICKER_CLASS_NAME = "ren-date-value-chart-series-limit";
 
     // The limit a split making more series than this is held to.  A chart without dates draws a
     // bar per series rather than one per series per date, so has room for more.
@@ -100,7 +99,7 @@ Ren.DateValueChart_SeriesLimit = (() => {
     };
 
     /**
-     * Gets what the legend says of a limit, out of the number of series there are to limit where
+     * Gets what the picker says of a limit, out of the number of series there are to limit where
      * that is known.  A limit applied per value column is given the most series any column has.
      */
     const describe = (limit, seriesCount, seriesPerColumnCount) => {
@@ -111,11 +110,11 @@ Ren.DateValueChart_SeriesLimit = (() => {
         if (limit && !(mostLimitable > 0 && limit >= mostLimitable)) {
 
             return seriesPerColumnCount != null
-                ? `Showing top ${limit} per column${ofCount} series`
-                : `Showing top ${limit}${ofCount} series`;
+                ? `top ${limit} per column${ofCount} series`
+                : `top ${limit}${ofCount} series`;
         }
 
-        return seriesCount > 0 ? `Showing all ${seriesCount} series` : "Showing all series";
+        return seriesCount > 0 ? `all ${seriesCount} series` : "all series";
     };
 
     // Gets how many series the limit picks from: those not removed.
@@ -184,11 +183,9 @@ Ren.DateValueChart_SeriesLimit = (() => {
     };
 
     /**
-     * Opens an editor for the limit, with a spin box and a slider running up to the number of
+     * Opens an editor for the limit (see DateValueChart_LimitPicker), running up to the number of
      * series, the last of which shows them all, or up to MAX_EDITOR_LIMIT where there are more, or
-     * DATELESS_MAX_EDITOR_LIMIT for a chart without dates.  The chart is redrawn as the limit is
-     * changed, a typed one on Enter, and a burst of changes, as when the slider is dragged, is
-     * redrawn for the last of them only.  A click outside the editor closes it.
+     * DATELESS_MAX_EDITOR_LIMIT for a chart without dates.
      */
     const openEditor = (props, point) => {
 
@@ -196,41 +193,16 @@ Ren.DateValueChart_SeriesLimit = (() => {
         const isPerColumn = getSeriesPerColumnCount(props) != null;
         const maxLimit = Math.min(seriesCount, getMostShown(props.hasDateColumn));
         const limit = getLimit(props.visualisation);
-        let pendingLimit;
-        let isRedrawPending = false;
 
-        const applyPendingLimit = () => {
-
-            isRedrawPending = false;
-            setLimit(props, pendingLimit >= seriesCount ? null : pendingLimit);
-        };
-
-        Ren.CreateNumberEditorPopupWindow(
+        Ren.DateValueChart_LimitPicker.openEditor(
             "Series Shown",
+            isPerColumn
+                ? `Top series per column (of up to ${seriesCount})`
+                : `Top series (of ${seriesCount})`,
             limit ? Math.min(limit, maxLimit) : maxLimit,
-            value => {
-
-                pendingLimit = Math.min(maxLimit, Math.max(1, Math.round(value)));
-
-                if (isRedrawPending) return;
-
-                isRedrawPending = true;
-                setTimeout(applyPendingLimit, 0);
-            },
-            {
-                label: isPerColumn
-                    ? `Top series per column (of up to ${seriesCount})`
-                    : `Top series (of ${seriesCount})`,
-                min: 1,
-                max: maxLimit,
-                step: 1,
-                width: 200,
-                height: 90,
-                showSlider: true,
-                applyTypedValuesOnEnter: true,
-                closeWhenFocusLost: true,
-                centredOnPoint: point
-            }
+            maxLimit,
+            point,
+            pendingLimit => setLimit(props, pendingLimit >= seriesCount ? null : pendingLimit)
         );
     };
 
@@ -261,47 +233,15 @@ Ren.DateValueChart_SeriesLimit = (() => {
      */
     const render = (props, container) => {
 
-        const limit = getShownLimit(props);
-        const seriesCount = getSeriesCount(props);
-
         if (!isOffered(props)) return;
 
-        const status = Ren.HtmlUtils.create("button")
-            ._addClass(PICKERS_CLASS_NAME + "__picker")
-            ._addClass(STATUS_CLASS_NAME)
-            ._addClass("js-ren-context-menu-button")
-            ._set("type", "button")
-            ._set("title", "Limit the series shown");
-
-        const description = describe(limit, seriesCount, getSeriesPerColumnCount(props));
-
-        status.appendChild(
-            Ren.HtmlUtils.create("span")
-                ._addClass(PICKERS_CLASS_NAME + "__label")
-                ._textContent("Show:")
+        Ren.DateValueChart_LimitPicker.render(
+            container,
+            PICKER_CLASS_NAME,
+            "Limit the series shown",
+            describe(getShownLimit(props), getSeriesCount(props), getSeriesPerColumnCount(props)),
+            point => openEditor(props, point)
         );
-
-        status.appendChild(
-            Ren.HtmlUtils.create("span")
-                ._addClass(PICKERS_CLASS_NAME + "__value")
-                ._textContent(description.replace(/^Showing /, "").replace(/ series$/, ""))
-        );
-
-        status.appendChild(
-            Ren.HtmlUtils.create("span")
-                ._addClass(PICKERS_CLASS_NAME + "__pencil")
-                ._textContent("✎")
-        );
-
-        // Kept from the chart beneath, which may start a drag or selection on it.
-        status.addEventListener("mousedown", e => e.stopPropagation());
-        status.addEventListener("click", e => {
-
-            e.stopPropagation();
-            openEditor(props, { x: e.pageX, y: e.pageY });
-        });
-
-        container.appendChild(status);
     };
 
     return {

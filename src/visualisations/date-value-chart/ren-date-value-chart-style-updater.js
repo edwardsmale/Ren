@@ -273,9 +273,9 @@ Ren.DateValueChart_StyleUpdater = (() => {
         let leftLabel = { x: leftLabelX, y: labelY };
         let rightLabel = { x: rightLabelX, y: labelY };
 
-        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
+        if (Ren.DateValueChart_HorizontalLayout.isShown(props)) {
 
-            const positions = Ren.DateValueChart_HorizontalBars.getHeadingPositions(
+            const positions = Ren.DateValueChart_HorizontalLayout.getHeadingPositions(
                 props,
                 scaleX,
                 scaleY,
@@ -553,7 +553,7 @@ Ren.DateValueChart_StyleUpdater = (() => {
         // The tick length and the room for date axis labels both follow the scale just written, so
         // are settled here rather than at render.
         setDateAxisTickLength(props, scaleY);
-        Ren.DateValueChart_HorizontalBars.thinCategoryAxisLabels(props, scaleY);
+        Ren.DateValueChart_HorizontalLayout.thinCategoryAxisLabels(props, scaleY);
         Ren.DateValueChart_Axes.updateValueAxisTicks(props);
 
         // The date axis labels are measured along with the value labels below, so that the two

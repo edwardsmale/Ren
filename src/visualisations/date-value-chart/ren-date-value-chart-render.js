@@ -290,9 +290,9 @@ Ren.DateValueChart_Render = (() => {
             // Marker lines and their labels stand above the plot, so their room comes out of the
             // top margin, again before the scales below are ranged over what is left.  Bars drawn
             // across the plot have no dates to mark, and may have an axis along the top.
-            const isHorizontalBars = Ren.DateValueChart_HorizontalBars.isShown(props);
+            const isHorizontal = Ren.DateValueChart_HorizontalLayout.isShown(props);
 
-            if (!isHorizontalBars) Ren.DateValueChart_MarkerLabels.reserveBand(props);
+            if (!isHorizontal) Ren.DateValueChart_MarkerLabels.reserveBand(props);
 
             Ren.DateValueChart_YScales.createYScales(props);
 
@@ -463,8 +463,8 @@ Ren.DateValueChart_Render = (() => {
             // Where each bar series' bars are drawn, by series index, for the marks laid on them.
             props.barPlacements = {};
 
-            if (isHorizontalBars) {
-                Ren.DateValueChart_HorizontalBars.renderSeries(props, currentData);
+            if (isHorizontal) {
+                Ren.DateValueChart_HorizontalLayout.renderSeries(props, currentData);
             }
             else if (props.seriesTypes.includes("bar")) {
 
@@ -1098,16 +1098,16 @@ Ren.DateValueChart_Render = (() => {
             // Each line drawn records its course, for its name to be placed by.
             props.lineNamePaths = [];
 
-            if (!isHorizontalBars && props.seriesTypes.includes("line")) {
+            if (!isHorizontal && props.seriesTypes.includes("line")) {
                 renderSeriesOfType("line", seriesConfigs.line);
             }
 
-            if (!isHorizontalBars && props.seriesTypes.includes("point")) {
+            if (!isHorizontal && props.seriesTypes.includes("point")) {
                 renderSeriesOfType("point", seriesConfigs.point);
             }
 
             // What these mark is read off a date or slot axis along the bottom.
-            if (!isPies && !isHorizontalBars) {
+            if (!isPies && !isHorizontal) {
 
                 Ren.DateValueChart_PreviousYear.render(props);
                 Ren.DateValueChart_TrendLines.render(props, currentData);
@@ -1139,7 +1139,7 @@ Ren.DateValueChart_Render = (() => {
 
             // Each of these works from a date or slot under the pointer's x, which bars drawn
             // across the plot don't have.
-            if (!isHorizontalBars) {
+            if (!isHorizontal) {
 
                 Ren.DateValueChart_PeriodFocus.attach(props);
 
@@ -1164,7 +1164,7 @@ Ren.DateValueChart_Render = (() => {
             Ren.DateValueChart_Legend.attachChartClicks(props);
             Ren.DateValueChart_Legend.attachChartHover(props);
 
-            if (!isHorizontalBars) {
+            if (!isHorizontal) {
 
                 Ren.DateValueChart_DataPointGrid.attach(props);
                 Ren.DateValueChart_CrossFiltering.attach(props);

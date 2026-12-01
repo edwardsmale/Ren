@@ -49,8 +49,8 @@ Ren.DateValueChart_RenderChartSetup = (() => {
 
         const headingScale = Ren.DateValueChart_Render_AxisLabel.fitHeadingScale(props);
 
-        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
-            return Ren.DateValueChart_HorizontalBars.getMarginsPx(props, headingScale);
+        if (Ren.DateValueChart_HorizontalLayout.isShown(props)) {
+            return Ren.DateValueChart_HorizontalLayout.getMarginsPx(props, headingScale);
         }
 
         const dateAxisMargin = props.showDateAxis !== false
