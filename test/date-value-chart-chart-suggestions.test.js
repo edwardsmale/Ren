@@ -359,6 +359,40 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(Suggestions.getValueAxes(measures)).toEqual(["leftAxis", "rightAxis"]);
     });
 
+    test("getValueAxes_MiddleSizeNearerTheSmallest_OnTheRightWithIt", () => {
+
+        // Under ten times smaller than Rows, but nearer Index's size than Rows'.
+        const measures = [
+            measure("Rows", 50, { total: 349000 }),
+            measure("Data", 50, { total: 40400 }),
+            measure("Index", 50, { total: 18500 })
+        ];
+
+        expect(Suggestions.getValueAxes(measures)).toEqual(["leftAxis", "rightAxis", "rightAxis"]);
+    });
+
+    test("getValueAxes_MiddleSizeNearerTheLargest_OnTheLeftWithIt", () => {
+
+        const measures = [
+            measure("Rows", 50, { total: 349000 }),
+            measure("Data", 50, { total: 150000 }),
+            measure("Index", 50, { total: 18500 })
+        ];
+
+        expect(Suggestions.getValueAxes(measures)).toEqual(["leftAxis", "leftAxis", "rightAxis"]);
+    });
+
+    test("getValueAxes_SmallestFirst_LargerOnesOnTheRight", () => {
+
+        const measures = [
+            measure("Index", 50, { total: 18500 }),
+            measure("Rows", 50, { total: 349000 }),
+            measure("Data", 50, { total: 40400 })
+        ];
+
+        expect(Suggestions.getValueAxes(measures)).toEqual(["leftAxis", "rightAxis", "leftAxis"]);
+    });
+
     test("getValueAxes_SameUnitAndSimilarSizes_AllOnTheLeft", () => {
 
         const measures = [measure("Orders", 50, { total: 1000 }), measure("Units", 50, { total: 9000 })];

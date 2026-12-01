@@ -204,18 +204,55 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     };
 
     /**
-     * Gets the axis each value column is drawn on, where they can't all be read off one: those of
-     * the same scale as the first that isn't a percentage on the left, and the rest on the right.
-     * Null where they all go on the left.
+     * Gets the axis each value column is drawn on, where they can't all be read off one.  The
+     * first that isn't a percentage goes on the left, and those in other units on the right.
+     * Where any in its unit isn't of the same scale as it, they are split at the widest gap
+     * between their sizes, those on its side of the gap on the left and the rest on the right, so
+     * that values of similar sizes share an axis.  Null where they all go on the left.
      */
     const getValueAxes = (measures) => {
 
         if (measures.length < 2) return null;
 
         const leftMeasure = measures.find(profile => !profile.isPercentage) ?? measures[0];
+        const unit = getUnit(leftMeasure);
 
-        const valueAxes = measures.map(profile =>
-            isSameScale(profile, leftMeasure) ? "leftAxis" : "rightAxis");
+        const isSpread = measures.some(profile =>
+            getUnit(profile) === unit && !isSameScale(profile, leftMeasure));
+
+        // Totals at or above this are on the large side of the widest gap.
+        let splitTotal = Infinity;
+
+        if (isSpread) {
+
+            const totals = measures
+                .filter(profile => getUnit(profile) === unit && profile.total > 0)
+                .map(profile => profile.total)
+                .sort((a, b) => a - b);
+
+            let widestRatio = 0;
+
+            for (let i = 1; i < totals.length; i++) {
+
+                const ratio = totals[i] / totals[i - 1];
+
+                if (ratio > widestRatio) {
+
+                    widestRatio = ratio;
+                    splitTotal = totals[i];
+                }
+            }
+        }
+
+        const isLeftLarge = leftMeasure.total >= splitTotal;
+
+        const valueAxes = measures.map(profile => {
+
+            if (getUnit(profile) !== unit) return "rightAxis";
+            if (!(profile.total > 0)) return "leftAxis";
+
+            return (profile.total >= splitTotal) === isLeftLarge ? "leftAxis" : "rightAxis";
+        });
 
         return valueAxes.includes("rightAxis") ? valueAxes : null;
     };
