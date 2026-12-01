@@ -5,10 +5,12 @@ Ren.CreateWordCloudCreator = (() => {
      * columns should include one string column (words) and one numeric column (counts).
      *
      * In contrast to an ad hoc word cloud, this chart will update as the grid is filtered.
+     * visualisationOptions are any further settings for it (see Ren.VisualisationCreator).
      */
     const createColumnBasedWordCloud = (
         sourceDataGridVisualisation,
-        dataGridCellSelection
+        dataGridCellSelection,
+        visualisationOptions
     ) => {
 
         const columns = dataGridCellSelection.getSelectedColumnIdsOrHeadings();
@@ -30,7 +32,8 @@ Ren.CreateWordCloudCreator = (() => {
             selectedColumns: columns,
             sourceVisualisation: sourceDataGridVisualisation,
             dataTabIndex,
-            dataTabGroup
+            dataTabGroup,
+            ...visualisationOptions
         });
     };
 

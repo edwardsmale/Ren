@@ -26,12 +26,48 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
 
         // Detect the granularity of the selected date column once, lazily, the first time a
         // Date/Value Chart submenu item asks whether it should be visible.  This is memoised for
-        // the lifetime of this menu so the per-item checks don't repeat the work.
+        // the selection so the per-item checks don't repeat the work.
         let detectedDatePeriod;
         let detectedDatePeriodComputed = false;
         let detectedDateHeading;
 
+        // The charts the selected columns can be drawn as, and those suggested for them.
+        let chartChoices;
+        let chartSuggestions;
+
+        // The selection the above were worked out for.  The items are added once, and kept for
+        // every time the menu is opened, whatever is selected then.
+        let memoisedSelectionKey = null;
+
+        /**
+         * Forgets what was worked out for the selection, where another is selected since.
+         */
+        const forgetIfSelectionChanged = () => {
+
+            const selectionType = dataGridCellSelection.selectionType();
+
+            // Selected cells are charted from their own rows, and whole columns from every row.
+            const selectionKey = JSON.stringify([
+                selectionType,
+                dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
+                selectionType === "column"
+                    ? null
+                    : dataGridCellSelection.getSelectedRowIndexesInDisplayOrder()
+            ]);
+
+            if (selectionKey === memoisedSelectionKey) return;
+
+            memoisedSelectionKey = selectionKey;
+            detectedDatePeriod = undefined;
+            detectedDatePeriodComputed = false;
+            detectedDateHeading = undefined;
+            chartChoices = undefined;
+            chartSuggestions = undefined;
+        };
+
         const getDetectedDatePeriod = () => {
+
+            forgetIfSelectionChanged();
 
             if (detectedDatePeriodComputed) return detectedDatePeriod;
 
@@ -195,6 +231,31 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             }
         };
 
+        /**
+         * Creates a word cloud of the selected columns, or of the selected cells as an ad hoc word
+         * cloud, with any further settings for it.
+         */
+        const createWordCloud = (visualisationOptions) => {
+
+            if (dataGridCellSelection.selectionType() === "column") {
+
+                Ren.CreateWordCloudCreator.createColumnBasedWordCloud(
+                    visualisation,
+                    dataGridCellSelection,
+                    visualisationOptions
+                );
+            }
+            else {
+
+                Ren.Messages.Requests.createAdHocVisualisation.notify(
+                    dataGridGuid,
+                    "WordCloud",
+                    null,
+                    { visualisationOptions }
+                );
+            }
+        };
+
         const createDateValueChartWithPeriod = (dateGroupCalcFunction) =>
             createChart({ dateGroupCalcFunction });
 
@@ -229,10 +290,9 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             });
         };
 
-        // The charts the selected columns can be drawn as, worked out once for this menu.
-        let chartChoices;
-
         const getAllChartChoices = () => {
+
+            forgetIfSelectionChanged();
 
             if (!chartChoices) {
 
@@ -248,10 +308,9 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             return chartChoices;
         };
 
-        // The charts suggested for the selection, worked out once for this menu.
-        let chartSuggestions;
-
         const getChartSuggestions = () => {
+
+            forgetIfSelectionChanged();
 
             if (!chartSuggestions) {
 
@@ -282,6 +341,12 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
         const createSuggestedChart = (suggestion, visualisationOptions) => {
 
             const isColumnSelection = dataGridCellSelection.selectionType() === "column";
+
+            if (suggestion.visualisationTypeName === "WordCloud") {
+
+                createWordCloud(visualisationOptions);
+                return;
+            }
             const columnResolver = tabularData.columnResolver;
 
             // An ad hoc chart's data name their columns by heading, and count rows by themselves.
@@ -441,20 +506,7 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
                     text: "Word Cloud",
                     id: "create-visualisation-word-cloud",
                     visible: () => dataGridCellSelection.areMultipleCellsSelected(),
-                    action: () => {
-
-                        if (dataGridCellSelection.selectionType() === "column") {
-
-                            Ren.CreateWordCloudCreator.createColumnBasedWordCloud(
-                                visualisation,
-                                dataGridCellSelection
-                            );
-                        }
-                        else {
-
-                            createAdHocVisualisation("WordCloud", dataGridGuid, null);
-                        }
-                    }
+                    action: () => createWordCloud()
                 },
                 {
                     text: "Grid",

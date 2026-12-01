@@ -36,6 +36,11 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     const MAX_SPLIT_CATEGORIES = 12;
     const MAX_PIE_SLICES = 6;
 
+    // The fewest rows each of a column's values is in, on average, for a bar chart to be drawn
+    // across it where it has more values than are drawn, the least being gathered into one bar.
+    // Values that are nearly all different, such as IDs, would draw bars of one row each.
+    const MIN_ROWS_PER_GATHERED_CATEGORY = 2;
+
     // A histogram needs enough rows, and enough distinct numbers among them, to have a shape.
     const MIN_HISTOGRAM_ROWS = 30;
     const MIN_HISTOGRAM_DISTINCT_VALUES = 12;
@@ -210,8 +215,11 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      *  - Over time, as bars subdivided by each column of categories, where the values add up.
      *  - Over time, as lines of the average of each value spread across many distinct values,
      *    where each period holds several rows, so that how a typical row changes can be seen.
-     *  - Across a column of categories, as a bar chart, and stacked by a second.
+     *  - Across a column of categories, as a bar chart, and stacked by a second.  One with more
+     *    categories than are drawn is drawn across too, where its values repeat, the least being
+     *    gathered into one bar.
      *  - Shared out between a few categories, as a pie.
+     *  - As a word cloud, where the only column is one of text, and rows are counted.
      *  - Spread across their range, as a histogram, where a column of numbers has enough distinct
      *    values to have a shape, and they aren't nearly all in one of its bins (see
      *    MAX_HISTOGRAM_TOP_BIN_SHARE).
@@ -236,6 +244,11 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const categories = profiles.filter(profile => profile.kind === "category"
             && profile.distinctCount > 1
             && profile.distinctCount <= MAX_BAR_CATEGORIES);
+
+        // Categories with more values than a bar chart draws, the least gathered into one bar.
+        const gatheredCategories = profiles.filter(profile => profile.kind === "category"
+            && profile.distinctCount > MAX_BAR_CATEGORIES
+            && profile.valueCount >= profile.distinctCount * MIN_ROWS_PER_GATHERED_CATEGORY);
 
         const subdivideCategories = categories
             .filter(profile => profile.distinctCount <= MAX_SUBDIVIDE_CATEGORIES)
@@ -270,7 +283,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             subdivideColumn: null,
             barLayout: null,
             seriesChartType: null,
-            aggregationType: null
+            aggregationType: null,
+            visualisationTypeName: "Chart"
         }, suggestion));
 
         /**
@@ -381,8 +395,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         // Categories with fewer values are the more readable to draw across, though one with
         // only two says little drawn across that a pie or a split doesn't.
-        const barCategories = categories.slice().sort((a, b) =>
-            Math.abs(a.distinctCount - 8) - Math.abs(b.distinctCount - 8));
+        const barCategories = categories.slice()
+            .sort((a, b) => Math.abs(a.distinctCount - 8) - Math.abs(b.distinctCount - 8))
+            .concat(gatheredCategories);
 
         // Only one bar chart is stacked: the first with another category to stack it by.
         let isStackSuggested = false;
@@ -434,6 +449,20 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             });
         }
 
+        // A word cloud draws each value of a single column of words, as large as it is common.
+        const wordProfile = profiles.length === 1 ? profiles[0] : null;
+
+        if (countsRows && wordProfile?.kind === "category" && wordProfile.isText
+            && wordProfile.distinctCount > 1) {
+
+            add(55, {
+                chartTypeName: "Word Cloud",
+                title: "Rows by " + wordProfile.heading,
+                xAxisType: null,
+                visualisationTypeName: "WordCloud"
+            });
+        }
+
         profiles
             .filter(profile => profile.kind === "measure"
                 && profile.valueCount >= MIN_HISTOGRAM_ROWS
@@ -461,9 +490,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      * distinctCount, topShare } and, for a date column, { datePeriod, minTime, maxTime }, or for
      * a column of numbers, { min, max, hasNegatives, total, histogramTopShare }, total being the
      * sum of the numbers' sizes, and histogramTopShare the share of them in the fullest bin of the
-     * histogram drawn of them by default.  column is { key, heading, kind,
-     * isPercentage }, kind being "date", "measure" or "category", and getValue(rowIndex) gets
-     * each of rowCount rows' values.  Values that don't read as the column's kind are left out.
+     * histogram drawn of them by default.  column is { key, heading, kind, isPercentage, unit,
+     * isText }, kind being "date", "measure" or "category", and isText set for a column of words,
+     * and getValue(rowIndex) gets each of rowCount rows' values.  Values that don't read as the column's kind are left out.
      */
     const profileColumn = (column, rowCount, getValue) => {
 
@@ -606,6 +635,19 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     };
 
     /**
+     * Gets a value indicating whether a column's values are words, rather than IDs, true or
+     * false, or numbers.
+     */
+    const isTextColumnModel = (columnModel) => {
+
+        const Formats = Ren.SpreadsheetColumnFormatEnum;
+
+        return (columnModel.ColumnType === "String" || columnModel.ColumnType === "Text")
+            && columnModel.ColumnFormat !== Formats.Id
+            && columnModel.ColumnFormat !== Formats.Boolean;
+    };
+
+    /**
      * Gets the unit a column format's numbers are in (see getUnit).
      */
     const getFormatUnit = (format) => {
@@ -656,6 +698,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 kind: getColumnKind(tabularData, columnIndex),
                 isPercentage:
                     columnModel.ColumnFormat === Ren.SpreadsheetColumnFormatEnum.Percentage,
+                isText: isTextColumnModel(columnModel),
                 unit: getFormatUnit(columnModel.ColumnFormat)
             };
 

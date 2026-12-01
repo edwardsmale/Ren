@@ -353,6 +353,7 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         getCompressedValuesOfSelectedCells,
         areSelectedCellValuesValidForFiltering,
         getExportSelection,
+        getSelectedRowIndexesInDisplayOrder,
         getSelectedDataRowIndexes,
         getSelectedRawValuesInColumn,
         hasSelectedDates,

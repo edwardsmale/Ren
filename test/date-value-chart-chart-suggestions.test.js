@@ -222,6 +222,33 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             .toEqual([]);
     });
 
+    test("getChartSuggestions_OneColumnOfManyRepeatedWords_BarChartAndWordCloud", () => {
+
+        const words = Object.assign(category("Product", 300), { valueCount: 5000, isText: true });
+
+        expect(describeSuggestions([words])).toEqual([
+            "Bar Chart: Rows by Product",
+            "Word Cloud: Rows by Product"
+        ]);
+    });
+
+    test("getChartSuggestions_ValuesNearlyAllDifferent_NoBarChart", () => {
+
+        const ids = Object.assign(category("Order Ref", 900), { valueCount: 1000, isText: true });
+
+        expect(describeSuggestions([ids])).toEqual(["Word Cloud: Rows by Order Ref"]);
+    });
+
+    test("getChartSuggestions_NotWordsOrNotAlone_NoWordCloud", () => {
+
+        const words = Object.assign(category("Colour", 3), { isText: true });
+        const isWordCloud = title => title.startsWith("Word Cloud");
+
+        expect(describeSuggestions([category("Colour", 3)]).some(isWordCloud)).toBe(false);
+        expect(describeSuggestions([words, category("Size", 4)]).some(isWordCloud)).toBe(false);
+        expect(describeSuggestions([words]).some(isWordCloud)).toBe(true);
+    });
+
     test("getChartSuggestions_OneValueAlmostEverywhere_NoPie", () => {
 
         expect(describeSuggestions([category("Colour", 3, 0.99), measure("Weight", 2)]))

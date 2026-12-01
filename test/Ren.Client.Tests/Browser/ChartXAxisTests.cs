@@ -150,6 +150,50 @@ public class ChartXAxisTests : BrowserTest
             .ToBeLessThan(0.02);
     }
 
+    [TestMethod("Suggested Charts counts a single column of words as a bar chart and a word cloud")]
+    public async Task SuggestedChartsCountsASingleColumnOfWords()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Ren.Report.SelectColumnsAsync("Category");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Category", "#create-visualisation-chart-browser");
+
+        await Poll(ChartBrowserCaptionsAsync).ToEqual(new[]
+        {
+            "Bar Chart: Rows by Category",
+            "Pie Chart: Share of Rows by Category",
+            "Word Cloud: Rows by Category"
+        });
+
+        var wordCloudChoice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(2);
+
+        await Poll(() => wordCloudChoice.Locator(".ren-word-cloud-word").CountAsync()).ToBe(2);
+
+        await wordCloudChoice.ClickAsync();
+
+        await Poll(() => Ren.Root.Locator(".ren-chart-browser").CountAsync()).ToBe(0);
+        await Poll(() => Ren.Root.Locator(".ren-word-cloud-word").CountAsync()).ToBe(2);
+    }
+
+    [TestMethod("Suggested Charts suggests charts of the columns selected now, not those selected before")]
+    public async Task SuggestedChartsFollowsTheSelection()
+    {
+        await Ren.OpenAsync("ported/ChartSuggestionsAxesTest.html");
+        await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines", "Qty Sold");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Order Lines", "#create-visualisation-chart-browser");
+
+        await Poll(ChartBrowserCaptionsAsync).ToContain("Date/Value Chart: Order Lines and Qty Sold by Month");
+
+        await Ren.Root.ClickAsync(".ren-chart-browser-window .qa-ren-popup-window-close-button");
+        await Poll(() => Ren.Root.Locator(".ren-chart-browser").CountAsync()).ToBe(0);
+
+        await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Order Lines", "#create-visualisation-chart-browser");
+
+        await Poll(ChartBrowserCaptionsAsync).ToContain("Date/Value Chart: Order Lines by Month");
+        await Poll(async () => (await ChartBrowserCaptionsAsync()).Any(caption =>
+            caption.Contains("Qty Sold"))).ToBe(false);
+    }
+
     [TestMethod("Suggested Charts draws values in different units on axes of their own, named after them")]
     public async Task SuggestedChartsDrawsValuesInDifferentUnitsOnAxesOfTheirOwn()
     {
