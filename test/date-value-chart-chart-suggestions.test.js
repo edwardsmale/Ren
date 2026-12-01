@@ -82,6 +82,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(describeSuggestions([QUARTERS, category("Region", 4), measure("Revenue", 2)])).toEqual([
             "Date/Value Chart: Revenue by Quarter",
             "Date/Value Chart: Revenue by Quarter, split by Region, stacked",
+            "Date/Value Chart: Revenue by Quarter, split by Region, as stacked, shaded lines",
             "Date/Value Chart: Revenue by Quarter, subdivided by Region",
             "Bar Chart: Revenue by Region",
             "Date/Value Chart: Revenue by Year",
@@ -99,6 +100,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(suggestions).toEqual([
             "Date/Value Chart: Order Lines by Quarter",
             "Date/Value Chart: Order Lines by Quarter, split by Top-Level Category, stacked",
+            "Date/Value Chart: Order Lines by Quarter, split by Top-Level Category, as stacked, shaded lines",
             "Date/Value Chart: Order Lines by Quarter, subdivided by Top-Level Category",
             "Date/Value Chart: Order Lines by Quarter, subdivided by Category",
             "Bar Chart: Order Lines by Top-Level Category",
@@ -433,7 +435,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         const suggestion = Suggestions.getChartSuggestions(
             [QUARTERS, category("Region", 4), measure("Revenue", 2)],
             { canCountRows: true }
-        )[2];
+        )[3];
 
         const options = Suggestions.getCreateOptions(suggestion, key => key.toUpperCase(), "__Count");
 
@@ -450,13 +452,52 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         const suggestion = Suggestions.getChartSuggestions(
             [QUARTERS, category("IsUrgent", 2), measure("Revenue", 2)],
             { canCountRows: true }
-        )[2];
+        )[3];
 
         const options = Suggestions.getCreateOptions(suggestion, key => key, "__Count");
 
         expect(options.visualisationOptions.subdivideColumn).toBe("IsUrgent");
         expect(options.visualisationOptions.subdivisionNameFormatFunction)
             .toEqual(Ren.DateValueChart_SeriesSubdivisions.getInitialNameFormatFunction("IsUrgent"));
+    });
+
+    test("getCreateOptions_SplitOverTimeAsLines_LinesStackedAndShaded", () => {
+
+        const suggestion = Suggestions.getChartSuggestions(
+            [QUARTERS, category("Region", 4), measure("Revenue", 2)],
+            { canCountRows: true }
+        )[2];
+
+        const options = Suggestions.getCreateOptions(suggestion, key => key, "__Count");
+
+        expect(options.dateGroupCalcFunction).toBe("date-quarter-start");
+        expect(options.visualisationOptions).toEqual({
+            selectedColumns: ["Quarter", "Region", "Revenue"],
+            initialChartSplitColumn: "Region",
+            lineLayout: Ren.LineLayoutEnum.Stacked,
+            shadeLines: true,
+            splitSeriesDefaults: { chartType: Ren.SeriesChartTypeEnum.Line }
+        });
+    });
+
+    test("getChartSuggestions_FewNegativeValues_StackedAndSliced", () => {
+
+        const isShared = title => title.includes("stacked") || title.startsWith("Pie Chart");
+
+        // Refunds among sales.
+        const sales = measure("Revenue", 50, { min: -40, hasNegatives: true, total: 10000, negativeTotal: 300 });
+        const profits = measure("Profit", 50, { min: -40, hasNegatives: true, total: 10000, negativeTotal: 3000 });
+
+        expect(describeSuggestions([QUARTERS, category("Region", 4), sales])).toContain(
+            "Date/Value Chart: Revenue by Quarter, split by Region, as stacked, shaded lines"
+        );
+        expect(describeSuggestions([QUARTERS, category("Region", 4), profits]).some(isShared)).toBe(false);
+    });
+
+    test("getChartSuggestions_RowsCountedOverTime_NoStackedLines", () => {
+
+        expect(describeSuggestions([QUARTERS, category("Region", 4)])
+            .some(title => title.endsWith("as stacked, shaded lines"))).toBe(false);
     });
 
     test("getCreateOptions_LinesOrPies_SeriesDrawnSo", () => {
@@ -552,6 +593,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
 
         expect([profile.min, profile.max, profile.hasNegatives]).toEqual([-2, 1200, true]);
         expect(profile.total).toBe(1208);
+        expect(profile.negativeTotal).toBe(2);
         expect([profile.distinctCount, profile.valueCount]).toEqual([3, 4]);
         expect(profile.topShare).toBe(0.5);
     });

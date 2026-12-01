@@ -12,7 +12,8 @@
  * or the row count, is shown in, and xAxisPointCount, where not null, is the number of bars or
  * points drawn side by side across the x axis.  A pie's suggestion also has pieSliceLimit, where
  * not null the most slices it draws before gathering the rest into one, and may have pieHoleRadius
- * and pieTotalFormatName, the format of the total written in its hole.  A word cloud's suggestion
+ * and pieTotalFormatName, the format of the total written in its hole.  One of lines may have
+ * lineLayout and shadeLines, where its lines are stacked and shaded.  A word cloud's suggestion
  * also has wordColumn, the column of words it draws.
  */
 Ren.DateValueChart_ChartSuggestions = (() => {
@@ -65,6 +66,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     // A value column whose values are typically above this is shown abbreviated, as 32k, being
     // hard to read in full.
     const MAX_UNABBREVIATED_VALUE = 9999;
+
+    // The most of a value column's size, as a share of the sum of its numbers' sizes, that may be
+    // in negative numbers for it to be stacked or sliced into a pie.
+    const MAX_NEGATIVE_SHARE = 0.05;
 
     // The most value columns drawn on one chart.
     const MAX_VALUE_COLUMNS = 4;
@@ -167,9 +172,12 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
     /**
      * Gets a value indicating whether a column's values can be added together and shared out:
-     * stacked, or sliced into a pie.  Percentages and negative values can't.
+     * stacked, or sliced into a pie.  Percentages can't, nor can values with more than
+     * MAX_NEGATIVE_SHARE of their size in negatives, though a few, such as refunds among sales,
+     * leave the totals they are added into positive.
      */
-    const isAdditive = (profile) => !profile.isPercentage && !profile.hasNegatives;
+    const isAdditive = (profile) => !profile.isPercentage
+        && !(profile.negativeTotal > profile.total * MAX_NEGATIVE_SHARE);
 
     /**
      * Gets the unit a column's numbers are in: "currency", "percentage" or "number".
@@ -493,6 +501,23 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                                 ? Ren.SeriesChartTypeEnum.Bar
                                 : Ren.SeriesChartTypeEnum.Line
                         }, dateSettings));
+
+                        // A value that adds up, split by the first category, is also drawn as
+                        // lines stacked one on another, shaded, to show its total's make-up over
+                        // time as well as each part's trend.
+                        if (categoryIndex === 0 && !countsRows && additiveMeasure) {
+
+                            add(score - 1, Object.assign({
+                                chartTypeName: "Date/Value Chart",
+                                title: shareValueName + " by " + periodName + ", split by "
+                                    + category.heading + ", as stacked, shaded lines",
+                                valueColumns: shareValueColumns,
+                                splitColumn: category.key,
+                                seriesChartType: Ren.SeriesChartTypeEnum.Line,
+                                lineLayout: Ren.LineLayoutEnum.Stacked,
+                                shadeLines: true
+                            }, dateSettings));
+                        }
                     }
 
                     // Subdivided bars show what each period's total is made of, so need values
@@ -629,8 +654,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     /**
      * Profiles a column from its values: { key, heading, kind, isPercentage, unit, valueCount,
      * distinctCount, topShare } and, for a date column, { datePeriod, minTime, maxTime }, or for
-     * a column of numbers, { min, max, hasNegatives, total, histogramTopShare }, total being the
-     * sum of the numbers' sizes, and histogramTopShare the share of them in the fullest bin of the
+     * a column of numbers, { min, max, hasNegatives, total, negativeTotal, histogramTopShare },
+     * total being the sum of the numbers' sizes, negativeTotal that of the negative numbers', and
+     * histogramTopShare the share of them in the fullest bin of the
      * histogram drawn of them by default.  column is { key, heading, kind, isPercentage, unit,
      * isText }, kind being "date", "measure" or "category", and isText set for a column of words,
      * and getValue(rowIndex) gets each of rowCount rows' values.  Values that don't read as the column's kind are left out.
@@ -649,6 +675,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         let min = Infinity;
         let max = -Infinity;
         let total = 0;
+        let negativeTotal = 0;
 
         for (let i = 0; i < rowCount; i++) {
 
@@ -680,6 +707,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 if (number > max) max = number;
 
                 total += Math.abs(number);
+
+                if (number < 0) negativeTotal -= number;
             }
 
             profile.valueCount++;
@@ -715,6 +744,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             profile.max = max;
             profile.hasNegatives = min < 0;
             profile.total = total;
+            profile.negativeTotal = negativeTotal;
             profile.histogramTopShare = getHistogramTopShare(numbers, min, max);
         }
 
@@ -910,6 +940,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         };
 
         if (suggestion.barLayout != null) visualisationOptions.barLayout = suggestion.barLayout;
+        if (suggestion.lineLayout != null) visualisationOptions.lineLayout = suggestion.lineLayout;
+        if (suggestion.shadeLines != null) visualisationOptions.shadeLines = suggestion.shadeLines;
 
         // As choosing them from the chart's own menus sets them.
         if (suggestion.pieSliceLimit != null) {

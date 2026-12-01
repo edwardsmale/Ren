@@ -72,6 +72,7 @@ public class ChartXAxisTests : BrowserTest
     {
         "Date/Value Chart: Order Lines by Month",
         "Date/Value Chart: Order Lines by Month, split by Category, stacked",
+        "Date/Value Chart: Order Lines by Month, split by Category, as stacked, shaded lines",
         "Date/Value Chart: Order Lines by Month, subdivided by Category",
         "Bar Chart: Order Lines by Category",
         "Date/Value Chart: Order Lines by Quarter",
@@ -79,8 +80,9 @@ public class ChartXAxisTests : BrowserTest
     };
 
     private const int StackedBarChartByMonth = 1;
-    private const int SubdividedBarChartByMonth = 2;
-    private const int BarChartByCategory = 3;
+    private const int StackedLinesByMonth = 2;
+    private const int SubdividedBarChartByMonth = 3;
+    private const int BarChartByCategory = 4;
 
     private const string FocusModeButton = ".js-ren-visualisation-focus-mode-button";
     private const string FocusModeWindow = ".ren-visualisation-focus-mode-popup";
@@ -351,6 +353,18 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(2);
         await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToContain("Jun");
+    }
+
+    [TestMethod("a chart of lines picked in Suggested Charts is split, stacked and shaded")]
+    public async Task AChartOfLinesPickedInSuggestedChartsIsSplitStackedAndShaded()
+    {
+        await OpenChartBrowserAsync();
+
+        await Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(StackedLinesByMonth).ClickAsync();
+
+        await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
+        await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(2);
+        await Poll(() => Ren.Root.Locator(".ren-data-series__line-area").CountAsync()).ToBe(2);
     }
 
     [TestMethod("a chart picked in Suggested Charts can be subdivided by the selected text column")]

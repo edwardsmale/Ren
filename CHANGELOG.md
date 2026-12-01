@@ -16,6 +16,8 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Suggest average values over time as lines, and no histograms where nearly all values fall in one bin.
 - Suggest a bar chart of counts and a word cloud for a single column of words.
 - Suggest pies, with and without a hole, for a single column of words, alone or with values.
+- Suggest stacked, shaded lines over time, split by a text column, for a date, text and number selection.
+- Suggest stacked charts and pies of values with only a few negatives, such as sales with refunds.
 - Draw suggested charts' values on a right axis where their units or sizes differ widely.
 - Name a chart's value axes after the series drawn on them, a line each, rather than its first and second.
 - Head a chart's value axis "Average Revenue" where its values are averaged.
