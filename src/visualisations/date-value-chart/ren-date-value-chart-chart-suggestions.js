@@ -10,8 +10,10 @@
  * valueColumns is empty where the chart counts rows, valueAxes, where not null, names the axis each
  * value column is drawn on, valueFormatNames, where not null, names the format each value column,
  * or the row count, is shown in, and xAxisPointCount, where not null, is the number of bars or
- * points drawn side by side across the x axis.  A word cloud's suggestion also has wordColumn, the
- * column of words it draws.
+ * points drawn side by side across the x axis.  A pie's suggestion also has pieSliceLimit, where
+ * not null the most slices it draws before gathering the rest into one, and may have pieHoleRadius
+ * and pieTotalFormatName, the format of the total written in its hole.  A word cloud's suggestion
+ * also has wordColumn, the column of words it draws.
  */
 Ren.DateValueChart_ChartSuggestions = (() => {
 
@@ -39,6 +41,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     const MAX_BAR_CATEGORIES = 40;
     const MAX_SPLIT_CATEGORIES = 12;
     const MAX_PIE_SLICES = 6;
+
+    // The radius of a pie's hole, as a share of the pie's, as the chart's Holes menu item draws it.
+    const PIE_HOLE_RADIUS = 0.4;
 
     // The fewest rows each of a column's values is in, on average, for a bar chart to be drawn
     // across it where it has more values than are drawn, the least being gathered into one bar.
@@ -547,18 +552,40 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             });
         });
 
+        // A lone category, with at most one value, is drawn as bars and as pies, with and without
+        // a hole, whatever its number of values: slices for the largest MAX_PIE_SLICES, and the
+        // rest gathered into an "Other" slice.
+        const isLoneCategory = !dateProfile
+            && measures.length <= 1
+            && profiles.filter(profile => profile.kind === "category").length === 1;
+
         // A pie of a category nearly all of whose rows hold one value is a circle.
-        const pieCategory = splitCategories.find(profile =>
-            profile.distinctCount <= MAX_PIE_SLICES && profile.topShare < 0.95);
+        const pieCategory = (isLoneCategory
+            ? subdivideCategories.concat(gatheredCategories)
+            : splitCategories.filter(profile => profile.distinctCount <= MAX_PIE_SLICES))
+            .find(profile => profile.topShare < 0.95);
 
         if (canShareOut && pieCategory) {
 
-            add(60, {
+            const pie = {
                 chartTypeName: "Pie Chart",
                 title: "Share of " + shareValueName + " by " + pieCategory.heading,
                 valueColumns: shareValueColumns,
                 splitColumn: pieCategory.key,
-                seriesChartType: Ren.SeriesChartTypeEnum.Pie
+                seriesChartType: Ren.SeriesChartTypeEnum.Pie,
+                pieSliceLimit: pieCategory.distinctCount > MAX_PIE_SLICES ? MAX_PIE_SLICES : null
+            };
+
+            add(60, pie);
+
+            // Its total, written in its hole, is abbreviated, as it is drawn small there.
+            if (isLoneCategory) add(58, {
+
+                ...pie,
+                chartTypeName: "Pie Chart with Hole",
+                pieHoleRadius: PIE_HOLE_RADIUS,
+                pieTotalFormatName: (countsRows ? "number" : getUnit(additiveMeasure))
+                    + "-abbreviated-auto-dp"
             });
         }
 
@@ -883,6 +910,19 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         };
 
         if (suggestion.barLayout != null) visualisationOptions.barLayout = suggestion.barLayout;
+
+        // As choosing them from the chart's own menus sets them.
+        if (suggestion.pieSliceLimit != null) {
+            visualisationOptions.legendSeriesLimit = suggestion.pieSliceLimit;
+        }
+
+        if (suggestion.pieHoleRadius != null) {
+            visualisationOptions.pieHoleRadius = suggestion.pieHoleRadius;
+        }
+
+        if (suggestion.pieTotalFormatName != null) {
+            visualisationOptions.pieTotalFormatFunction = [{ name: suggestion.pieTotalFormatName }];
+        }
 
         // As choosing the aggregation or format from the chart's own menu sets it for each value
         // column.

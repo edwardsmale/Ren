@@ -150,7 +150,7 @@ public class ChartXAxisTests : BrowserTest
             .ToBeLessThan(0.02);
     }
 
-    [TestMethod("Suggested Charts counts a single column of words as a bar chart and a word cloud")]
+    [TestMethod("Suggested Charts counts a single column of words as a bar chart, pies and a word cloud")]
     public async Task SuggestedChartsCountsASingleColumnOfWords()
     {
         await Ren.OpenAsync(Fixture);
@@ -161,10 +161,11 @@ public class ChartXAxisTests : BrowserTest
         {
             "Bar Chart: Rows by Category",
             "Pie Chart: Share of Rows by Category",
+            "Pie Chart with Hole: Share of Rows by Category",
             "Word Cloud: Rows by Category"
         });
 
-        var wordCloudChoice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(2);
+        var wordCloudChoice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(3);
 
         await Poll(() => wordCloudChoice.Locator(".ren-word-cloud-word").CountAsync()).ToBe(2);
 
@@ -172,6 +173,27 @@ public class ChartXAxisTests : BrowserTest
 
         await Poll(() => Ren.Root.Locator(".ren-chart-browser").CountAsync()).ToBe(0);
         await Poll(() => Ren.Root.Locator(".ren-word-cloud-word").CountAsync()).ToBe(2);
+    }
+
+    [TestMethod("Suggested Charts slices a pie of many values into the largest six and the rest")]
+    public async Task SuggestedChartsSlicesAPieOfManyValuesIntoTheLargestSixAndTheRest()
+    {
+        await Ren.OpenAsync("ported/ColumnFilteringTest01.html");
+        await Ren.Report.SelectColumnsAsync("Product Name");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Product Name", "#create-visualisation-chart-browser");
+
+        await Poll(async () => (await ChartBrowserCaptionsAsync()).Skip(1).Take(2).ToArray()).ToEqual(new[]
+        {
+            "Pie Chart: Share of Rows by Product Name",
+            "Pie Chart with Hole: Share of Rows by Product Name"
+        });
+
+        var choices = Ren.Root.Locator(".qa-ren-chart-browser-choice");
+
+        await Poll(() => choices.Nth(1).Locator(".ren-pie-slice").CountAsync()).ToBe(7);
+        await Poll(() => choices.Nth(1).Locator(".ren-pie-total").CountAsync()).ToBe(0);
+        await Poll(() => choices.Nth(2).Locator(".ren-pie-slice").CountAsync()).ToBe(7);
+        await Poll(() => choices.Nth(2).Locator(".ren-pie-total").CountAsync()).ToBe(1);
     }
 
     [TestMethod("Suggested Charts suggests no word cloud of a column the grid isn't grouped by")]

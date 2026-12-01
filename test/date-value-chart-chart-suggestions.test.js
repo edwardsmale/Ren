@@ -297,6 +297,8 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
 
         expect(describeSuggestions([words])).toEqual([
             "Bar Chart: Rows by Product",
+            "Pie Chart: Share of Rows by Product",
+            "Pie Chart with Hole: Share of Rows by Product",
             "Word Cloud: Rows by Product"
         ]);
     });
@@ -328,7 +330,8 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
 
         expect(describeSuggestions([category("Colour", 3)])).toEqual([
             "Bar Chart: Rows by Colour",
-            "Pie Chart: Share of Rows by Colour"
+            "Pie Chart: Share of Rows by Colour",
+            "Pie Chart with Hole: Share of Rows by Colour"
         ]);
 
         expect(describeSuggestions([category("Colour", 3)], { canCountRows: false })).toEqual([]);
@@ -473,6 +476,51 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             .toEqual({ chartType: Ren.SeriesChartTypeEnum.Pie });
         expect(pieOptions.xColumn).toBeNull();
         expect(pieOptions.dateGroupCalcFunction).toBeNull();
+    });
+
+    test("getChartSuggestions_OneCategoryAndOneValue_BarsAndPiesWithAndWithoutAHole", () => {
+
+        expect(describeSuggestions([category("Shape", 20), measure("Weight", 2)])).toEqual([
+            "Bar Chart: Weight by Shape",
+            "Pie Chart: Share of Weight by Shape",
+            "Pie Chart with Hole: Share of Weight by Shape"
+        ]);
+    });
+
+    test("getCreateOptions_PieOfManyValues_LargestSixSlicedAndTheRestGathered", () => {
+
+        const [, pie, holedPie] = Suggestions.getChartSuggestions(
+            [category("Shape", 20), measure("Weight", 2, { unit: "currency" })],
+            { canCountRows: true }
+        );
+
+        const pieOptions = Suggestions.getCreateOptions(pie, key => key).visualisationOptions;
+        const holedPieOptions = Suggestions.getCreateOptions(holedPie, key => key).visualisationOptions;
+
+        expect(pieOptions.legendSeriesLimit).toBe(6);
+        expect(pieOptions.pieHoleRadius).toBeUndefined();
+        expect(holedPieOptions.legendSeriesLimit).toBe(6);
+        expect(holedPieOptions.pieHoleRadius).toBe(0.4);
+        expect(holedPieOptions.pieTotalFormatFunction).toEqual([{ name: "currency-abbreviated-auto-dp" }]);
+    });
+
+    test("getCreateOptions_PieOfFewValues_EverySliceDrawn", () => {
+
+        const holedPie = Suggestions.getChartSuggestions([category("Colour", 3)], { canCountRows: true })[2];
+        const options = Suggestions.getCreateOptions(holedPie, key => key, "__Count").visualisationOptions;
+
+        expect(options.legendSeriesLimit).toBeUndefined();
+        expect(options.pieTotalFormatFunction).toEqual([{ name: "number-abbreviated-auto-dp" }]);
+    });
+
+    test("getChartSuggestions_CategoryAmongOthersOrOverDates_NoPieWithAHole", () => {
+
+        const isHoled = title => title.startsWith("Pie Chart with Hole");
+
+        expect(describeSuggestions([category("Shape", 12), category("Colour", 3), measure("Weight", 2)])
+            .some(isHoled)).toBe(false);
+        expect(describeSuggestions([QUARTERS, category("Region", 4), measure("Revenue", 2)]).some(isHoled))
+            .toBe(false);
     });
 
     test("profileColumn_Dates_GranularityAndRange", () => {

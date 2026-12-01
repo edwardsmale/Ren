@@ -15,6 +15,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add "Suggested Charts..." to the grid's Create menu, to preview charts suited to the selected data and pick one.
 - Suggest average values over time as lines, and no histograms where nearly all values fall in one bin.
 - Suggest a bar chart of counts and a word cloud for a single column of words.
+- Suggest pies, with and without a hole, for a single column of words, alone or with values.
 - Draw suggested charts' values on a right axis where their units or sizes differ widely.
 - Name a chart's value axes after the series drawn on them, a line each, rather than its first and second.
 - Head a chart's value axis "Average Revenue" where its values are averaged.
