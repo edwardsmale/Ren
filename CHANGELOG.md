@@ -13,6 +13,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add "Chart type" to the chart's menu, to draw it across dates, categories or a histogram's bins.
 - Add "Date/Value Chart", "Bar Chart" and "Histogram" to the grid's Create menu, shown to suit the columns selected.
 - Add "Suggested Charts..." to the grid's Create menu, to preview charts suited to the selected data and pick one.
+- Suggest average values over time as lines, and no histograms where nearly all values fall in one bin.
 - Draw suggested charts' values on a right axis where their units or sizes differ widely.
 - Name a chart's value axes after the series drawn on them, a line each, rather than its first and second.
 - Keep a chart's value axis headings clear of its tick labels.

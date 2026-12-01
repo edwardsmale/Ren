@@ -40,6 +40,14 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     const MIN_HISTOGRAM_ROWS = 30;
     const MIN_HISTOGRAM_DISTINCT_VALUES = 12;
 
+    // A histogram with more than this share of its values in one bin shows little but that bin,
+    // as where a few values far above the rest stretch its range.
+    const MAX_HISTOGRAM_TOP_BIN_SHARE = 0.5;
+
+    // The fewest rows a period holds on average for the average of a value in each to be worth
+    // drawing, rather than the few values themselves.
+    const MIN_ROWS_PER_AVERAGED_PERIOD = 3;
+
     // The most value columns drawn on one chart.
     const MAX_VALUE_COLUMNS = 4;
 
@@ -200,10 +208,13 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      *    periods, and again at the other periods that suit them (see getTrendPeriods).
      *  - Over time, split by each column of a few categories: stacked where the values add up.
      *  - Over time, as bars subdivided by each column of categories, where the values add up.
+     *  - Over time, as lines of the average of each value spread across many distinct values,
+     *    where each period holds several rows, so that how a typical row changes can be seen.
      *  - Across a column of categories, as a bar chart, and stacked by a second.
      *  - Shared out between a few categories, as a pie.
      *  - Spread across their range, as a histogram, where a column of numbers has enough distinct
-     *    values to have a shape.
+     *    values to have a shape, and they aren't nearly all in one of its bins (see
+     *    MAX_HISTOGRAM_TOP_BIN_SHARE).
      *
      * Where no column holds numbers, the charts count rows instead, where canCountRows is set.
      * Columns with a single value, or too many categories to draw, take no part.  Value columns in
@@ -258,8 +269,42 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             splitColumn: null,
             subdivideColumn: null,
             barLayout: null,
-            seriesChartType: null
+            seriesChartType: null,
+            aggregationType: null
         }, suggestion));
+
+        /**
+         * Adds lines over time of the average of each value that differs from row to row, at the
+         * finest of the given periods, where each of them holds several rows on average.
+         */
+        const addAverages = (periods, dateSettings) => {
+
+            const period = Math.min(...periods);
+            const periodCount = countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+
+            // Values spread as widely as a histogram's need, rather than a few such as noughts
+            // and ones.
+            const averagedMeasures = measures.filter(profile =>
+                profile.distinctCount >= MIN_HISTOGRAM_DISTINCT_VALUES
+                && profile.valueCount / periodCount >= MIN_ROWS_PER_AVERAGED_PERIOD);
+
+            if (averagedMeasures.length === 0) return;
+
+            // Averages are on different axes where they differ widely, as totals are.
+            const averages = averagedMeasures.map(profile =>
+                Object.assign({}, profile, { total: profile.total / profile.valueCount }));
+
+            add(84, Object.assign({}, dateSettings, {
+                chartTypeName: "Date/Value Chart",
+                title: "Average " + joinHeadings(averagedMeasures) + " by " + getPeriodName(period)
+                    + ", as lines",
+                dateGroupCalcFunction: Ren.DatePeriodDetector.getCalcFunctionForPeriod(period),
+                valueColumns: averagedMeasures.map(profile => profile.key),
+                valueAxes: getValueAxes(averages),
+                seriesChartType: Ren.SeriesChartTypeEnum.Line,
+                aggregationType: Ren.AggregationTypeEnum.Average
+            }));
+        };
 
         if (dateProfile) {
 
@@ -289,9 +334,11 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                         : Ren.SeriesChartTypeEnum.Bar
                 }, dateSettings));
 
-                // Splits and subdivisions over time are suggested only at the first period, to keep
-                // to a few, by each category in turn, those with fewer values first.
+                // Splits, subdivisions and averages over time are suggested only at the first
+                // period, to keep to a few.
                 if (periodIndex > 0) return;
+
+                addAverages(periods, dateSettings);
 
                 const isStacked = canShareOut && periodCount <= MAX_PERIODS;
                 const periodName = getPeriodName(period);
@@ -391,7 +438,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             .filter(profile => profile.kind === "measure"
                 && profile.valueCount >= MIN_HISTOGRAM_ROWS
                 && profile.distinctCount >= MIN_HISTOGRAM_DISTINCT_VALUES
-                && profile.max > profile.min)
+                && profile.max > profile.min
+                && !(profile.histogramTopShare > MAX_HISTOGRAM_TOP_BIN_SHARE))
             .forEach((profile, index) => add(50 - index * 5, {
                 chartTypeName: "Histogram",
                 title: "Distribution of " + profile.heading,
@@ -411,8 +459,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     /**
      * Profiles a column from its values: { key, heading, kind, isPercentage, unit, valueCount,
      * distinctCount, topShare } and, for a date column, { datePeriod, minTime, maxTime }, or for
-     * a column of numbers, { min, max, hasNegatives, total }, total being the sum of the numbers'
-     * sizes.  column is { key, heading, kind,
+     * a column of numbers, { min, max, hasNegatives, total, histogramTopShare }, total being the
+     * sum of the numbers' sizes, and histogramTopShare the share of them in the fullest bin of the
+     * histogram drawn of them by default.  column is { key, heading, kind,
      * isPercentage }, kind being "date", "measure" or "category", and getValue(rowIndex) gets
      * each of rowCount rows' values.  Values that don't read as the column's kind are left out.
      */
@@ -426,6 +475,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         const valueCounts = new Map();
         const dateTimes = new Set();
+        const numbers = [];
         let min = Infinity;
         let max = -Infinity;
         let total = 0;
@@ -453,6 +503,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                     : Number(String(value).trim().replace(/,/g, ""));
 
                 if (isNaN(number)) continue;
+
+                numbers.push(number);
 
                 if (number < min) min = number;
                 if (number > max) max = number;
@@ -493,9 +545,35 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             profile.max = max;
             profile.hasNegatives = min < 0;
             profile.total = total;
+            profile.histogramTopShare = getHistogramTopShare(numbers, min, max);
         }
 
         return profile;
+    };
+
+    /**
+     * Gets the share of the given numbers, from min to max, in the fullest bin of the histogram
+     * drawn of them where no bin width is given (see Ren.DateValueChart_SlotAxis).
+     */
+    const getHistogramTopShare = (numbers, min, max) => {
+
+        if (numbers.length === 0 || !(max > min)) return 1;
+
+        const width = Ren.DateValueChart_SlotAxis.getDefaultBinWidth(numbers, min, max);
+        const binCounts = new Map();
+        let topCount = 0;
+
+        for (let i = 0; i < numbers.length; i++) {
+
+            const bin = Math.floor(numbers[i] / width);
+            const count = (binCounts.get(bin) ?? 0) + 1;
+
+            binCounts.set(bin, count);
+
+            if (count > topCount) topCount = count;
+        }
+
+        return topCount / numbers.length;
     };
 
     /**
@@ -648,6 +726,15 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         };
 
         if (suggestion.barLayout != null) visualisationOptions.barLayout = suggestion.barLayout;
+
+        // As choosing the aggregation from the chart's own menu sets it for each value column.
+        if (suggestion.aggregationType != null) {
+
+            const aggregation = { aggregationType: suggestion.aggregationType };
+
+            visualisationOptions.initialChartGroupColumnAggregations =
+                Object.fromEntries(valueColumns.map(column => [column, aggregation]));
+        }
 
         if (suggestion.subdivideColumn != null) {
 

@@ -144,6 +144,78 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(describeSuggestions([measure("Weight", 40)])).toEqual(["Histogram: Distribution of Weight"]);
     });
 
+    test("getChartSuggestions_NearlyAllInOneBin_NoHistogram", () => {
+
+        expect(describeSuggestions([measure("Qty Sold", 40, { histogramTopShare: 0.97 })]))
+            .toEqual([]);
+        expect(describeSuggestions([measure("Weight", 40, { histogramTopShare: 0.2 })]))
+            .toEqual(["Histogram: Distribution of Weight"]);
+    });
+
+    test("getChartSuggestions_ManyRowsAPeriodOfSpreadValues_AveragesAsLines", () => {
+
+        const suggestions = describeSuggestions([
+            QUARTERS,
+            measure("Order Lines", 2, { max: 1 }),
+            measure("Qty Sold", 40, { valueCount: 1000, histogramTopShare: 0.97 }),
+            measure("Revenue", 400, { valueCount: 1000, unit: "currency" })
+        ]);
+
+        // Order Lines, being noughts and ones, isn't averaged.
+        expect(suggestions)
+            .toContain("Date/Value Chart: Average Qty Sold and Revenue by Quarter, as lines");
+        expect(suggestions).toContain("Histogram: Distribution of Revenue");
+        expect(suggestions).not.toContain("Histogram: Distribution of Qty Sold");
+    });
+
+    test("getChartSuggestions_FewRowsAPeriod_NoAverages", () => {
+
+        const suggestions =
+            describeSuggestions([QUARTERS, measure("Revenue", 40, { valueCount: 20 })]);
+
+        expect(suggestions.some(title => title.includes("Average"))).toBe(false);
+    });
+
+    test("getCreateOptions_Averages_EachValueAveragedAndDrawnAsALine", () => {
+
+        const suggestion = Suggestions
+            .getChartSuggestions(
+                [
+                    QUARTERS,
+                    measure("Qty Sold", 40, { valueCount: 1000, total: 2000 }),
+                    measure("Revenue", 400, { valueCount: 1000, unit: "currency", total: 50000 })
+                ],
+                { canCountRows: true }
+            )
+            .find(candidate => candidate.title.startsWith("Average"));
+
+        const options = Suggestions.getCreateOptions(suggestion, key => key, "__Count");
+        const average = { aggregationType: Ren.AggregationTypeEnum.Average };
+
+        expect(options.dateGroupCalcFunction).toBe("date-quarter-start");
+        expect(options.visualisationOptions.initialChartGroupColumnAggregations)
+            .toEqual({ "Qty Sold": average, "Revenue": average });
+        expect(options.visualisationOptions.series).toEqual([
+            { chartType: Ren.SeriesChartTypeEnum.Line, valueAxis: "leftAxis" },
+            { chartType: Ren.SeriesChartTypeEnum.Line, valueAxis: "rightAxis" }
+        ]);
+    });
+
+    test("profileColumn_FewNumbersFarAboveTheRest_NearlyAllInTheHistogramsFirstBin", () => {
+
+        // Ninety-five small quantities and five large ones.
+        const values = Array.from({ length: 100 }, (_, i) => i < 95 ? 1 + i % 5 : 150 + i);
+        const column = { key: "Qty", heading: "Qty", kind: "measure" };
+
+        expect(Suggestions.profileColumn(column, values.length, i => values[i]).histogramTopShare)
+            .toBeGreaterThan(0.5);
+
+        const spread = Array.from({ length: 100 }, (_, i) => i);
+
+        expect(Suggestions.profileColumn(column, spread.length, i => spread[i]).histogramTopShare)
+            .toBeLessThan(0.2);
+    });
+
     test("getChartSuggestions_TooManyCategoriesOrOnlyOne_NotDrawnAcross", () => {
 
         expect(describeSuggestions([category("Product", 500), category("Country", 1), measure("Weight", 2)]))
