@@ -176,6 +176,56 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(suggestions.some(title => title.includes("Average"))).toBe(false);
     });
 
+    test("getCreateOptions_ValuesTypicallyOver9999_ShownAbbreviated", () => {
+
+        // Eleven quarters of 2.2 million and 22,000 a quarter, and averages of 2,200 and 22.
+        const [trend] = Suggestions.getChartSuggestions(
+            [
+                QUARTERS,
+                measure("Revenue", 400, { valueCount: 1000, unit: "currency", total: 2200000 }),
+                measure("Qty Sold", 40, { valueCount: 1000, total: 22000 })
+            ],
+            { canCountRows: true }
+        );
+        const average = Suggestions
+            .getChartSuggestions(
+                [QUARTERS, measure("Revenue", 400, { valueCount: 1000, unit: "currency", total: 2200000 })],
+                { canCountRows: true }
+            )
+            .find(candidate => candidate.title.startsWith("Average"));
+
+        expect(Suggestions.getCreateOptions(trend, key => key, "__Count").visualisationOptions
+            .initialChartGroupColumnAggregations).toEqual({
+            "Revenue": { valueFormatFunction: [{ name: "currency-abbreviated-auto-dp" }] },
+            "Qty Sold": {}
+        });
+        expect(Suggestions.getCreateOptions(average, key => key, "__Count").visualisationOptions
+            .initialChartGroupColumnAggregations)
+            .toEqual({ "Revenue": { aggregationType: Ren.AggregationTypeEnum.Average } });
+    });
+
+    test("getCreateOptions_ManyRowsCountedInFewBars_CountShownAbbreviated", () => {
+
+        const profiles = [Object.assign(category("Region", 4), { valueCount: 200000 })];
+        const [bars] = Suggestions.getChartSuggestions(profiles, { canCountRows: true });
+
+        expect(bars.chartTypeName).toBe("Bar Chart");
+        expect(Suggestions.getCreateOptions(bars, key => key, "__Count").visualisationOptions
+            .initialChartGroupColumnAggregations)
+            .toEqual({ "__Count": { valueFormatFunction: [{ name: "number-abbreviated-auto-dp" }] } });
+    });
+
+    test("getCreateOptions_ValuesTypicallyUnder10000_FormatsLeftAsTheyAre", () => {
+
+        const [trend] = Suggestions.getChartSuggestions(
+            [QUARTERS, measure("Qty Sold", 40, { valueCount: 1000, total: 22000 })],
+            { canCountRows: true }
+        );
+
+        expect(Suggestions.getCreateOptions(trend, key => key, "__Count").visualisationOptions
+            .initialChartGroupColumnAggregations).toBeUndefined();
+    });
+
     test("getCreateOptions_Averages_EachValueAveragedAndDrawnAsALine", () => {
 
         const suggestion = Suggestions

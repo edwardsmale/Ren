@@ -6,8 +6,10 @@
  *
  * Each suggestion is { chartTypeName, title, xAxisType, xColumn, dateColumn,
  * dateGroupCalcFunction, valueColumns, valueAxes, splitColumn, subdivideColumn, barLayout,
- * seriesChartType }, where columns are keys, valueColumns is empty where the chart counts rows, and
- * valueAxes, where not null, names the axis each value column is drawn on.
+ * seriesChartType, aggregationType, valueFormatNames }, where columns are keys, valueColumns is
+ * empty where the chart counts rows, valueAxes, where not null, names the axis each value column is
+ * drawn on, and valueFormatNames, where not null, names the format each value column, or the row
+ * count, is shown in.
  */
 Ren.DateValueChart_ChartSuggestions = (() => {
 
@@ -52,6 +54,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     // The fewest rows a period holds on average for the average of a value in each to be worth
     // drawing, rather than the few values themselves.
     const MIN_ROWS_PER_AVERAGED_PERIOD = 3;
+
+    // A value column whose values are typically above this is shown abbreviated, as 32k, being
+    // hard to read in full.
+    const MAX_UNABBREVIATED_VALUE = 9999;
 
     // The most value columns drawn on one chart.
     const MAX_VALUE_COLUMNS = 4;
@@ -271,7 +277,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const shareValueColumns = countsRows ? [] : [additiveMeasure?.key];
         const shareValueName = countsRows ? "Rows" : additiveMeasure?.heading;
 
-        const add = (score, suggestion) => suggestions.push(Object.assign({
+        const add = (score, suggestion) => suggestions.push(withValueFormats(Object.assign({
             score,
             xAxisType: XAxisType.Date,
             xColumn: null,
@@ -285,7 +291,75 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             seriesChartType: null,
             aggregationType: null,
             visualisationTypeName: "Chart"
-        }, suggestion));
+        }, suggestion)));
+
+        const profilesByKey = new Map(profiles.map(profile => [profile.key, profile]));
+        const rowCount = Math.max(0, ...profiles.map(profile => profile.valueCount));
+
+        /**
+         * Gets how many values a suggestion draws of each value column: one for each period and
+         * category it is drawn across, split or subdivided by.  Returns null where it draws counts
+         * of each column's values, as a histogram does.
+         */
+        const countPlottedValues = (suggestion) => {
+
+            if (suggestion.xAxisType !== XAxisType.Date
+                && suggestion.xAxisType !== XAxisType.Category) return null;
+
+            let count = 1;
+
+            if (suggestion.dateGroupCalcFunction != null) {
+
+                const period = Ren.DatePeriodDetector
+                    .getPeriodForCalcFunction(suggestion.dateGroupCalcFunction);
+
+                count *= countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+            }
+
+            [suggestion.xColumn, suggestion.splitColumn, suggestion.subdivideColumn]
+                .filter(key => key != null)
+                .forEach(key => {
+                    count *= Math.min(profilesByKey.get(key).distinctCount, MAX_BAR_CATEGORIES);
+                });
+
+            return Math.max(count, 1);
+        };
+
+        /**
+         * Gives a suggestion the abbreviated format for each value column, or the row count, whose
+         * values are typically over MAX_UNABBREVIATED_VALUE, judged by its total shared between
+         * the values drawn, or by its average size where averaged.
+         */
+        function withValueFormats(suggestion) {
+
+            const plottedCount = countPlottedValues(suggestion);
+
+            if (plottedCount == null) return suggestion;
+
+            const isAveraged = suggestion.aggregationType === Ren.AggregationTypeEnum.Average;
+
+            const formatNames = suggestion.valueColumns.length === 0
+                ? [rowCount / plottedCount > MAX_UNABBREVIATED_VALUE
+                    ? "number-abbreviated-auto-dp"
+                    : null]
+                : suggestion.valueColumns.map(key => {
+
+                    const profile = profilesByKey.get(key);
+                    const unit = getUnit(profile);
+                    const typicalValue = profile.total
+                        / (isAveraged ? profile.valueCount : plottedCount);
+
+                    if (unit === "percentage" || !(typicalValue > MAX_UNABBREVIATED_VALUE)) {
+                        return null;
+                    }
+
+                    return unit + "-abbreviated-auto-dp";
+                });
+
+            if (formatNames.some(name => name != null)) suggestion.valueFormatNames = formatNames;
+
+            return suggestion;
+        }
 
         /**
          * Adds lines over time of the average of each value that differs from row to row, at the
@@ -770,13 +844,26 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         if (suggestion.barLayout != null) visualisationOptions.barLayout = suggestion.barLayout;
 
-        // As choosing the aggregation from the chart's own menu sets it for each value column.
-        if (suggestion.aggregationType != null) {
+        // As choosing the aggregation or format from the chart's own menu sets it for each value
+        // column.
+        const columnSettings = valueColumns.map((column, index) => {
 
-            const aggregation = { aggregationType: suggestion.aggregationType };
+            const settings = {};
+            const formatName = suggestion.valueFormatNames?.[index];
+
+            if (suggestion.aggregationType != null) {
+                settings.aggregationType = suggestion.aggregationType;
+            }
+
+            if (formatName != null) settings.valueFormatFunction = [{ name: formatName }];
+
+            return [column, settings];
+        });
+
+        if (columnSettings.some(([, settings]) => Object.keys(settings).length > 0)) {
 
             visualisationOptions.initialChartGroupColumnAggregations =
-                Object.fromEntries(valueColumns.map(column => [column, aggregation]));
+                Object.fromEntries(columnSettings);
         }
 
         if (suggestion.subdivideColumn != null) {

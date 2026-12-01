@@ -17,6 +17,23 @@ Ren.CreateDateValueChartCreator = (() => {
      * innermost actual grouping, so the begotten chart aggregates its value columns as the grid
      * does.  Returns a map keyed by column ID or heading, or null where there are none.
      */
+    /**
+     * Gets the grid's settings of each column with the given settings for the chart laid over
+     * them, or the grid's alone where none are given.
+     */
+    const mergeColumnSettings = (gridColumns, chartColumns) => {
+
+        if (!chartColumns) return gridColumns;
+
+        const columns = Object.assign({}, gridColumns);
+
+        for (const column in chartColumns) {
+            columns[column] = Object.assign({}, columns[column], chartColumns[column]);
+        }
+
+        return columns;
+    };
+
     const extractSecondLastGroupingAggregations = (dataGroupingSettings) => {
 
         const entries = dataGroupingSettings?.groupings?.entries;
@@ -175,7 +192,12 @@ Ren.CreateDateValueChartCreator = (() => {
             // column to detect.  The chart bins the rows by date itself.
             ignoreSqlGroupByDirectives: true,
 
-            ...options?.visualisationOptions
+            ...options?.visualisationOptions,
+
+            initialChartGroupColumnAggregations: mergeColumnSettings(
+                initialChartGroupColumnAggregations,
+                options?.visualisationOptions?.initialChartGroupColumnAggregations
+            )
         });
     };
 
