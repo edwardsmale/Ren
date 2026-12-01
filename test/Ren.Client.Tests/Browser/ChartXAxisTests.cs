@@ -524,6 +524,25 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => DateValueChart.SeriesCountAsync(Ren)).ToBe(1);
     }
 
+    [TestMethod("a bar chart staggers labels too crowded to sit side by side rather than dropping them")]
+    public async Task ABarChartStaggersLabelsTooCrowdedToSitSideBySideRatherThanDroppingThem()
+    {
+        // Twelve colours, named at length, with a count of votes each.
+        await Ren.OpenAsync("bar-chart-labels/colour-votes.html");
+        await Ren.Report.SelectColumnsAsync("Colour", "Votes");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Colour", "#create-visualisation-bar-chart");
+
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(new[]
+        {
+            "Sapphire", "Lavender", "Chartreuse", "Periwinkle", "Crimson", "Turquoise",
+            "Vermilion", "Mahogany", "Burgundy", "Cornflower", "Aquamarine", "Tangerine"
+        });
+
+        // Every other one is lowered a line, so each clears the one two before it.
+        Expect(await Ren.Page.EvaluateAsync<int>(
+            "() => Ren.QA.DateValueChart.getDateAxisLabelPlacements().lowered")).ToBe(6);
+    }
+
     [TestMethod("a histogram created from the grid bins the selected number column")]
     public async Task AHistogramCreatedFromTheGridBinsTheSelectedNumberColumn()
     {

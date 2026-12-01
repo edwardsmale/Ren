@@ -1,0 +1,17 @@
+{
+    "columns": ["Colour", "Votes"],
+    "rows": [
+        ["Turquoise", 12],
+        ["Lavender", 15],
+        ["Burgundy", 9],
+        ["Chartreuse", 14],
+        ["Vermilion", 11],
+        ["Aquamarine", 8],
+        ["Periwinkle", 13],
+        ["Mahogany", 10],
+        ["Sapphire", 16],
+        ["Tangerine", 7],
+        ["Crimson", 12],
+        ["Cornflower", 9]
+    ]
+}

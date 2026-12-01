@@ -31,6 +31,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add `filterValues` to charts, set by "Filter values...", to keep only rows meeting conditions like `value != 0`.
 - Group the chart's menu into Analysis, Filter, Export, Titles and Window, hiding date items where they don't apply.
 - Add `showFilterSummary` to charts, toggled by "Filter summary" on the Titles menu, to name their filters.
+- Stagger a bar chart's crowded x-axis labels up and down, rather than dropping some.
 
 ## 1.2.7 (2026-11-26)
 

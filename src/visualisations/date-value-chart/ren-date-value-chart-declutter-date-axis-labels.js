@@ -8,7 +8,9 @@
  * then every 2 or 3 days, a week, a month, a quarter and a year, and only thins by distance once
  * even a label a year is more than fits.  The last line of a label (its year, or its date under a
  * time of day) is printed only where it changes, and the labels are measured as they will be
- * printed.
+ * printed.  A bar chart's labels of a line each that don't all fit side by side are staggered,
+ * every other one lowered a line into the room a date label's year takes, so that fewer are
+ * dropped.
  */
 Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
 
@@ -24,6 +26,9 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
     // Labelled however narrow the axis is, so that a chart drawn in a sliver still says where it
     // starts and roughly where it ends.
     const MIN_LABELS_LABELLED = 2;
+
+    // How far a staggered label is lowered: a line, as a date label's year is.
+    const STAGGER_DY = "1.2em";
 
     // Where a tick's whole label is kept, so that a later pass has the year line back to print
     // whether or not the pass before it suppressed it, and measures the label at its full width.
@@ -41,7 +46,7 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
     // What the last pass settled on.  A label that is not on the axis was either never drawn or
     // dropped here, and the two look the same from the outside, so the counts are exposed through
     // Ren.QA.DateValueChart.getDateAxisLabelPlacements() to tell them apart.
-    let lastResult = { shown: 0, hidden: 0, yearsSuppressed: 0, level: "all" };
+    let lastResult = { shown: 0, hidden: 0, yearsSuppressed: 0, lowered: 0, level: "all" };
 
     const getDiagnostics = () => lastResult;
 
@@ -244,6 +249,44 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
     };
 
     /**
+     * The ticks of a set that can be labelled in two staggered rows, taken from the left: each
+     * label kept goes in the row the label kept before it doesn't, and so needs to clear only the
+     * label two before it.  Those kept in the lower row are marked isLowered.
+     */
+    const staggerToWhatFits = (ticks) => {
+
+        const kept = [];
+        const rowRights = [null, null];
+        let row = 1;
+
+        for (let i = 0; i < ticks.length; i++) {
+
+            const nextRow = 1 - row;
+            const rect = ticks[i].rect;
+
+            if (rowRights[nextRow] !== null && rect.left - LABEL_GAP_PX < rowRights[nextRow]) {
+
+                continue;
+            }
+
+            ticks[i].isLowered = nextRow === 1;
+            kept.push(ticks[i]);
+            rowRights[nextRow] = rect.right;
+            row = nextRow;
+        }
+
+        return kept;
+    };
+
+    /**
+     * Gets a value indicating whether a chart's axis labels can be staggered: those of a bar chart,
+     * each of a line, so that a lowered one takes no more room than a date label's year.  A
+     * histogram's labels are its bins' edges, read along the axis, so are left in a row.
+     */
+    const canStagger = (ticks, props) => !Ren.DateValueChart_SlotAxis.isHistogram(props)
+        && ticks.every(tick => tick.lines.length === 1);
+
+    /**
      * Gets which of a set's labels come first or print a last line the label before them does not,
      * and so are printed at their full width.
      */
@@ -339,9 +382,23 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
 
             if (allFitting !== null) return allFitting;
 
+            const thinned = thinToWhatFits(ticks);
+            const staggered = canStagger(ticks, props) ? staggerToWhatFits(ticks) : [];
+
+            // Staggered only where that keeps more of them.
+            if (staggered.length > thinned.length) {
+
+                result.level = staggered.length === ticks.length
+                    ? "slot-staggered"
+                    : "slot-staggered-thinned";
+
+                return staggered;
+            }
+
+            ticks.forEach(tick => tick.isLowered = false);
             result.level = "slot-thinned";
 
-            return thinToWhatFits(ticks);
+            return thinned;
         }
 
         // Labels pre-thinned to a step (see getLabellableDates) are that step's plus the coarser
@@ -517,7 +574,15 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
             textNode.style.display = "";
             setTickLabelLines(textNode, lines);
 
-            ticks.push({ tickNode, textNode, date, lines, rect: null, shortRect: null });
+            ticks.push({
+                tickNode,
+                textNode,
+                date,
+                lines,
+                rect: null,
+                shortRect: null,
+                isLowered: false
+            });
         }
 
         return ticks;
@@ -549,7 +614,7 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
      *
      * @param {object} props - The chart's props, holding the chart group the axis was drawn into
      *     and the period its dates are grouped by.
-     * @returns {object} What the pass did, as { shown, hidden, yearsSuppressed, level }.
+     * @returns {object} What the pass did, as { shown, hidden, yearsSuppressed, lowered, level }.
      */
     const declutter = (props) => {
 
@@ -569,7 +634,7 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
      */
     const prepare = (props) => {
 
-        const result = { shown: 0, hidden: 0, yearsSuppressed: 0, level: "all" };
+        const result = { shown: 0, hidden: 0, yearsSuppressed: 0, lowered: 0, level: "all" };
         lastResult = result;
 
         const ticks = collectTicks(props ?? {});
@@ -618,6 +683,12 @@ Ren.DateValueChart_DeclutterDateAxisLabels = (() => {
             const lines = tick.lines;
 
             result.shown++;
+
+            if (tick.isLowered) {
+
+                tick.textNode.querySelector("tspan").setAttribute("dy", STAGGER_DY);
+                result.lowered++;
+            }
 
             if (lines.length < 2) continue;
 
