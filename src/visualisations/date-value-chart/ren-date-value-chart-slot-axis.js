@@ -319,14 +319,16 @@ Ren.DateValueChart_SlotAxis = (() => {
      * Gets a bar chart's slots: one per value of the category column, as { getSlotIndex(row),
      * labels }.  The categories are ordered by rankValueOf(rows), greatest first, or by name where
      * categoryOrder is "Name".  Past the most that are drawn, the least are gathered into one,
-     * drawn last.
+     * drawn last.  options can set the most drawn, { limit }, the least then gathered into one
+     * only where there are more than that, and can leave that one out, { isOtherShown: false },
+     * its rows then falling in none.  categoryCount is how many categories there are in all.
      *
      * Given a range, { from, to }, only the categories at those positions are drawn, counting from
      * 0, and the rows of the rest fall in none.  values are the drawn categories' and keptValues
      * those of every category but the one gathering the rest.  fullExtent and shownExtent are the
      * positions of every category and of those drawn (see Ren.DateValueChart_SlotRange).
      */
-    const buildCategorySlots = (rows, columnKey, categoryOrder, rankValueOf, range) => {
+    const buildCategorySlots = (rows, columnKey, categoryOrder, rankValueOf, range, options) => {
 
         const rowsByValue = new Map();
 
@@ -360,8 +362,11 @@ Ren.DateValueChart_SlotAxis = (() => {
         // By value, so that the categories gathered into one are the least whatever the order.
         categories.sort((a, b) => b.rank - a.rank || compareNames(a.value, b.value));
 
-        const isGathered = categories.length > MAX_CATEGORIES;
-        const kept = isGathered ? categories.slice(0, MAX_CATEGORIES - 1) : categories;
+        const limit = options?.limit > 0 ? Math.floor(options.limit) : null;
+        const isGathered = categories.length > (limit ?? MAX_CATEGORIES);
+        const keptCount = limit ?? MAX_CATEGORIES - 1;
+        const kept = isGathered ? categories.slice(0, keptCount) : categories;
+        const isOtherDrawn = isGathered && options?.isOtherShown !== false;
 
         if (categoryOrder === "Name") kept.sort((a, b) => compareNames(a.value, b.value));
 
@@ -376,9 +381,9 @@ Ren.DateValueChart_SlotAxis = (() => {
             values.push(kept[i].value);
         }
 
-        const fullOtherIndex = isGathered ? kept.length : null;
+        const fullOtherIndex = isOtherDrawn ? kept.length : null;
 
-        if (isGathered) labels.push(OTHER_LABEL);
+        if (isOtherDrawn) labels.push(OTHER_LABEL);
 
         const count = labels.length;
         let from = 0;
@@ -414,6 +419,7 @@ Ren.DateValueChart_SlotAxis = (() => {
             values: values.slice(from, to),
             keptValues: values,
             otherIndex,
+            categoryCount: categories.length,
             fullExtent: [0, count],
             shownExtent: [from, to],
             step: 1
@@ -446,6 +452,10 @@ Ren.DateValueChart_SlotAxis = (() => {
             columnHeading: columnResolver.getColumnHeading(columnIndex),
             binWidth: visualisation.xBinWidth > 0 ? Number(visualisation.xBinWidth) : null,
             categoryOrder: visualisation.categoryOrder === "Name" ? "Name" : "Value",
+            categoryLimit: visualisation.categoryLimit > 0
+                ? Math.floor(visualisation.categoryLimit)
+                : null,
+            isOtherCategoryShown: visualisation.showOtherCategory !== false,
             range: Ren.DateValueChart_SlotRange.readStoredRange(visualisation.xRange)
         };
     };
@@ -462,6 +472,9 @@ Ren.DateValueChart_SlotAxis = (() => {
             labels: groupingEntry.slotLabels ?? [],
             values: groupingEntry.slotValues ?? null,
             otherIndex: groupingEntry.slotOtherIndex ?? null,
+            categoryCount: groupingEntry.slotCategoryCount ?? null,
+            categoryLimit: groupingEntry.slotAxis.categoryLimit ?? null,
+            isOtherCategoryShown: groupingEntry.slotAxis.isOtherCategoryShown !== false,
             binWidth: groupingEntry.slotBinWidth ?? null,
             firstEdge: groupingEntry.slotFirstEdge ?? null,
             valueExtent: groupingEntry.slotValueExtent ?? null,

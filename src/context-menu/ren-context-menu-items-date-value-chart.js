@@ -946,6 +946,9 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
 
         // As the Show picker offers it.
         const seriesLimitMenuItem = Ren.DateValueChart_SeriesLimit.getMenuItem(props);
+        const categoryLimitMenuItem = Ren.DateValueChart_CategoryLimit.getMenuItem(props);
+        const showOtherCategoryMenuItem =
+            Ren.DateValueChart_CategoryLimit.getShowOtherMenuItem(props);
 
         const {
             trendLineMenuItem,
@@ -1142,11 +1145,13 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             addDataSeriesMenuItem,
             splitDataMenuItem,
             seriesLimitMenuItem,
+            categoryLimitMenuItem,
             subdivideDataMenuItem,
             filterMenuItem,
             { section: "Chart data", text: "-" },
             showAllSeriesMenuItem,
             showOtherSeriesMenuItem,
+            showOtherCategoryMenuItem,
             reinstateRemovedSeriesMenuItem,
             reinstateOtherSeriesMenuItem
         ];

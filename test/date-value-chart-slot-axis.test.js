@@ -198,6 +198,53 @@ describe("Ren.DateValueChart_SlotAxis", () => {
         expect(slots.getSlotIndex({ Label: "Item 0" })).toBe(slots.otherIndex);
     });
 
+    const buildTenCategories = (options) => {
+
+        const rows = [];
+
+        for (let i = 0; i < 10; i++) {
+
+            rows.push({ Label: "Item " + i, Amount: i });
+        }
+
+        return SlotAxis.buildCategorySlots(
+            rows,
+            "Label",
+            "Value",
+            categoryRows => categoryRows[0].Amount,
+            null,
+            options
+        );
+    };
+
+    test("buildCategorySlots_Limit_TopKeptRestGatheredIntoOther", () => {
+
+        const slots = buildTenCategories({ limit: 3 });
+
+        expect(slots.labels).toEqual(["Item 9", "Item 8", "Item 7", SlotAxis.OTHER_LABEL]);
+        expect(slots.otherIndex).toBe(3);
+        expect(slots.categoryCount).toBe(10);
+        expect(slots.getSlotIndex({ Label: "Item 0" })).toBe(3);
+    });
+
+    test("buildCategorySlots_LimitAboveCount_NothingGathered", () => {
+
+        const slots = buildTenCategories({ limit: 20 });
+
+        expect(slots.labels).toHaveLength(10);
+        expect(slots.otherIndex).toBeNull();
+    });
+
+    test("buildCategorySlots_OtherNotShown_GatheredRowsInNoSlot", () => {
+
+        const slots = buildTenCategories({ limit: 3, isOtherShown: false });
+
+        expect(slots.labels).toEqual(["Item 9", "Item 8", "Item 7"]);
+        expect(slots.otherIndex).toBeNull();
+        expect(slots.getSlotIndex({ Label: "Item 0" })).toBeNull();
+        expect(slots.getSlotIndex({ Label: "Item 8" })).toBe(1);
+    });
+
     test("buildNumberSlots_GivenWidth_EveryBinBetweenLeastAndGreatest", () => {
 
         const slots = SlotAxis.buildNumberSlots(createRows(), "Size", 5);

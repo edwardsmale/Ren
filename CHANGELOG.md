@@ -34,6 +34,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Stagger a bar chart's crowded x-axis labels up and down, rather than dropping some.
 - Fix bar value labels turning black inside bars after being laid out above them.
 - Add horizontal bar charts, with "Bar orientation" on the chart's menu and a suggested chart: bars run across from dates, categories or bins named down the left (up to 150px, then cut short with the full name as a tooltip), with values along the bottom.
+- Limit a bar chart to its top categories with "Categories shown..." and a Show picker with a slider, as split series are, the rest gathered into an "Other" bar drawn in grey, which Show "Other" category hides.
 
 ## 1.2.7 (2026-11-26)
 

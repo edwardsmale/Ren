@@ -429,6 +429,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             slotLabels: null,
             slotValues: null,
             slotOtherIndex: null,
+            slotCategoryCount: null,
             slotBinWidth: null,
             slotFirstEdge: null,
             slotValueExtent: null,
@@ -917,7 +918,8 @@ Ren.DateValueChart_GroupingApplyer = (() => {
                     rankConfig?.aggregationType ?? null,
                     null
                 ),
-            slotAxis.range
+            slotAxis.range,
+            { limit: slotAxis.categoryLimit, isOtherShown: slotAxis.isOtherCategoryShown }
         );
     };
 
@@ -1004,6 +1006,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
             groupingEntry.slotLabels = slots?.labels ?? [];
             groupingEntry.slotValues = slots?.values ?? null;
             groupingEntry.slotOtherIndex = slots?.otherIndex ?? null;
+            groupingEntry.slotCategoryCount = slots?.categoryCount ?? null;
             groupingEntry.slotBinWidth = slots?.binWidth ?? null;
             groupingEntry.slotFirstEdge = slots?.firstEdge ?? null;
             groupingEntry.slotValueExtent = slots?.valueExtent ?? null;

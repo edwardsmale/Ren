@@ -1171,6 +1171,8 @@ Ren.DateValueChart_Render = (() => {
                 Ren.DateValueChart_Crosshairs.attach(props);
             }
 
+            Ren.DateValueChart_CategoryLimit.colourOtherBars(props);
+
             // Raised so that nothing plotted after a series covers an earlier series' labels.
             Ren.DateValueChart_RenderValueLabels.raiseLabelsLayer(props);
             Ren.DateValueChart_LineNames.raiseLayer(props);

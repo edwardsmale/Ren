@@ -192,6 +192,7 @@ Ren.DateValueChart_ColumnPickers = (() => {
             );
         }
 
+        Ren.DateValueChart_CategoryLimit.render(props, container);
         Ren.DateValueChart_SeriesLimit.render(props, container);
 
         if (valueColumn != null) {

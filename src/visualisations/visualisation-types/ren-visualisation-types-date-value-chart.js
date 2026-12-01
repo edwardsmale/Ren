@@ -22,6 +22,10 @@ Ren.VisualisationTypes_DateValueChart = {
         xBinWidth: "Number",
         categoryOrder: "String",
 
+        // The most categories a bar chart draws, the rest gathered into "Other" (unset, 49 where
+        // there are more than 50), and whether "Other" is drawn.
+        categoryLimit: "Number",
+        showOtherCategory: "Boolean",
 
         // The part of a bar chart's or histogram's x axis shown, where it is zoomed in (see
         // Ren.DateValueChart_SlotRange).
@@ -376,6 +380,14 @@ Ren.VisualisationTypes_DateValueChart = {
         {
             name: "categoryOrder",
             transform: (categoryOrder) => categoryOrder === "Name" ? categoryOrder : undefined
+        },
+        {
+            name: "categoryLimit",
+            transform: (categoryLimit) => categoryLimit > 0 ? categoryLimit : undefined
+        },
+        {
+            name: "showOtherCategory",
+            transform: (showOtherCategory) => showOtherCategory === false ? false : undefined
         },
         "subdivisionLabels",
         "subdivisionLabelPlacement",
