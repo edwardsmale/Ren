@@ -152,6 +152,46 @@ describe("Ren.DateValueChart_HorizontalBars", () => {
         expect(costBar.getAttribute("d")).toBe("M60,5H100V45H60Z");
     });
 
+    test("renderSeries_LineSeries_StemAcrossFromZeroEndingInCircle", () => {
+
+        const props = makeProps({
+            series: [{ chartType: Ren.SeriesChartTypeEnum.Line }],
+            seriesTypeStrings: ["line"]
+        });
+
+        HorizontalBars.renderSeries(props, [row(0, 50), row(1, 25)]);
+
+        const lines = props.chartGroup.querySelectorAll(".ren-line.ren-horizontal");
+
+        expect(props.chartGroup.querySelectorAll(".ren-bar").length).toBe(0);
+        expect(lines.length).toBe(2);
+        expect(lines[0].querySelector(".ren-data-series__line-path").getAttribute("d"))
+            .toBe("M0,25H100");
+
+        const circle = lines[1].querySelector("circle.ren-data-series__point");
+
+        expect(circle.getAttribute("cx")).toBe("50");
+        expect(circle.getAttribute("cy")).toBe("75");
+    });
+
+    test("renderSeries_TwoLineSeries_SpreadDownTheBand", () => {
+
+        const props = makeProps({
+            valueHeadings: ["Revenue", "Cost"],
+            series: [{}, {}],
+            seriesCount: 2,
+            seriesTypeStrings: ["line", "line"]
+        });
+
+        HorizontalBars.renderSeries(props, [{ Date: row(0).Date, Revenue: 30, Cost: 20 }]);
+
+        const costLine = props.chartGroup
+            .querySelector(".ren-series-2 .ren-data-series__line-path");
+
+        // The band's room, from 5 to 45, is shared, the second line in the middle of its half.
+        expect(costLine.getAttribute("d")).toBe("M0,35H40");
+    });
+
     test("renderCategoryAxis_LongName_TruncatedWithFullNameAsTooltip", () => {
 
         const longName = "Office furniture, chairs, desks and filing cabinets";

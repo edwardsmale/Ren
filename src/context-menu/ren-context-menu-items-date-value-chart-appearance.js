@@ -557,9 +557,15 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         ticked: () => (props.barOrientation || BarOrientation.Vertical) === orientation
     });
 
-    const barOrientationMenuItem = {
-        text: "Bar orientation",
-        id: "bar-orientation",
+    const ORIENTED_CHART_TYPES = [
+        Ren.SeriesChartTypeEnum.Bar,
+        Ren.SeriesChartTypeEnum.Line,
+        Ren.SeriesChartTypeEnum.Dot
+    ];
+
+    const chartOrientationMenuItem = {
+        text: "Chart orientation",
+        id: "chart-orientation",
         omitWhenHidden: true,
         visible: () => {
 
@@ -568,7 +574,7 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
             for (let i = 0; i < props.series.length; i++) {
 
                 const chartType = props.series[i].chartType ?? Ren.SeriesChartTypeEnum.Bar;
-                if (chartType === Ren.SeriesChartTypeEnum.Bar) return true;
+                if (ORIENTED_CHART_TYPES.includes(chartType)) return true;
             }
 
             return false;
@@ -577,13 +583,13 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
             buildBarOrientationOption(
                 "Vertical",
                 BarOrientation.Vertical,
-                "Draws the bars up from the dates or categories along the bottom"
+                "Draws the bars, lines or dots up from the dates or categories along the bottom"
             ),
             buildBarOrientationOption(
                 "Horizontal",
                 BarOrientation.Horizontal,
-                "Draws the bars across from the dates or categories down the left, with the "
-                + "values along the bottom"
+                "Draws the bars, lines or dots across from the dates or categories down the "
+                + "left, with the values along the bottom"
             )
         ]
     };
@@ -1012,7 +1018,7 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
             Ren.MENU_SEPARATOR,
             chartHeadingMenuItem,
             barLayoutMenuItem,
-            barOrientationMenuItem,
+            chartOrientationMenuItem,
             lineLayoutMenuItem,
             pieLayoutMenuItem
         ]

@@ -467,6 +467,40 @@ Ren.DateValueChart_HorizontalBars = (() => {
     };
 
     /**
+     * Appends a line series' line for a row: a stem across from its base to its value, with a
+     * circle on the end.
+     */
+    const appendLine = (props, seriesGroup, seriesIndex, dataIndex, d, value, bandLabel, ends) => {
+
+        const { x0, x1, y } = ends;
+
+        const line = Ren.Svg.append(seriesGroup, "g", {
+            "class": "ren-line ren-horizontal",
+            "data-index": dataIndex,
+            "data-series": seriesIndex + 1
+        });
+
+        Ren.Svg.setDatum(line, d);
+
+        Ren.Svg.append(line, "path", {
+            "class": "ren-data-series__line-path",
+            "d": `M${x0},${y}H${x1}`,
+            "fill": "none",
+            "stroke-linecap": "round"
+        });
+
+        Ren.Svg.append(line, "circle", {
+            "class": "ren-data-series__point",
+            "cx": x1,
+            "cy": y,
+            "r": Ren.DateValueChart_Render.getPointRadius(props, seriesIndex)
+        });
+
+        Ren.Svg.append(line, "title").textContent =
+            getTooltipText(props, seriesIndex, bandLabel, value);
+    };
+
+    /**
      * Appends a value label: just beyond the end of its bar, or within a stacked bar's segment.
      * The wrapper is placed in the plot's units and the text offset from it in visual pixels, as
      * a label's text is drawn at its own size whatever the chart's scale.
@@ -656,6 +690,66 @@ Ren.DateValueChart_HorizontalBars = (() => {
         );
     };
 
+    /**
+     * Draws the line series across the plot, each band's lines spread evenly down the room its
+     * bars take.
+     */
+    const renderLines = (props, data, bands, lineSeriesIndexes) => {
+
+        if (lineSeriesIndexes.length === 0) return;
+
+        const bandHeight = getBandHeight(props, bands);
+        const linesHeight = bandHeight * (1 - BAND_PADDING) * (props.barNarrowingRatio || 1);
+        const lineSpacing = linesHeight / lineSeriesIndexes.length;
+
+        for (let index = 0; index < lineSeriesIndexes.length; index++) {
+
+            const seriesIndex = lineSeriesIndexes[index];
+            const scale = getScale(props, seriesIndex);
+            const basePixel = getBasePixel(scale);
+            const valueFn = getValueFn(props, seriesIndex);
+            const groups = createSeriesGroups(props, seriesIndex, "ren-data-series--line");
+
+            for (let dataIndex = 0; dataIndex < data.length; dataIndex++) {
+
+                const d = data[dataIndex];
+                const bandIndex = getBandIndex(props, bands, d);
+                const value = valueFn(d);
+
+                if (bandIndex == null || value == null || isNaN(value)) continue;
+
+                const bandCentre = (bandIndex + 0.5) * bandHeight;
+                const y = bandCentre - linesHeight / 2 + (index + 0.5) * lineSpacing;
+                const x1 = scale.getPixel(value);
+
+                if (!isFinite(basePixel) || !isFinite(x1)) continue;
+
+                appendLine(
+                    props,
+                    groups.dataGroup,
+                    seriesIndex,
+                    dataIndex,
+                    d,
+                    value,
+                    bands.labels[bandIndex],
+                    { x0: basePixel, x1, y }
+                );
+
+                appendValueLabel(
+                    props,
+                    groups.labelsGroup,
+                    seriesIndex,
+                    value,
+                    x1,
+                    y,
+                    x1 < basePixel ? "before" : "after"
+                );
+            }
+
+            Ren.DateValueChart_OtherSeries.addTooltip(groups.dataGroup, props, seriesIndex);
+        }
+    };
+
     /** Draws the dot series, each dot at the middle of its band. */
     const renderDots = (props, data, bands, dotSeriesIndexes) => {
 
@@ -700,19 +794,27 @@ Ren.DateValueChart_HorizontalBars = (() => {
     };
 
     /**
-     * Draws the chart's series across the plot: those drawn as dots as dots, and the rest as bars.
+     * Draws the chart's series across the plot: those drawn as lines as lines, those drawn as dots
+     * as dots, and the rest as bars.
      */
     const renderSeries = (props, data) => {
 
         const barSeriesIndexes = [];
+        const lineSeriesIndexes = [];
         const dotSeriesIndexes = [];
 
         for (let index = 0; index < props.seriesCount; index++) {
 
             if (props.series[index].isEnabled === false) continue;
 
-            if (props.seriesTypeStrings[index] === "point") {
+            const typeString = props.seriesTypeStrings[index];
+
+            if (typeString === "point") {
                 dotSeriesIndexes.push(index);
+            }
+            else if (typeString === "line") {
+
+                lineSeriesIndexes.push(index);
             }
             else {
 
@@ -723,6 +825,7 @@ Ren.DateValueChart_HorizontalBars = (() => {
         const bands = getBands(props);
 
         renderBars(props, data, bands, barSeriesIndexes);
+        renderLines(props, data, bands, lineSeriesIndexes);
         renderDots(props, data, bands, dotSeriesIndexes);
     };
 
