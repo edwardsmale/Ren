@@ -10,7 +10,8 @@
  * valueColumns is empty where the chart counts rows, valueAxes, where not null, names the axis each
  * value column is drawn on, valueFormatNames, where not null, names the format each value column,
  * or the row count, is shown in, and xAxisPointCount, where not null, is the number of bars or
- * points drawn side by side across the x axis.
+ * points drawn side by side across the x axis.  A word cloud's suggestion also has wordColumn, the
+ * column of words it draws.
  */
 Ren.DateValueChart_ChartSuggestions = (() => {
 
@@ -571,6 +572,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 chartTypeName: "Word Cloud",
                 title: "Rows by " + wordProfile.heading,
                 xAxisType: null,
+                wordColumn: wordProfile.key,
                 visualisationTypeName: "WordCloud"
             });
         }

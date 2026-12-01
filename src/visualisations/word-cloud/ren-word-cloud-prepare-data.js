@@ -70,6 +70,14 @@ Ren.CreateWordCloud_PrepareData = (() => {
         return aggregated;
     };
 
+    /**
+     * Gets a value indicating whether any of the given rows has a word in the given column, which
+     * the word cloud would draw, rather than leaving it nothing to display.  A null is drawn as
+     * "null".
+     */
+    const hasWords = (inputData, wordHeading) => !!inputData && inputData.some(row =>
+        row[wordHeading] === Ren.NullSentinel || !!row[wordHeading]);
+
     const prepareData = (inputData, props) => {
 
         if (!inputData || inputData.length === 0) {
@@ -134,6 +142,7 @@ Ren.CreateWordCloud_PrepareData = (() => {
     };
 
     return {
+        hasWords,
         prepareData
     };
 })();

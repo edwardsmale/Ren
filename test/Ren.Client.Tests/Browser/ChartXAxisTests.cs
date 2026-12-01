@@ -174,6 +174,19 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => Ren.Root.Locator(".ren-word-cloud-word").CountAsync()).ToBe(2);
     }
 
+    [TestMethod("Suggested Charts suggests no word cloud of a column the grid isn't grouped by")]
+    public async Task SuggestedChartsSuggestsNoWordCloudOfAColumnTheGridIsntGroupedBy()
+    {
+        // Grouped by its dates, so its group rows hold no product names.
+        await Ren.OpenAsync("ported/ColumnFilteringTest06.html");
+        await Ren.Report.SelectColumnsAsync("Product Name");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Product Name", "#create-visualisation-chart-browser");
+
+        await Poll(() => Ren.Root.Locator(".qa-ren-chart-browser-choice").CountAsync()).ToBeGreaterThan(0);
+
+        Expect(await ChartBrowserCaptionsAsync()).Not.ToContain("Word Cloud: Rows by Product Name");
+    }
+
     [TestMethod("Suggested Charts suggests charts of the columns selected now, not those selected before")]
     public async Task SuggestedChartsFollowsTheSelection()
     {
