@@ -60,11 +60,35 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
      * value column behind it instead - the values on it are that column's, whichever split value's
      * series is nearest to hand.
      */
-    const getSeriesSourceHeading = (props, seriesIndex) =>
-        getColumnLabel(
-            props,
-            props.seriesSourceHeadings?.[seriesIndex] ?? props.valueHeadings[seriesIndex]
-        );
+    const getSeriesSourceHeading = (props, seriesIndex) => getAggregatedColumnLabel(
+        props,
+        props.seriesSourceHeadings?.[seriesIndex] ?? props.valueHeadings[seriesIndex]
+    );
+
+    /**
+     * Gets a value column's label as an axis heading: "Average Revenue" where the chart averages
+     * its values, and otherwise its label alone.  A column calculated from the averaged values
+     * keeps its label, as does one whose label already says it is an average.
+     */
+    const getAggregatedColumnLabel = (props, columnKey) => {
+
+        const label = getColumnLabel(props, columnKey);
+
+        const columnSettings = props.visualisation?.chartDataGroupingSettings?.groupings
+            ?.entries?.[0]?.columns?.[columnKey];
+
+        if (columnSettings?.calcFunction?.length > 0) return label;
+
+        const isAveraged = Ren.ObjectUtils.getEnumValue(
+            Ren.AggregationTypeEnum,
+            columnSettings?.aggregationType,
+            null
+        ) === Ren.AggregationTypeEnum.Average;
+
+        if (!isAveraged || label.toLowerCase().startsWith("average ")) return label;
+
+        return "Average " + label;
+    };
 
     /**
      * Gets the lines an axis is headed with where it has no label of its own: the headings of the
@@ -95,16 +119,17 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
     };
 
     /**
-     * Gets the lines a value axis is headed with: its own label, or the headings of the series
-     * drawn on it (see getAxisHeadings).
+     * Gets the lines a value axis is headed with: those of its own label, which may hold line
+     * breaks, or the headings of the series drawn on it (see getAxisHeadings).
      */
     const getHeadingLines = (props, axisName) => {
 
         const label = props.axes?.[axisName]?.label;
+        const labelLines = label?.split(/\r?\n/).filter(line => line.trim() !== "") ?? [];
 
-        if (label) return [label];
+        if (labelLines.length > 0) return labelLines;
 
-        if (!props.isMultiColumn) return [getColumnLabel(props, props.valueHeading)];
+        if (!props.isMultiColumn) return [getAggregatedColumnLabel(props, props.valueHeading)];
 
         return getAxisHeadings(props, axisName, axisName === "rightAxis" ? 1 : 0);
     };
@@ -240,6 +265,7 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
     return {
         fitHeadingScale,
         getHeadingFontSizePx,
+        getHeadingLines,
         getHeadingOffsetPx,
         getHeadingReachPx,
         getHeadingScale,

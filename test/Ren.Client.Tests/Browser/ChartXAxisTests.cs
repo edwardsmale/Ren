@@ -221,6 +221,24 @@ public class ChartXAxisTests : BrowserTest
         await Poll(() => Ren.Root.Locator(".ren-value-axis-label-2 tspan").AllTextContentsAsync())
             .ToEqual(new[] { "Revenue" });
 
+        // The heading is edited with a line break between each series' heading, and drawn with a
+        // line for each line of the label.
+        await Ren.Root.Locator(".ren-value-axis-label text").First
+            .ClickAsync(new() { Button = MouseButton.Right });
+        await Ren.Root.Locator(".ren-context-menu__item--clickable:has-text('Edit axis label...')")
+            .ClickAsync();
+
+        var labelEditorWindow = ".ren-report-popup-window:has-text('Edit Axis Label')";
+        var labelEditor = Ren.Root.Locator(labelEditorWindow + " textarea");
+
+        await Expect(labelEditor).ToHaveValueAsync("Order Lines\nQty Sold");
+
+        await labelEditor.FillAsync("Units\nShipped");
+        await Ren.Root.Locator(labelEditorWindow + " button:text-is('OK')").ClickAsync();
+
+        await Poll(() => Ren.Root.Locator(".ren-value-axis-label tspan").AllTextContentsAsync())
+            .ToEqual(new[] { "Units", "Shipped" });
+
         // Each heading stands clear of its axis' tick labels, and inside the chart.
         var chartSvg = Ren.Root.Locator("svg:has(.ren-value-axis-label-2)").First;
 

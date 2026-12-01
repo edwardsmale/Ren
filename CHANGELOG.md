@@ -17,6 +17,8 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Suggest a bar chart of counts and a word cloud for a single column of words.
 - Draw suggested charts' values on a right axis where their units or sizes differ widely.
 - Name a chart's value axes after the series drawn on them, a line each, rather than its first and second.
+- Head a chart's value axis "Average Revenue" where its values are averaged.
+- Let a chart's value axis labels hold line breaks, each drawn as a line of its own.
 - Keep a chart's value axis headings clear of its tick labels.
 - Draw a small chart's value axis headings smaller, with less space around them.
 - Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "X axis" menu.

@@ -1195,9 +1195,10 @@ Ren.DateValueChart_Render = (() => {
 
                 const openEditor = () => {
 
-                    // A heading naming several series has a line for each, given here in one.
+                    // A heading naming several series has a line for each, edited as one label
+                    // with a line break between each.
                     const lines = axisLabelElement.querySelectorAll(".ren-axis-label__line");
-                    const currentLabel = Array.from(lines, line => line.textContent).join(", ");
+                    const currentLabel = Array.from(lines, line => line.textContent).join("\n");
 
                     Ren.DateValueChart_AxisLabelEditor.showAxisLabelEditor(axisName, currentLabel, (name, newLabel) => {
 
