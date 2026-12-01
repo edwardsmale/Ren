@@ -385,7 +385,12 @@ public class ChartXAxisTests : BrowserTest
         var index = Array.IndexOf(await ChartBrowserCaptionsAsync(), caption);
         var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(index);
 
-        // The latest two years side by side, a slider beneath them stepping back through the rest.
+        // The latest two years side by side, two columns wide, a slider beneath them stepping back
+        // through the rest.
+        var widths = await Ren.Root.Locator(".qa-ren-chart-browser-choice").EvaluateAllAsync<double[]>(
+            "choices => choices.map(choice => choice.clientWidth)");
+
+        Expect(widths[index]).ToBeGreaterThan(widths.Min() * 2);
         await Poll(() => choice.Locator(".ren-pie-total").CountAsync()).ToBe(2);
         await Poll(() => choice.Locator(PeriodSlider).CountAsync()).ToBe(1);
 

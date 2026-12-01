@@ -24,7 +24,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Name a chart's value axes after the series drawn on them, a line each, rather than its first and second.
 - Head a chart's value axis "Average Revenue" where its values are averaged.
 - Let a chart's value axis labels hold line breaks, each drawn as a line of its own.
-- Preview charts with many bars or points two or three columns wide in Suggested charts.
+- Preview charts with many bars or points, or pies per year, two or three columns wide in Suggested charts.
 - Keep a chart's value axis headings clear of its tick labels.
 - Draw a small chart's value axis headings smaller, with less space around them.
 - Zoom and pan a bar chart or histogram with Ctrl or Shift + mouse wheel, or from its "X axis" menu.

@@ -82,16 +82,29 @@ describe("Ren.DateValueChart_ChartBrowser", () => {
         expect(describeGridLayout(9, 1200, 300)).toBe("3 columns of 384x180px");
     });
 
+    const getPointsSpan = xAxisPointCount => ChartBrowser.getPreviewSpan({ xAxisPointCount });
+
     test("getPreviewSpan_ManyPointsAcrossTheXAxis_SpansColumnsEnoughForThemUpToThree", () => {
 
         // 60px for the value axis, and 24px a point, in columns of 400px and a gap of 12px.
-        expect(ChartBrowser.getPreviewSpan(null)).toBe(1);
-        expect(ChartBrowser.getPreviewSpan(12)).toBe(1);
-        expect(ChartBrowser.getPreviewSpan(14)).toBe(1);
-        expect(ChartBrowser.getPreviewSpan(15)).toBe(2);
-        expect(ChartBrowser.getPreviewSpan(31)).toBe(2);
-        expect(ChartBrowser.getPreviewSpan(32)).toBe(3);
-        expect(ChartBrowser.getPreviewSpan(400)).toBe(3);
+        expect(getPointsSpan(null)).toBe(1);
+        expect(getPointsSpan(12)).toBe(1);
+        expect(getPointsSpan(14)).toBe(1);
+        expect(getPointsSpan(15)).toBe(2);
+        expect(getPointsSpan(31)).toBe(2);
+        expect(getPointsSpan(32)).toBe(3);
+        expect(getPointsSpan(400)).toBe(3);
+    });
+
+    test("getPreviewSpan_SeveralChartsSideBySide_SpansAColumnEachUpToThree", () => {
+
+        const getChartsSpan = multiChartMaxCount => ChartBrowser.getPreviewSpan({
+            xAxisPointCount: null,
+            chartSettings: { multiChartMaxCount }
+        });
+
+        expect(getChartsSpan(2)).toBe(2);
+        expect(getChartsSpan(4)).toBe(3);
     });
 
     test("getLayout_WidePreviews_ColumnsEnoughForTheWidestAndGapsFilledByLaterOnes", () => {

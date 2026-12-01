@@ -2,7 +2,8 @@
  * Shows a window with a preview of each chart suggested for a selection (see
  * Ren.DateValueChart_ChartSuggestions), so the user can pick the one that looks right.  Up to three
  * are shown side by side, and more in a grid, which grows and shrinks with the window.  A chart
- * with many bars or points across its x axis is previewed two or three columns wide.  Clicking a
+ * with many bars or points across its x axis, or drawn as several side by side, such as a pie per
+ * year, is previewed two or three columns wide.  Clicking a
  * preview closes the window and creates that chart, and its focus mode button shows it full screen
  * first.
  */
@@ -35,15 +36,20 @@ Ren.DateValueChart_ChartBrowser = (() => {
     const CHART_WIDTH = 640;
 
     /**
-     * Gets the number of columns a chart's preview spans, given the number of bars or points
-     * across its x axis (see Ren.DateValueChart_ChartSuggestions): enough for each to have
-     * WIDTH_PER_X_AXIS_POINT, up to MAX_PREVIEW_SPAN.
+     * Gets the number of columns a suggested chart's preview spans (see
+     * Ren.DateValueChart_ChartSuggestions), up to MAX_PREVIEW_SPAN: one for each of the charts it
+     * is drawn as side by side, or enough for each bar or point across its x axis to have
+     * WIDTH_PER_X_AXIS_POINT.
      */
-    const getPreviewSpan = (xAxisPointCount) => {
+    const getPreviewSpan = (suggestion) => {
 
-        if (!xAxisPointCount) return 1;
+        const chartCount = suggestion.chartSettings?.multiChartMaxCount;
 
-        const width = VALUE_AXIS_WIDTH + xAxisPointCount * WIDTH_PER_X_AXIS_POINT;
+        if (chartCount > 1) return Math.min(MAX_PREVIEW_SPAN, chartCount);
+
+        if (!suggestion.xAxisPointCount) return 1;
+
+        const width = VALUE_AXIS_WIDTH + suggestion.xAxisPointCount * WIDTH_PER_X_AXIS_POINT;
 
         return Math.min(MAX_PREVIEW_SPAN, Math.max(1, Math.ceil(width / (PREVIEW_WIDTH + GAP))));
     };
@@ -178,7 +184,7 @@ Ren.DateValueChart_ChartBrowser = (() => {
      */
     const show = (suggestions, createChart) => {
 
-        const spans = suggestions.map(suggestion => getPreviewSpan(suggestion.xAxisPointCount));
+        const spans = suggestions.map(getPreviewSpan);
 
         const layout = getLayout(
             spans,
