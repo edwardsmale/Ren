@@ -87,6 +87,10 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
     // A bar's path starts at its far end, and runs along it and back to the baseline.
     const BAR_PATH_PATTERN = /^M\s*([-\d.e]+)[ ,]([-\d.e]+)\s*h\s*([-\d.e]+)\s*v\s*([-\d.e]+)/;
 
+    // A bar running across, drawn from its base to its end and then across its thickness.
+    const ACROSS_BAR_PATH_PATTERN =
+        /^M\s*([-\d.e]+)[ ,]([-\d.e]+)\s*H\s*([-\d.e]+)\s*V\s*([-\d.e]+)/;
+
     // Each group's subdivisions, by grouping, column and value, held against the group's rows.
     const subdivisionsByRows = new WeakMap();
 
@@ -314,19 +318,37 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
     };
 
     /**
-     * Gets the bar a path draws, or null where it isn't the plain rectangle bars are drawn as.
+     * Gets the bar a path draws, or null where it isn't the plain rectangle bars are drawn as.  A
+     * bar running across is isAcross, its width running from its base, at x, to its end.
      */
     const parseBarPath = (pathData) => {
 
         const match = BAR_PATH_PATTERN.exec(pathData);
 
-        if (!match) return null;
+        if (match) {
+
+            return {
+                x: Number(match[1]),
+                y: Number(match[2]),
+                width: Number(match[3]),
+                height: Number(match[4]),
+                isAcross: false
+            };
+        }
+
+        const acrossMatch = ACROSS_BAR_PATH_PATTERN.exec(pathData);
+
+        if (!acrossMatch) return null;
+
+        const x = Number(acrossMatch[1]);
+        const y = Number(acrossMatch[2]);
 
         return {
-            x: Number(match[1]),
-            y: Number(match[2]),
-            width: Number(match[3]),
-            height: Number(match[4])
+            x,
+            y,
+            width: Number(acrossMatch[3]) - x,
+            height: Number(acrossMatch[4]) - y,
+            isAcross: true
         };
     };
 
@@ -335,6 +357,15 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
      * far end of its path's height whichever way the bar runs.
      */
     const getBarMarkPath = (bar, startShare, endShare) => {
+
+        if (bar.isAcross) {
+
+            const nearX = bar.x + bar.width * startShare;
+            const farX = bar.x + bar.width * endShare;
+
+            return `M${round(nearX)},${round(bar.y)}H${round(farX)}`
+                + `v${round(bar.height)}H${round(nearX)}Z`;
+        }
 
         const baseline = bar.y + bar.height;
         const near = baseline - bar.height * startShare;
@@ -348,6 +379,19 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
      * Gets the path of the grooves across a bar at each of the shares of it between its bands.
      */
     const getBarGroovePath = (bar, shares) => {
+
+        if (bar.isAcross) {
+
+            let acrossPath = "";
+
+            for (let i = 0; i < shares.length; i++) {
+
+                acrossPath += `M${round(bar.x + bar.width * shares[i])},${round(bar.y)}`
+                    + `v${round(bar.height)}`;
+            }
+
+            return acrossPath;
+        }
 
         const baseline = bar.y + bar.height;
         let path = "";
@@ -554,7 +598,10 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
         if (!isActive(props)) return;
 
-        const barNodes = seriesGroup.querySelectorAll(".ren-bar.ren-vertical");
+        const barNodes = seriesGroup.querySelectorAll(
+            ".ren-bar.ren-vertical, .ren-bar.ren-horizontal"
+        );
+
         const dateTickFormat = Ren.DateValueChart_DateTickFormat.getChartTickFormat(props);
         const seriesLabel = Ren.DateValueChart_Pies.getSeriesName(props, seriesIndex);
 
@@ -601,7 +648,8 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
                 addPendingLabel(props, seriesIndex, subdivisions[i], {
                     barNode,
-                    isDown: bar.height < 0,
+                    isAcross: bar.isAcross,
+                    isDown: bar.isAcross ? bar.width < 0 : bar.height < 0,
                     startShare,
                     endShare
                 });
@@ -609,7 +657,14 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
                 startShare = endShare;
             }
 
-            appendGroove(barNode, getBarGroovePath(bar, grooveShares));
+            // A groove down a bar running across faces away from the light, to its right.
+            if (bar.isAcross) {
+                appendGroove(barNode, getBarGroovePath(bar, grooveShares), 1, 0);
+            }
+            else {
+
+                appendGroove(barNode, getBarGroovePath(bar, grooveShares));
+            }
         }
     };
 
@@ -953,13 +1008,15 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
             const top = extent.top * props.scaleY;
             const bottom = extent.bottom * props.scaleY;
             const middleShare = (label.startShare + label.endShare) / 2;
+            const bandShare = label.endShare - label.startShare;
 
+            // A bar running across has its bands side by side along it.
             const fit = chooseBarLabelFit({
                 fullText: label.fullText,
                 prefixLengths: measurement.prefixLengths,
                 thickness: measurement.thickness * GLYPH_HEIGHT_FRACTION,
-                bandWidthPx,
-                bandHeightPx: (label.endShare - label.startShare) * (bottom - top)
+                bandWidthPx: label.isAcross ? bandShare * bandWidthPx : bandWidthPx,
+                bandHeightPx: label.isAcross ? bottom - top : bandShare * (bottom - top)
             });
 
             if (!fit) {
@@ -968,11 +1025,24 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
                 continue;
             }
 
-            const y = label.isDown
-                ? top + middleShare * (bottom - top)
-                : bottom - middleShare * (bottom - top);
+            let x = left + bandWidthPx / 2;
+            let y;
 
-            placeLabel(label, fit.text, left + bandWidthPx / 2, y, fit.isVertical);
+            if (label.isAcross) {
+
+                x = label.isDown
+                    ? left + bandWidthPx - middleShare * bandWidthPx
+                    : left + middleShare * bandWidthPx;
+                y = (top + bottom) / 2;
+            }
+            else {
+
+                y = label.isDown
+                    ? top + middleShare * (bottom - top)
+                    : bottom - middleShare * (bottom - top);
+            }
+
+            placeLabel(label, fit.text, x, y, fit.isVertical);
             placedNodes.push(label.textNode);
         }
 

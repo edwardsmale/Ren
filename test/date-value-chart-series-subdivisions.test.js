@@ -399,13 +399,33 @@ describe("Ren.DateValueChart_SeriesSubdivisions", () => {
     test("parseBarPath_PlainBar_XYWidthAndHeight", () => {
 
         expect(Subdivisions.parseBarPath("M-5,0h10v40h-10Z"))
-            .toEqual({ x: -5, y: 0, width: 10, height: 40 });
+            .toEqual({ x: -5, y: 0, width: 10, height: 40, isAcross: false });
     });
 
     test("parseBarPath_StackedBar_XYWidthAndHeight", () => {
 
         expect(Subdivisions.parseBarPath("M 0,0 h 10 v -40 h -10 Z"))
-            .toEqual({ x: 0, y: 0, width: 10, height: -40 });
+            .toEqual({ x: 0, y: 0, width: 10, height: -40, isAcross: false });
+    });
+
+    test("parseBarPath_BarAcross_WidthFromBaseToEnd", () => {
+
+        expect(Subdivisions.parseBarPath("M60,5H20V45H60Z"))
+            .toEqual({ x: 60, y: 5, width: -40, height: 40, isAcross: true });
+    });
+
+    test("getBarMarkPath_BarAcrossFirstQuarter_NextToBase", () => {
+
+        const bar = Subdivisions.parseBarPath("M0,5H100V45H0Z");
+
+        expect(Subdivisions.getBarMarkPath(bar, 0, 0.25)).toBe("M0,5H25v40H0Z");
+    });
+
+    test("getBarMarkPath_BarAcrossToLeftLastQuarter_AtFarEnd", () => {
+
+        const bar = Subdivisions.parseBarPath("M100,5H20V45H100Z");
+
+        expect(Subdivisions.getBarMarkPath(bar, 0.75, 1)).toBe("M40,5H20v40H40Z");
     });
 
     test("parseBarPath_SomethingElse_Null", () => {

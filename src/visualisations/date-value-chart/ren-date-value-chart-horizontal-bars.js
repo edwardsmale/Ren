@@ -424,8 +424,6 @@ Ren.DateValueChart_HorizontalBars = (() => {
     const appendBar = (props, seriesGroup, seriesIndex, dataIndex, d, value, bandLabel, bounds) => {
 
         const { x0, x1, y, height } = bounds;
-        const left = Math.min(x0, x1);
-        const right = Math.max(x0, x1);
 
         const bar = Ren.Svg.append(seriesGroup, "g", {
             "class": "ren-bar ren-horizontal",
@@ -435,9 +433,10 @@ Ren.DateValueChart_HorizontalBars = (() => {
 
         Ren.Svg.setDatum(bar, d);
 
+        // Drawn from its base to its end, the way its subdivisions run from.
         Ren.Svg.append(bar, "path", {
             "class": "ren-data-series__bar",
-            "d": `M${left},${y}H${right}V${y + height}H${left}Z`
+            "d": `M${x0},${y}H${x1}V${y + height}H${x0}Z`
         });
 
         Ren.Svg.append(bar, "title").textContent =
@@ -640,6 +639,12 @@ Ren.DateValueChart_HorizontalBars = (() => {
                     placement
                 );
             }
+
+            Ren.DateValueChart_SeriesSubdivisions.renderBarMarks(
+                props,
+                groups.dataGroup,
+                seriesIndex
+            );
 
             Ren.DateValueChart_OtherSeries.addTooltip(groups.dataGroup, props, seriesIndex);
         }
