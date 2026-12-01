@@ -241,6 +241,7 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
 
                 Ren.CreateWordCloudCreator.createColumnBasedWordCloud(
                     visualisation,
+                    tabularData,
                     dataGridCellSelection,
                     visualisationOptions
                 );
@@ -308,25 +309,6 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             return chartChoices;
         };
 
-        /**
-         * Gets the given suggestions less any word cloud that would have no words to display, as
-         * the rows the grid shows have none in its column.
-         */
-        const withoutEmptyWordClouds = (suggestions) => {
-
-            if (!suggestions.some(suggestion => suggestion.visualisationTypeName === "WordCloud")) {
-                return suggestions;
-            }
-
-            const { inputData } = Ren.VisualisationInputDataHelper.getInputData(
-                tabularData,
-                visualisation
-            );
-
-            return suggestions.filter(suggestion => suggestion.visualisationTypeName !== "WordCloud"
-                || Ren.CreateWordCloud_PrepareData.hasWords(inputData, suggestion.wordColumn));
-        };
-
         const getChartSuggestions = () => {
 
             forgetIfSelectionChanged();
@@ -348,10 +330,6 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
                     gridRows,
                     getExistingDateGroupCalcFunction()
                 );
-
-                // A word cloud of whole columns draws the rows the grid shows, whose group rows
-                // hold no words where the grid is grouped by another column.
-                if (isColumnSelection) chartSuggestions = withoutEmptyWordClouds(chartSuggestions);
             }
 
             return chartSuggestions;

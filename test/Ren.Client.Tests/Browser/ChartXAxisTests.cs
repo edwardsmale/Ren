@@ -76,6 +76,7 @@ public class ChartXAxisTests : BrowserTest
         "Date/Value Chart: Order Lines by Month, subdivided by Category",
         "Bar Chart: Order Lines by Category",
         "Date/Value Chart: Order Lines by Quarter",
+        "Horizontal Bar Chart: Order Lines by Category",
         "Pie Chart: Share of Order Lines by Category"
     };
 
@@ -164,12 +165,13 @@ public class ChartXAxisTests : BrowserTest
         await Poll(ChartBrowserCaptionsAsync).ToEqual(new[]
         {
             "Bar Chart: Rows by Category",
+            "Horizontal Bar Chart: Rows by Category",
             "Pie Chart: Share of Rows by Category",
             "Pie Chart with Hole: Share of Rows by Category",
             "Word Cloud: Rows by Category"
         });
 
-        var wordCloudChoice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(3);
+        var wordCloudChoice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(4);
 
         await Poll(() => wordCloudChoice.Locator(".ren-word-cloud-word").CountAsync()).ToBe(2);
 
@@ -186,7 +188,8 @@ public class ChartXAxisTests : BrowserTest
         await Ren.Report.SelectColumnsAsync("Product Name");
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Product Name", "#create-visualisation-chart-browser");
 
-        await Poll(async () => (await ChartBrowserCaptionsAsync()).Skip(1).Take(2).ToArray()).ToEqual(new[]
+        // Drawn across first, as its names are many.
+        await Poll(async () => (await ChartBrowserCaptionsAsync()).Skip(2).Take(2).ToArray()).ToEqual(new[]
         {
             "Pie Chart: Share of Rows by Product Name",
             "Pie Chart with Hole: Share of Rows by Product Name"
@@ -194,23 +197,32 @@ public class ChartXAxisTests : BrowserTest
 
         var choices = Ren.Root.Locator(".qa-ren-chart-browser-choice");
 
-        await Poll(() => choices.Nth(1).Locator(".ren-pie-slice").CountAsync()).ToBe(7);
-        await Poll(() => choices.Nth(1).Locator(".ren-pie-total").CountAsync()).ToBe(0);
         await Poll(() => choices.Nth(2).Locator(".ren-pie-slice").CountAsync()).ToBe(7);
-        await Poll(() => choices.Nth(2).Locator(".ren-pie-total").CountAsync()).ToBe(1);
+        await Poll(() => choices.Nth(2).Locator(".ren-pie-total").CountAsync()).ToBe(0);
+        await Poll(() => choices.Nth(3).Locator(".ren-pie-slice").CountAsync()).ToBe(7);
+        await Poll(() => choices.Nth(3).Locator(".ren-pie-total").CountAsync()).ToBe(1);
     }
 
-    [TestMethod("Suggested Charts suggests no word cloud of a column the grid isn't grouped by")]
-    public async Task SuggestedChartsSuggestsNoWordCloudOfAColumnTheGridIsntGroupedBy()
+    [TestMethod("Suggested Charts draws a word cloud of a column the grid isn't grouped by from its data rows")]
+    public async Task SuggestedChartsDrawsAWordCloudOfAColumnTheGridIsntGroupedByFromItsDataRows()
     {
         // Grouped by its dates, so its group rows hold no product names.
         await Ren.OpenAsync("ported/ColumnFilteringTest06.html");
         await Ren.Report.SelectColumnsAsync("Product Name");
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Product Name", "#create-visualisation-chart-browser");
 
-        await Poll(() => Ren.Root.Locator(".qa-ren-chart-browser-choice").CountAsync()).ToBeGreaterThan(0);
+        await Poll(ChartBrowserCaptionsAsync).ToContain("Word Cloud: Rows by Product Name");
 
-        Expect(await ChartBrowserCaptionsAsync()).Not.ToContain("Word Cloud: Rows by Product Name");
+        var captions = await ChartBrowserCaptionsAsync();
+        var wordCloudChoice = Ren.Root.Locator(".qa-ren-chart-browser-choice")
+            .Nth(Array.IndexOf(captions, "Word Cloud: Rows by Product Name"));
+
+        await Poll(() => wordCloudChoice.Locator(".ren-word-cloud-word").CountAsync()).ToBeGreaterThan(0);
+
+        await wordCloudChoice.ClickAsync();
+
+        await Poll(() => Ren.Root.Locator(".ren-chart-browser").CountAsync()).ToBe(0);
+        await Poll(() => Ren.Root.Locator(".ren-word-cloud-word").CountAsync()).ToBeGreaterThan(0);
     }
 
     [TestMethod("Suggested Charts suggests charts of the columns selected now, not those selected before")]

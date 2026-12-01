@@ -71,6 +71,34 @@ Ren.CreateWordCloud_PrepareData = (() => {
     };
 
     /**
+     * Gets one row per word, holding the sum of its rows' counts, so that rows repeating a word,
+     * such as data rows rather than group rows, draw it once.
+     */
+    const sumCountsByWord = (data, props) => {
+
+        const countsByWord = new Map();
+
+        for (let i = 0; i < data.length; i++) {
+
+            const word = data[i][props.wordHeading];
+
+            countsByWord.set(word, (countsByWord.get(word) || 0) + data[i][props.countHeading]);
+        }
+
+        const summed = [];
+
+        countsByWord.forEach((count, word) => {
+
+            const obj = {};
+            obj[props.wordHeading] = word;
+            obj[props.countHeading] = count;
+            summed.push(obj);
+        });
+
+        return summed;
+    };
+
+    /**
      * Gets a value indicating whether any of the given rows has a word in the given column, which
      * the word cloud would draw, rather than leaving it nothing to display.  A null is drawn as
      * "null".
@@ -97,45 +125,9 @@ Ren.CreateWordCloud_PrepareData = (() => {
         })
         .filter(d => d[props.wordHeading] && d[props.countHeading] > 0);
 
-        if (props.wordCloudIndividualWords) {
-
-            // Counting individual words aggregates the counts itself, so the phrase-level
-            // aggregation below is neither needed nor wanted.
-            data = aggregateIndividualWords(data, props);
-        }
-        else {
-
-            // Check if all counts are 1 (indicating we need to aggregate)
-            const allCountsAreOne = data.every(d => d[props.countHeading] === 1);
-
-            if (allCountsAreOne && data.length > 1) {
-
-                // Group by word and count occurrences
-                const grouped = {};
-                data.forEach(row => {
-
-                    const word = row[props.wordHeading];
-
-                    if (grouped[word]) {
-
-                        grouped[word]++;
-                    }
-                    else {
-
-                        grouped[word] = 1;
-                    }
-                });
-
-                // Convert back to array format
-                data = Object.entries(grouped).map(([word, count]) => {
-
-                    const obj = {};
-                    obj[props.wordHeading] = word;
-                    obj[props.countHeading] = count;
-                    return obj;
-                });
-            }
-        }
+        data = props.wordCloudIndividualWords
+            ? aggregateIndividualWords(data, props)
+            : sumCountsByWord(data, props);
 
         // Sort by count descending
         return data.sort((a, b) => b[props.countHeading] - a[props.countHeading]);
