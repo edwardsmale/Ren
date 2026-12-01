@@ -348,6 +348,15 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(describeSuggestions([category("Colour", 3)], { canCountRows: false })).toEqual([]);
     });
 
+    test("getChartSuggestions_NoValuesOverManyPeriods_RowsSplitAsLines", () => {
+
+        const days = dates("Day", Period.Day, "2024-01-01", "2024-12-30", 365);
+        const options = { canCountRows: true, existingDateGroupCalcFunction: "date-day-start" };
+
+        expect(describeSuggestions([days, category("Job", 3)], options))
+            .toContain("Date/Value Chart: Rows by Day, split by Job, as lines");
+    });
+
     test("getValueAxes_DifferentUnits_OthersOnTheRight", () => {
 
         const measures = [

@@ -579,6 +579,14 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 const isStacked = canShareOut && periodCount <= MAX_PERIODS;
                 const periodName = getPeriodName(period);
 
+                // A split drawn as lines takes the first value, or the row count.
+                const splitValueName = isStacked || countsRows
+                    ? shareValueName
+                    : measures[0].heading;
+                const splitValueColumns = isStacked || countsRows
+                    ? shareValueColumns
+                    : [measures[0].key];
+
                 subdivideCategories.forEach((category, categoryIndex) => {
 
                     const score = 90 - categoryIndex * 4;
@@ -587,10 +595,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
                         add(score, Object.assign({
                             chartTypeName: "Date/Value Chart",
-                            title: (isStacked ? shareValueName : measures[0].heading) + " by "
-                                + periodName + ", split by " + category.heading
-                                + (isStacked ? ", stacked" : ", as lines"),
-                            valueColumns: isStacked ? shareValueColumns : [measures[0].key],
+                            title: splitValueName + " by " + periodName + ", split by "
+                                + category.heading + (isStacked ? ", stacked" : ", as lines"),
+                            valueColumns: splitValueColumns,
                             splitColumn: category.key,
                             barLayout: isStacked ? Ren.BarLayoutEnum.Stacked : null,
                             seriesChartType: isStacked
