@@ -197,6 +197,7 @@ Ren.DateValueChart_ChartBrowser = (() => {
         let popupWindow = null;
         let resizeObserver = null;
         let resizeFrame = null;
+        let applyGridLayout = null;
 
         const pick = (suggestion, preview) => {
 
@@ -227,7 +228,7 @@ Ren.DateValueChart_ChartBrowser = (() => {
             contentContainer.style.height = "100%";
             contentContainer.style.boxSizing = "border-box";
 
-            const applyGridLayout = () => {
+            applyGridLayout = () => {
 
                 const gridLayout = getGridLayout(
                     spans,
@@ -262,15 +263,17 @@ Ren.DateValueChart_ChartBrowser = (() => {
                 );
             });
 
+            // The grid is laid out again in the next frame rather than here, as laying it out can
+            // show or hide the window's scrollbar, so resizing the content it is observing; a
+            // resize observer doing that is in a loop, which the browser reports as an error.
             resizeObserver = new ResizeObserver(() => {
-
-                applyGridLayout();
 
                 if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
 
                 resizeFrame = requestAnimationFrame(() => {
 
                     resizeFrame = null;
+                    applyGridLayout();
                     notifyPreviewsResized();
                 });
             });
@@ -316,7 +319,7 @@ Ren.DateValueChart_ChartBrowser = (() => {
         popupWindow = Ren.PopupWindow(
             "ren-chart-browser-window",
             renderContent,
-            "Charts",
+            "Suggested charts",
             {
                 width: layout.width,
                 height: layout.height,
@@ -332,7 +335,10 @@ Ren.DateValueChart_ChartBrowser = (() => {
             }
         );
 
-        // Drawn once the window is on the page, so each preview is sized to its place in it.
+        // Drawn once the window is on the page, and its grid laid out to fit it, so each preview is
+        // sized to its place in it.
+        applyGridLayout?.();
+
         suggestions.forEach((suggestion, index) => createChart(suggestion, {
             isPopup: false,
             targetElement: previewElements[index],
