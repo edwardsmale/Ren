@@ -138,6 +138,19 @@ public class DateValueChartBarValueLabelsTests : BrowserTest
         Expect(await DateValueChart.TickedMenuItemsAsync(Ren)).ToContain("Diagonal");
     }
 
+    [TestMethod("choosing a layout: labels moved back inside their bars from above them are white again")]
+    public async Task ChoosingALayout_LabelsMovedBackInsideTheirBarsFromAboveThemAreWhiteAgain()
+    {
+        await CreateChartAsync();
+        await SelectLayoutAsync("Above bars");
+        await SelectLayoutAsync("Horizontal");
+
+        var insideCount = await CountLabelsAsync(Inside);
+
+        Expect(insideCount).ToBeGreaterThan(0);
+        Expect(await CountLabelsAsync(Inside + "[style*='fill']")).ToBe(0);
+    }
+
     [TestMethod("choosing a layout: horizontal with narrow bars marks the labels overflowing, coloured to contrast")]
     public async Task ChoosingALayout_HorizontalWithNarrowBarsMarksTheLabelsOverflowing()
     {

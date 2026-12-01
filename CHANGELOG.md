@@ -32,6 +32,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Group the chart's menu into Analysis, Filter, Export, Titles and Window, hiding date items where they don't apply.
 - Add `showFilterSummary` to charts, toggled by "Filter summary" on the Titles menu, to name their filters.
 - Stagger a bar chart's crowded x-axis labels up and down, rather than dropping some.
+- Fix bar value labels turning black inside bars after being laid out above them.
 
 ## 1.2.7 (2026-11-26)
 

@@ -358,11 +358,14 @@ Ren.DateValueChart_LabelContrast = (() => {
 
         for (let i = 0; i < allLabels.length; i++) {
 
+            // Every label is cleared, as one coloured here while clear of its bar keeps that colour
+            // once laid out inside it, where the stylesheet colours it instead.
+            clearLabelColours(allLabels[i]);
+
             if (!hasAnyClass(allLabels[i], LABEL_CLASSES) && !isInsideColouredBar(allLabels[i])) {
                 continue;
             }
 
-            clearLabelColours(allLabels[i]);
             labels.push(allLabels[i]);
         }
 
