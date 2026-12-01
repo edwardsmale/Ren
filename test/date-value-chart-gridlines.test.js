@@ -71,6 +71,24 @@ describe("Ren.DateValueChart_Gridlines", () => {
         expect(props.chartGroup.firstChild.getAttribute("class")).toBe("ren-gridlines");
     });
 
+    test("render_HorizontalBars_VerticalLinePerTickLeavingOutPlotLeft", () => {
+
+        // Ranged across the plot's 300 width for bars drawn across it.
+        const scale = { getTicks: () => [0, 50, 100], getPixel: value => value * 3 };
+        const props = makeProps({
+            barOrientation: "Horizontal",
+            axes: { leftAxis: { yScale: scale }, rightAxis: { yScale: scale }, hiddenAxis: {} }
+        });
+
+        Gridlines.render(props);
+
+        const lines = props.chartGroup.querySelectorAll(".ren-gridline");
+
+        expect(lines.length).toBe(2);
+        expect(lines[0].getAttribute("x1")).toBe("150");
+        expect(lines[0].getAttribute("y2")).toBe("200");
+    });
+
     test("render_DrawnAgain_LinesReplacedNotAdded", () => {
 
         const props = makeProps();

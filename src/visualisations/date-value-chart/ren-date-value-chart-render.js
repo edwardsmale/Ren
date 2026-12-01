@@ -288,8 +288,11 @@ Ren.DateValueChart_Render = (() => {
             Ren.DateValueChart_PeriodSlider.align(props);
 
             // Marker lines and their labels stand above the plot, so their room comes out of the
-            // top margin, again before the scales below are ranged over what is left.
-            Ren.DateValueChart_MarkerLabels.reserveBand(props);
+            // top margin, again before the scales below are ranged over what is left.  Bars drawn
+            // across the plot have no dates to mark, and may have an axis along the top.
+            const isHorizontalBars = Ren.DateValueChart_HorizontalBars.isShown(props);
+
+            if (!isHorizontalBars) Ren.DateValueChart_MarkerLabels.reserveBand(props);
 
             Ren.DateValueChart_YScales.createYScales(props);
 
@@ -460,7 +463,10 @@ Ren.DateValueChart_Render = (() => {
             // Where each bar series' bars are drawn, by series index, for the marks laid on them.
             props.barPlacements = {};
 
-            if (props.seriesTypes.includes("bar")) {
+            if (isHorizontalBars) {
+                Ren.DateValueChart_HorizontalBars.renderSeries(props, currentData);
+            }
+            else if (props.seriesTypes.includes("bar")) {
 
                 const getValueFn = series => getMainValueFn(props, series);
                 const crossValueFn = getDateValueChartCrossValueFn(props);
@@ -1092,15 +1098,16 @@ Ren.DateValueChart_Render = (() => {
             // Each line drawn records its course, for its name to be placed by.
             props.lineNamePaths = [];
 
-            if (props.seriesTypes.includes("line")) {
+            if (!isHorizontalBars && props.seriesTypes.includes("line")) {
                 renderSeriesOfType("line", seriesConfigs.line);
             }
 
-            if (props.seriesTypes.includes("point")) {
+            if (!isHorizontalBars && props.seriesTypes.includes("point")) {
                 renderSeriesOfType("point", seriesConfigs.point);
             }
 
-            if (!isPies) {
+            // What these mark is read off a date or slot axis along the bottom.
+            if (!isPies && !isHorizontalBars) {
 
                 Ren.DateValueChart_PreviousYear.render(props);
                 Ren.DateValueChart_TrendLines.render(props, currentData);
@@ -1129,30 +1136,40 @@ Ren.DateValueChart_Render = (() => {
 
             Ren.DateValueChart_Axes.renderAxes(props);
             Ren.DateValueChart_Gridlines.render(props);
-            Ren.DateValueChart_PeriodFocus.attach(props);
 
-            // Drawn last so the lines sit above the bars, and so that one landing on the plot's
-            // left or right edge is not hidden underneath the axis spine.
-            Ren.DateValueChart_MarkerLines.renderMarkerLines(props);
+            // Each of these works from a date or slot under the pointer's x, which bars drawn
+            // across the plot don't have.
+            if (!isHorizontalBars) {
 
-            // Before the labels layer is raised, so the hover line passes behind the values.
-            if (props.showHoverDateLine
-                || props.hoverDateLineFullHeight
-                || props.showHoverValues) {
+                Ren.DateValueChart_PeriodFocus.attach(props);
 
-                Ren.DateValueChart_HoverDateLine.attach(props);
+                // Drawn last so the lines sit above the bars, and so that one landing on the
+                // plot's left or right edge is not hidden underneath the axis spine.
+                Ren.DateValueChart_MarkerLines.renderMarkerLines(props);
+
+                // Before the labels layer is raised, so the hover line passes behind the values.
+                if (props.showHoverDateLine
+                    || props.hoverDateLineFullHeight
+                    || props.showHoverValues) {
+
+                    Ren.DateValueChart_HoverDateLine.attach(props);
+                }
+
+                // After the hover line, so the dragged band is drawn over it rather than under it.
+                Ren.DateValueChart_DateRangeSelection.attach(props);
+                Ren.DateValueChart_DateRangeWheel.attach(props);
+                Ren.DateValueChart_SlotRange.attach(props);
             }
 
-            // After the hover line, so the dragged band is drawn over it rather than under it.
-            Ren.DateValueChart_DateRangeSelection.attach(props);
-            Ren.DateValueChart_DateRangeWheel.attach(props);
-            Ren.DateValueChart_SlotRange.attach(props);
             Ren.DateValueChart_Legend.attachChartClicks(props);
             Ren.DateValueChart_Legend.attachChartHover(props);
-            Ren.DateValueChart_DataPointGrid.attach(props);
-            Ren.DateValueChart_CrossFiltering.attach(props);
 
-            Ren.DateValueChart_Crosshairs.attach(props);
+            if (!isHorizontalBars) {
+
+                Ren.DateValueChart_DataPointGrid.attach(props);
+                Ren.DateValueChart_CrossFiltering.attach(props);
+                Ren.DateValueChart_Crosshairs.attach(props);
+            }
 
             // Raised so that nothing plotted after a series covers an earlier series' labels.
             Ren.DateValueChart_RenderValueLabels.raiseLabelsLayer(props);

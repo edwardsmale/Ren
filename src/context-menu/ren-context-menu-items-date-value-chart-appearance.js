@@ -548,6 +548,46 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         ]
     };
 
+    const BarOrientation = Ren.DateValueChart_HorizontalBars.BarOrientation;
+
+    const buildBarOrientationOption = (text, orientation, title) => ({
+        text,
+        title,
+        action: () => setChartProperty("barOrientation", orientation, props.redrawChart),
+        ticked: () => (props.barOrientation || BarOrientation.Vertical) === orientation
+    });
+
+    const barOrientationMenuItem = {
+        text: "Bar orientation",
+        id: "bar-orientation",
+        omitWhenHidden: true,
+        visible: () => {
+
+            if (!props.series || Ren.DateValueChart_Pies.isShown(props)) return false;
+
+            for (let i = 0; i < props.series.length; i++) {
+
+                const chartType = props.series[i].chartType ?? Ren.SeriesChartTypeEnum.Bar;
+                if (chartType === Ren.SeriesChartTypeEnum.Bar) return true;
+            }
+
+            return false;
+        },
+        submenu: [
+            buildBarOrientationOption(
+                "Vertical",
+                BarOrientation.Vertical,
+                "Draws the bars up from the dates or categories along the bottom"
+            ),
+            buildBarOrientationOption(
+                "Horizontal",
+                BarOrientation.Horizontal,
+                "Draws the bars across from the dates or categories down the left, with the "
+                + "values along the bottom"
+            )
+        ]
+    };
+
     /**
      * The size is a rule in the chart's stylesheet, so rewriting the sheet shows it far more
      * cheaply than a redraw.
@@ -972,6 +1012,7 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
             Ren.MENU_SEPARATOR,
             chartHeadingMenuItem,
             barLayoutMenuItem,
+            barOrientationMenuItem,
             lineLayoutMenuItem,
             pieLayoutMenuItem
         ]

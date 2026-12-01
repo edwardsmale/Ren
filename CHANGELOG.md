@@ -33,6 +33,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add `showFilterSummary` to charts, toggled by "Filter summary" on the Titles menu, to name their filters.
 - Stagger a bar chart's crowded x-axis labels up and down, rather than dropping some.
 - Fix bar value labels turning black inside bars after being laid out above them.
+- Add horizontal bar charts, with "Bar orientation" on the chart's menu and a suggested chart: bars run across from dates, categories or bins named down the left (up to 150px, then cut short with the full name as a tooltip), with values along the bottom.
 
 ## 1.2.7 (2026-11-26)
 

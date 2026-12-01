@@ -235,6 +235,11 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
         const showLeftHeading = props.showLeftAxisHeading !== false && !isPies;
         const showRightHeading = props.showRightAxisHeading !== false && !isPies;
 
+        // Headings beneath and above bars drawn across the plot read across as their axes do.
+        const isHorizontal = Ren.DateValueChart_HorizontalBars.isShown(props);
+        const leftRotation = isHorizontal ? 0 : -90;
+        const rightRotation = isHorizontal ? 0 : 90;
+
         if (props.isMultiColumn) {
 
             if (showLeftHeading) {
@@ -242,7 +247,8 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
                 appendAxisLabel(
                     props.svg,
                     "ren-value-axis-label",
-                    getHeadingLines(props, "leftAxis")
+                    getHeadingLines(props, "leftAxis"),
+                    leftRotation
                 );
             }
 
@@ -252,13 +258,18 @@ Ren.DateValueChart_Render_AxisLabel = (() => {
                     props.svg,
                     "ren-value-axis-label-2",
                     getHeadingLines(props, "rightAxis"),
-                    90
+                    rightRotation
                 );
             }
         }
         else if (showLeftHeading) {
 
-            appendAxisLabel(props.svg, "ren-value-axis-label", getHeadingLines(props, "leftAxis"));
+            appendAxisLabel(
+                props.svg,
+                "ren-value-axis-label",
+                getHeadingLines(props, "leftAxis"),
+                leftRotation
+            );
         }
     };
 

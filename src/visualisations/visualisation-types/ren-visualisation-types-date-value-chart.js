@@ -39,6 +39,10 @@ Ren.VisualisationTypes_DateValueChart = {
         // "Stacked", "OverlayedPerSplit" or "StackedPerSplit", per Ren.BarLayoutEnum.
         barLayout: "String",
 
+        // Which way the bars run: "Vertical" (the default), up from a date or category axis along
+        // the bottom, or "Horizontal", across from one down the left.
+        barOrientation: "String",
+
         // How several line series are drawn together: "Overlayed" (the default) or "Stacked", per
         // Ren.LineLayoutEnum.  Shaded, each line is filled down to the line below it, or to zero
         // where they are overlayed, at lineShadingOpacity (0 to 1, 0.25 by default).
@@ -329,6 +333,7 @@ Ren.VisualisationTypes_DateValueChart = {
             transform: (barLayout) =>
                 Ren.ChartEnumSettings.getChartEnumKey("barLayout", barLayout)
         },
+        "barOrientation",
         {
             name: "lineLayout",
             transform: (lineLayout) =>

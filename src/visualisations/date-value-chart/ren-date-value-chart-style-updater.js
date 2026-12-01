@@ -48,6 +48,50 @@ Ren.DateValueChart_StyleUpdater = (() => {
 
     const SERIES_FADE_TRANSITION = "opacity 0.15s ease, filter 0.15s ease";
 
+    /**
+     * Scopes a rule to the chart: each of the selectors it lists, not just the first, so that none
+     * of them reaches into the other charts on the page.
+     */
+    const scopeToChart = (guid, style) => {
+
+        const braceIndex = style.indexOf("{");
+
+        if (braceIndex < 0 || style[0] === "@") return "." + guid + " " + style;
+
+        const selectorText = style.slice(0, braceIndex);
+        const selectors = [];
+        let depth = 0;
+        let start = 0;
+
+        for (let index = 0; index < selectorText.length; index++) {
+
+            const character = selectorText[index];
+
+            if (character === "(") {
+                depth++;
+            }
+            else if (character === ")") {
+
+                depth--;
+            }
+            else if (character === "," && depth === 0) {
+
+                selectors.push(selectorText.slice(start, index).trim());
+                start = index + 1;
+            }
+        }
+
+        selectors.push(selectorText.slice(start).trim());
+
+        const scopedSelectors = [];
+
+        for (let index = 0; index < selectors.length; index++) {
+            scopedSelectors.push("." + guid + " " + selectors[index]);
+        }
+
+        return scopedSelectors.join(", ") + " " + style.slice(braceIndex);
+    };
+
     // The axis group is scaled with the plot, so the ticks shrink with the chart; the extension is
     // in visual pixels so they stay legible on any size of chart.
     const DATE_AXIS_TICK_SIZE = 6;
@@ -146,7 +190,11 @@ Ren.DateValueChart_StyleUpdater = (() => {
         const styles = [];
 
         styles.push(`.ren-data-series { scale: ${scaleX} ${scaleY}; transform-origin: 0 0 }`);
-        styles.push(`.ren-date-axis { scale: ${scaleX} ${scaleY}; transform-origin: 0 0 }`);
+        styles.push(
+            ".ren-date-axis, .ren-category-axis "
+            + `{ scale: ${scaleX} ${scaleY}; transform-origin: 0 0 }`
+        );
+
         styles.push(`.ren-value-axis { scale: ${scaleX} ${scaleY}; transform-origin: 0 0 }`);
 
         // Marker lines share the series' plot-area coordinates, so are scaled alongside them.
@@ -220,13 +268,31 @@ Ren.DateValueChart_StyleUpdater = (() => {
         );
 
         // Halfway down the plot area rather than the chart's own coordinates (see updateScales).
+        // Bars drawn across the plot have their axes' headings beneath and above it instead.
         const labelY = props.margin.top + (props.innerHeight / 2) * scaleY;
+        let leftLabel = { x: leftLabelX, y: labelY };
+        let rightLabel = { x: rightLabelX, y: labelY };
+
+        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
+
+            const positions = Ren.DateValueChart_HorizontalBars.getHeadingPositions(
+                props,
+                scaleX,
+                scaleY,
+                headingScale
+            );
+
+            leftLabel = positions.left;
+            rightLabel = positions.right;
+        }
+
         styles.push(
-            `.ren-value-axis-label { transform: translate(${leftLabelX}px, ${labelY}px); }`
+            `.ren-value-axis-label { transform: translate(${leftLabel.x}px, ${leftLabel.y}px); }`
         );
 
         styles.push(
-            `.ren-value-axis-label-2 { transform: translate(${rightLabelX}px, ${labelY}px); }`
+            ".ren-value-axis-label-2 "
+            + `{ transform: translate(${rightLabel.x}px, ${rightLabel.y}px); }`
         );
 
         for (let i = 0; i < axisTickLabelClasses.length; i++) {
@@ -450,7 +516,7 @@ Ren.DateValueChart_StyleUpdater = (() => {
         for (let j = 0; j < legendLayoutStyles.length; j++) styles.push(legendLayoutStyles[j]);
 
         const css = styles
-            .map(style => "." + props.guid + " " + style)
+            .map(style => scopeToChart(props.guid, style))
             .join("\n");
 
         // Writing to a stylesheet restyles the whole document, so a pass coming to the rules that
@@ -487,6 +553,7 @@ Ren.DateValueChart_StyleUpdater = (() => {
         // The tick length and the room for date axis labels both follow the scale just written, so
         // are settled here rather than at render.
         setDateAxisTickLength(props, scaleY);
+        Ren.DateValueChart_HorizontalBars.thinCategoryAxisLabels(props, scaleY);
         Ren.DateValueChart_Axes.updateValueAxisTicks(props);
 
         // The date axis labels are measured along with the value labels below, so that the two
@@ -762,7 +829,7 @@ Ren.DateValueChart_StyleUpdater = (() => {
         }
 
         const css = styles
-            .map(style => "." + props.guid + " " + style)
+            .map(style => scopeToChart(props.guid, style))
             .join("\n");
 
         const isCssChanged = props.stylesheet.textContent !== css;

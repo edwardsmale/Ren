@@ -49,6 +49,10 @@ Ren.DateValueChart_RenderChartSetup = (() => {
 
         const headingScale = Ren.DateValueChart_Render_AxisLabel.fitHeadingScale(props);
 
+        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
+            return Ren.DateValueChart_HorizontalBars.getMarginsPx(props, headingScale);
+        }
+
         const dateAxisMargin = props.showDateAxis !== false
             ? DATE_AXIS_MARGIN_PX
             : EDGE_GAP_PX;
@@ -89,7 +93,12 @@ Ren.DateValueChart_RenderChartSetup = (() => {
 
         Ren.ChartProps.setMargin(
             props,
-            { top: 20, right: margins.right, bottom: margins.bottom, left: margins.left }
+            {
+                top: margins.top ?? 20,
+                right: margins.right,
+                bottom: margins.bottom,
+                left: margins.left
+            }
         );
 
         props.innerWidth = props.width - props.margin.left - props.margin.right;
@@ -99,15 +108,17 @@ Ren.DateValueChart_RenderChartSetup = (() => {
     /**
      * Measures the margins again and hands the plot whatever they no longer need, as a redraw does
      * not go back through the chart's setup.  The top margin is left to the marker band, which runs
-     * after this.
+     * after this, except where bars are drawn across the plot, which keep a top axis there instead.
      */
     const updateAxisMargins = props => {
 
         if (!props.margin) return;
 
         const margins = getAxisMarginsPx(props);
+        const top = margins.top ?? props.margin.top;
 
-        if (props.margin.left === margins.left
+        if (props.margin.top === top
+            && props.margin.left === margins.left
             && props.margin.right === margins.right
             && props.margin.bottom === margins.bottom) {
 
@@ -115,7 +126,7 @@ Ren.DateValueChart_RenderChartSetup = (() => {
         }
 
         Ren.ChartProps.setMargin(props, {
-            top: props.margin.top,
+            top,
             right: margins.right,
             bottom: margins.bottom,
             left: margins.left

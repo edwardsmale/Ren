@@ -87,6 +87,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             "Date/Value Chart: Share of Revenue by Region, as a pie per year",
             "Bar Chart: Revenue by Region",
             "Date/Value Chart: Revenue by Year",
+            "Horizontal Bar Chart: Revenue by Region",
             "Pie Chart: Share of Revenue by Region"
         ]);
     });
@@ -107,6 +108,8 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
             "Date/Value Chart: Order Lines by Quarter, subdivided by Category",
             "Bar Chart: Order Lines by Top-Level Category",
             "Date/Value Chart: Order Lines by Year",
+            "Horizontal Bar Chart: Order Lines by Top-Level Category",
+            "Horizontal Bar Chart: Order Lines by Category",
             "Bar Chart: Order Lines by Category",
             "Stacked Bar Chart: Order Lines by Category, split by Top-Level Category, stacked",
             "Pie Chart: Share of Order Lines by Top-Level Category"
@@ -128,7 +131,8 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
                 "Date/Value Chart: Margin by Quarter, as lines",
                 "Date/Value Chart: Margin by Quarter, split by Region, as lines",
                 "Bar Chart: Margin by Region",
-                "Date/Value Chart: Margin by Year, as lines"
+                "Date/Value Chart: Margin by Year, as lines",
+            "Horizontal Bar Chart: Margin by Region"
             ]);
     });
 
@@ -137,6 +141,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(describeSuggestions([category("Shape", 12), category("Colour", 3), measure("Weight", 2)]))
             .toEqual([
                 "Bar Chart: Weight by Shape",
+                "Horizontal Bar Chart: Weight by Shape",
                 "Stacked Bar Chart: Weight by Shape, split by Colour, stacked",
                 "Bar Chart: Weight by Colour",
                 "Pie Chart: Share of Weight by Colour"
@@ -300,6 +305,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         const words = Object.assign(category("Product", 300), { valueCount: 5000, isText: true });
 
         expect(describeSuggestions([words])).toEqual([
+            "Horizontal Bar Chart: Rows by Product",
             "Bar Chart: Rows by Product",
             "Pie Chart: Share of Rows by Product",
             "Pie Chart with Hole: Share of Rows by Product",
@@ -327,13 +333,14 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
     test("getChartSuggestions_OneValueAlmostEverywhere_NoPie", () => {
 
         expect(describeSuggestions([category("Colour", 3, 0.99), measure("Weight", 2)]))
-            .toEqual(["Bar Chart: Weight by Colour"]);
+            .toEqual(["Bar Chart: Weight by Colour", "Horizontal Bar Chart: Weight by Colour"]);
     });
 
     test("getChartSuggestions_NoValues_CountsRowsWhereItCan", () => {
 
         expect(describeSuggestions([category("Colour", 3)])).toEqual([
             "Bar Chart: Rows by Colour",
+            "Horizontal Bar Chart: Rows by Colour",
             "Pie Chart: Share of Rows by Colour",
             "Pie Chart with Hole: Share of Rows by Colour"
         ]);
@@ -580,7 +587,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(Suggestions.getCreateOptions(line, key => key, "__Count").visualisationOptions.series)
             .toEqual([{ chartType: Ren.SeriesChartTypeEnum.Line }]);
 
-        const pie = Suggestions.getChartSuggestions([category("Colour", 3)], { canCountRows: true })[1];
+        const pie = Suggestions.getChartSuggestions([category("Colour", 3)], { canCountRows: true })[2];
         const pieOptions = Suggestions.getCreateOptions(pie, key => key, "__Count");
 
         expect(pieOptions.visualisationOptions.selectedColumns).toEqual(["Colour", "__Count"]);
@@ -593,6 +600,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
     test("getChartSuggestions_OneCategoryAndOneValue_BarsAndPiesWithAndWithoutAHole", () => {
 
         expect(describeSuggestions([category("Shape", 20), measure("Weight", 2)])).toEqual([
+            "Horizontal Bar Chart: Weight by Shape",
             "Bar Chart: Weight by Shape",
             "Pie Chart: Share of Weight by Shape",
             "Pie Chart with Hole: Share of Weight by Shape"
@@ -601,7 +609,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
 
     test("getCreateOptions_PieOfManyValues_LargestSixSlicedAndTheRestGathered", () => {
 
-        const [, pie, holedPie] = Suggestions.getChartSuggestions(
+        const [, , pie, holedPie] = Suggestions.getChartSuggestions(
             [category("Shape", 20), measure("Weight", 2, { unit: "currency" })],
             { canCountRows: true }
         );
@@ -618,7 +626,7 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
 
     test("getCreateOptions_PieOfFewValues_EverySliceDrawn", () => {
 
-        const holedPie = Suggestions.getChartSuggestions([category("Colour", 3)], { canCountRows: true })[2];
+        const holedPie = Suggestions.getChartSuggestions([category("Colour", 3)], { canCountRows: true })[3];
         const options = Suggestions.getCreateOptions(holedPie, key => key, "__Count").visualisationOptions;
 
         expect(options.legendSeriesLimit).toBeUndefined();

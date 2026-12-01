@@ -29,6 +29,12 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     // Over more periods than this, a trend reads better as a line than as bars.
     const MAX_BAR_PERIODS = 24;
 
+    // A bar chart of a category with names longer than this, in characters, or with more values
+    // than this, reads better with its bars across, named down the left, than up from names
+    // squeezed along the bottom.
+    const MAX_UPRIGHT_BAR_NAME_LENGTH = 12;
+    const MAX_UPRIGHT_BAR_CATEGORIES = 12;
+
     // The most periods a line over dates is drawn with, where the dates are fine enough to be
     // drawn at a finer period than MAX_PERIODS allows.
     const MAX_LINE_PERIODS = 400;
@@ -641,7 +647,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         barCategories.forEach((category, index) => {
 
-            add(80 - index * 10, {
+            const barSuggestion = {
                 chartTypeName: "Bar Chart",
                 title: valueName + " by " + category.heading,
                 valueAxes,
@@ -650,7 +656,24 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 seriesChartType: measures.every(profile => profile.isPercentage) && !countsRows
                     ? Ren.SeriesChartTypeEnum.Dot
                     : Ren.SeriesChartTypeEnum.Bar
-            });
+            };
+
+            add(80 - index * 10, barSuggestion);
+
+            // Drawn across as well: ahead of the upright chart where the category's names are long
+            // or many, and otherwise just behind it, for the first category alone.
+            const isBetterAcross = category.longestNameLength > MAX_UPRIGHT_BAR_NAME_LENGTH
+                || category.distinctCount > MAX_UPRIGHT_BAR_CATEGORIES;
+
+            if (isBetterAcross || index === 0) {
+
+                add((isBetterAcross ? 85 : 75) - index * 10, Object.assign({}, barSuggestion, {
+                    chartTypeName: "Horizontal Bar Chart",
+                    chartSettings: {
+                        barOrientation: Ren.DateValueChart_HorizontalBars.BarOrientation.Horizontal
+                    }
+                }));
+            }
 
             const stackCategory = splitCategories.find(profile => profile !== category);
 
@@ -744,7 +767,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
     /**
      * Profiles a column from its values: { key, heading, kind, isPercentage, unit, valueCount,
-     * distinctCount, topShare } and, for a date column, { datePeriod, minTime, maxTime }, or for
+     * distinctCount, topShare } and, for a category column, { longestNameLength }, the most
+     * characters in one of its values, or for a date column, { datePeriod, minTime, maxTime }, or for
      * a column of numbers, { min, max, hasNegatives, total, negativeTotal, histogramTopShare },
      * total being the sum of the numbers' sizes, negativeTotal that of the negative numbers', and
      * histogramTopShare the share of them in the fullest bin of the
@@ -817,6 +841,18 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         valueCounts.forEach(count => { if (count > topCount) topCount = count; });
 
         profile.topShare = profile.valueCount > 0 ? topCount / profile.valueCount : 0;
+
+        if (column.kind === "category") {
+
+            let longestNameLength = 0;
+
+            valueCounts.forEach((count, value) => {
+
+                longestNameLength = Math.max(longestNameLength, String(value).length);
+            });
+
+            profile.longestNameLength = longestNameLength;
+        }
 
         if (column.kind === "date" && dateTimes.size > 0) {
 

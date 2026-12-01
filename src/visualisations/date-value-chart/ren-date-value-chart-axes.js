@@ -116,6 +116,10 @@ Ren.DateValueChart_Axes = (() => {
      */
     const getValueTickCount = props => {
 
+        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
+            return Ren.DateValueChart_HorizontalBars.getValueTickCount(props);
+        }
+
         if (!(props.scaleY > 0)) return MAX_VALUE_TICK_COUNT;
 
         const heightPx = props.innerHeight * props.scaleY;
@@ -179,6 +183,19 @@ Ren.DateValueChart_Axes = (() => {
      */
     const drawValueAxis = (props, axisGroup, axis, isRight) => {
 
+        if (Ren.DateValueChart_HorizontalBars.isShown(props)) {
+
+            Ren.DateValueChart_HorizontalBars.drawValueAxis(
+                props,
+                axisGroup,
+                axis,
+                isRight,
+                makeAxisTickFormatter(axis)
+            );
+
+            return;
+        }
+
         axisGroup.replaceChildren();
 
         const options = {
@@ -227,9 +244,7 @@ Ren.DateValueChart_Axes = (() => {
         Ren.DateValueChart_Gridlines.render(props);
     };
 
-    const renderAxes = props => {
-
-        Ren.DateValueChart_Render_AxisLabel.renderDateValueChartAxisLabel(props);
+    const renderDateAxis = props => {
 
         // A tick standing in for a part-filled period sits at the axis' start rather than at the
         // period's, so what it is labelled with is the period it starts, not the date it is at.
@@ -275,6 +290,23 @@ Ren.DateValueChart_Axes = (() => {
         });
 
         setAxisShown(props, ".ren-date-axis", props.showDateAxis !== false);
+    };
+
+    const renderAxes = props => {
+
+        Ren.DateValueChart_Render_AxisLabel.renderDateValueChartAxisLabel(props);
+
+        // Bars drawn across the plot are named down its left, and read off value axes along its
+        // bottom and top.
+        const isHorizontal = Ren.DateValueChart_HorizontalBars.isShown(props);
+
+        if (isHorizontal) {
+            Ren.DateValueChart_HorizontalBars.renderCategoryAxis(props);
+        }
+        else {
+
+            renderDateAxis(props);
+        }
 
         props.valueAxisTickCount = getValueTickCount(props);
 
@@ -285,7 +317,7 @@ Ren.DateValueChart_Axes = (() => {
 
             const leftAxisGroup = Ren.Svg.append(props.chartGroup, "g", {
                 "class": "ren-axis ren-y-axis ren-value-axis",
-                "transform": "translate(0,0)"
+                "transform": `translate(0,${isHorizontal ? props.innerHeight : 0})`
             });
 
             drawValueAxis(props, leftAxisGroup, leftAxis, false);
@@ -304,9 +336,10 @@ Ren.DateValueChart_Axes = (() => {
 
             if (rightAxis && rightAxis.yScale) {
 
+                const rightAxisX = isHorizontal ? 0 : props.innerWidth;
                 const rightAxisGroup = Ren.Svg.append(props.chartGroup, "g", {
                     "class": "ren-axis ren-y-axis ren-y-axis-2 ren-value-axis",
-                    "transform": `translate(${props.innerWidth},0)`
+                    "transform": `translate(${rightAxisX},0)`
                 });
 
                 drawValueAxis(props, rightAxisGroup, rightAxis, true);

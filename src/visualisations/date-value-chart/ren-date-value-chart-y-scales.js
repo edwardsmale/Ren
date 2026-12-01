@@ -12,7 +12,10 @@ Ren.DateValueChart_YScales = (() => {
     const createScale = (props, axis) => {
 
         const domain = [Ren.DateValueChart_ValueAxisFit.getDomainMin(axis), axis.yExtent[1]];
-        const range = [props.innerHeight, 0];
+        // Bars drawn across the plot read their values from left to right.
+        const range = Ren.DateValueChart_HorizontalBars.isShown(props)
+            ? [0, props.innerWidth]
+            : [props.innerHeight, 0];
 
         return axis.isLogScaleDrawn === true
             ? Ren.ChartScales.createLogScale([axis.minY, axis.yExtent[1]], range, { nice: true })

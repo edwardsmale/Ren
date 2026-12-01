@@ -319,7 +319,10 @@ Ren.DateValueChart_StyleBuilders = (() => {
     // The labels are counter-scaled by the .text-wrapper rule, so these are the sizes they are seen
     // at.
     const axisTickLabelClasses = [
-        { selector: ".ren-x-axis text", defaultFontSizePx: X_AXIS_LABEL_FONT_SIZE_PX },
+        {
+            selector: ".ren-x-axis text, .ren-category-axis text",
+            defaultFontSizePx: X_AXIS_LABEL_FONT_SIZE_PX
+        },
         { selector: ".ren-y-axis text", defaultFontSizePx: Y_AXIS_LABEL_FONT_SIZE_PX }
     ];
 

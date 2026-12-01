@@ -5,6 +5,7 @@
  */
 Ren.ChartSvgAxis = (() => {
 
+    const TOP = "top";
     const BOTTOM = "bottom";
     const LEFT = "left";
     const RIGHT = "right";
@@ -42,7 +43,7 @@ Ren.ChartSvgAxis = (() => {
      * Draws an axis into axisGroup.
      *
      * @param {Element} axisGroup - The SVG group to draw into.
-     * @param {string} orient - BOTTOM, LEFT or RIGHT.
+     * @param {string} orient - TOP, BOTTOM, LEFT or RIGHT.
      * @param {Function} scale - The scale the axis is for (see Ren.ChartScales).
      * @param {object} [options] - { tickValues, tickFormat, tickSizeInner }, each optional. Without
      *     tickValues the scale's own ticks are used.
@@ -118,6 +119,9 @@ Ren.ChartSvgAxis = (() => {
         }
     };
 
+    const renderTopAxis = (axisGroup, scale, options) =>
+        renderAxis(axisGroup, TOP, scale, options);
+
     const renderBottomAxis = (axisGroup, scale, options) =>
         renderAxis(axisGroup, BOTTOM, scale, options);
 
@@ -128,6 +132,7 @@ Ren.ChartSvgAxis = (() => {
         renderAxis(axisGroup, RIGHT, scale, options);
 
     return {
+        renderTopAxis,
         renderBottomAxis,
         renderLeftAxis,
         renderRightAxis
