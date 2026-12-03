@@ -60,6 +60,12 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     // Values that are nearly all different, such as IDs, would draw bars of one row each.
     const MIN_ROWS_PER_GATHERED_CATEGORY = 2;
 
+    // A bar chart draws only the categories with at least this share of the commonest one's rows,
+    // the rest, whose bars would be too short to see, gathered into one, where that gathers at
+    // least MIN_LIMIT_GATHERED_CATEGORIES.
+    const MIN_VISIBLE_CATEGORY_ROW_SHARE = 0.1;
+    const MIN_LIMIT_GATHERED_CATEGORIES = 2;
+
     // A histogram needs enough rows, and enough distinct numbers among them, to have a shape.
     const MIN_HISTOGRAM_ROWS = 30;
     const MIN_HISTOGRAM_DISTINCT_VALUES = 12;
@@ -273,6 +279,27 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     };
 
     /**
+     * Gets the number of categories a bar chart across the given category profile draws, those
+     * with rows enough for their bars to be seen, or null where that would
+     * gather fewer than MIN_LIMIT_GATHERED_CATEGORIES more than the chart does by default.
+     */
+    const getCategoryLimit = (profile) => {
+
+        if (!(profile.visibleCategoryCount > 0)) return null;
+
+        const maxCategories = Ren.DateValueChart_SlotAxis.MAX_CATEGORIES;
+        const defaultShownCount = profile.distinctCount > maxCategories
+            ? maxCategories - 1
+            : profile.distinctCount;
+
+        if (defaultShownCount - profile.visibleCategoryCount < MIN_LIMIT_GATHERED_CATEGORIES) {
+            return null;
+        }
+
+        return profile.visibleCategoryCount;
+    };
+
+    /**
      * Gets the charts that suit the profiled columns (see profileColumn), most useful first:
      *
      *  - Over time, where there is a date column spanning enough periods: the values at the
@@ -284,7 +311,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      *    where each period holds several rows, so that how a typical row changes can be seen.
      *  - Across a column of categories, as a bar chart, and stacked by a second.  One with more
      *    categories than are drawn is drawn across too, where its values repeat, the least being
-     *    gathered into one bar.
+     *    gathered into one bar.  Categories with too few rows for their bars to be seen are
+     *    gathered so too (see MIN_VISIBLE_CATEGORY_ROW_SHARE).
      *  - Shared out between a few categories, as a pie.
      *  - As a word cloud, where the only column is one of text, and rows are counted.
      *  - Spread across their range, as a histogram, where a column of numbers has enough distinct
@@ -381,7 +409,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 && suggestion.xAxisType !== XAxisType.Category) return null;
 
             const count = countSuggestionPeriods(suggestion)
-                * countCategories(suggestion.xColumn)
+                * countXCategories(suggestion)
                 * countCategories(suggestion.splitColumn)
                 * countCategories(suggestion.subdivideColumn);
 
@@ -404,6 +432,12 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const countCategories = (key) => key == null
             ? 1
             : Math.min(profilesByKey.get(key).distinctCount, MAX_BAR_CATEGORIES);
+
+        // Gets the number of categories a suggestion draws across its x axis, its limited
+        // categories and the one the rest are gathered into, or 1 where there are none.
+        const countXCategories = (suggestion) => suggestion.chartSettings?.categoryLimit > 0
+            ? suggestion.chartSettings.categoryLimit + 1
+            : countCategories(suggestion.xColumn);
 
         /**
          * Gives a suggestion drawn across periods or categories the number of bars or points drawn
@@ -428,7 +462,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                     : Math.max(1, suggestion.valueColumns.length);
 
             suggestion.xAxisPointCount = countSuggestionPeriods(suggestion)
-                * countCategories(suggestion.xColumn)
+                * countXCategories(suggestion)
                 * countCategories(suggestion.subdivideColumn)
                 * barsEach;
 
@@ -655,9 +689,14 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         barCategories.forEach((category, index) => {
 
+            const categoryLimit = getCategoryLimit(category);
+            const limitSettings = categoryLimit === null ? null : { categoryLimit };
+            const limitTitle = categoryLimit === null ? "" : ", top " + categoryLimit;
+
             const barSuggestion = {
                 chartTypeName: "Bar Chart",
-                title: valueName + " by " + category.heading,
+                title: valueName + " by " + category.heading + limitTitle,
+                chartSettings: limitSettings,
                 valueAxes,
                 xAxisType: XAxisType.Category,
                 xColumn: category.key,
@@ -679,7 +718,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
                 add((isBetterAcross ? 85 : 75) - index * 10, Object.assign({}, barSuggestion, {
                     chartTypeName: "Horizontal Bar Chart",
-                    chartSettings: { chartOrientation: ChartOrientation.Horizontal }
+                    chartSettings: Object.assign({}, limitSettings, {
+                        chartOrientation: ChartOrientation.Horizontal
+                    })
                 }));
             }
 
@@ -691,8 +732,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             add(70, {
                 chartTypeName: "Stacked Bar Chart",
-                title: shareValueName + " by " + category.heading + ", split by "
+                title: shareValueName + " by " + category.heading + limitTitle + ", split by "
                     + stackCategory.heading + ", stacked",
+                chartSettings: limitSettings,
                 xAxisType: XAxisType.Category,
                 xColumn: category.key,
                 valueColumns: shareValueColumns,
@@ -776,16 +818,17 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
     /**
      * Profiles a column from its values: { key, heading, kind, isPercentage, unit, valueCount,
-     * distinctCount, topShare } and, for a category column, { longestNameLength }, the most
-     * characters in one of its values, or for a date column, { datePeriod, minTime, maxTime }, or for
-     * a column of numbers, { min, max, hasNegatives, total, negativeTotal, histogramTopShare },
-     * total being the sum of the numbers' sizes, negativeTotal that of the negative numbers', and
-     * histogramTopShare the share of them in the fullest bin of the
-     * histogram drawn of them by default.  column is { key, heading, kind, isPercentage, unit,
-     * isText, isNonQuantity }, kind being "date", "measure" or "category", isText set for a
-     * column of words and isNonQuantity for numbers that aren't a quantity of each row, and
-     * getValue(rowIndex) gets each of rowCount rows' values.  Values that don't read as the
-     * column's kind are left out.
+     * distinctCount, topShare } and, for a category column, { longestNameLength,
+     * visibleCategoryCount }, the most characters in one of its values and the number of its
+     * values with at least MIN_VISIBLE_CATEGORY_ROW_SHARE of the commonest one's rows, or for a
+     * date column, { datePeriod, minTime, maxTime }, or for a column of numbers, { min, max,
+     * hasNegatives, total, negativeTotal, histogramTopShare }, total being the sum of the
+     * numbers' sizes, negativeTotal that of the negative numbers', and histogramTopShare the share
+     * of them in the fullest bin of the histogram drawn of them by default.  column is { key,
+     * heading, kind, isPercentage, unit, isText, isNonQuantity }, kind being "date", "measure" or
+     * "category", isText set for a column of words and isNonQuantity for numbers that aren't a
+     * quantity of each row, and getValue(rowIndex) gets each of rowCount rows' values.  Values
+     * that don't read as the column's kind are left out.
      */
     const profileColumn = (column, rowCount, getValue) => {
 
@@ -863,6 +906,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             });
 
             profile.longestNameLength = longestNameLength;
+            profile.visibleCategoryCount = countVisibleCategories(valueCounts, topCount);
         }
 
         if (column.kind === "date" && dateTimes.size > 0) {
@@ -887,6 +931,22 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         }
 
         return profile;
+    };
+
+    /**
+     * Gets the number of a column's values, counted in the given map of value to row count, with
+     * at least MIN_VISIBLE_CATEGORY_ROW_SHARE of topCount, the commonest one's rows.
+     */
+    const countVisibleCategories = (valueCounts, topCount) => {
+
+        let visibleCount = 0;
+
+        valueCounts.forEach(count => {
+
+            if (count >= topCount * MIN_VISIBLE_CATEGORY_ROW_SHARE) visibleCount++;
+        });
+
+        return visibleCount;
     };
 
     /**
@@ -1016,11 +1076,16 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             if (gridRows) {
 
-                profiles.push(profileColumn(
+                const profile = profileColumn(
                     column,
                     gridRows.length,
                     rowIndex => gridRows[rowIndex][key]
-                ));
+                );
+
+                // A grid row of each category says nothing of how many rows each holds.
+                delete profile.visibleCategoryCount;
+
+                profiles.push(profile);
                 continue;
             }
 

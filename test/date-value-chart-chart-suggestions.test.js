@@ -690,4 +690,45 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect([profile.distinctCount, profile.valueCount]).toEqual([3, 4]);
         expect(profile.topShare).toBe(0.5);
     });
+
+    test("profileColumn_CategoriesWithFewRows_VisibleCategoryCountLeavesThemOut", () => {
+
+        // 60 rows of A, 6 of B, and 5 each of C and D.
+        const values = Array(60).fill("A").concat(Array(6).fill("B"), Array(5).fill("C"),
+            Array(5).fill("D"));
+
+        const profile = Suggestions.profileColumn(
+            { key: "Name", heading: "Name", kind: "category" },
+            values.length,
+            i => values[i]
+        );
+
+        expect(profile.visibleCategoryCount).toBe(2);
+    });
+
+    test("getChartSuggestions_CategoriesWithFewRows_BarsLimitedToTheRest", () => {
+
+        const name = Object.assign(category("Name", 8), { visibleCategoryCount: 3 });
+
+        const suggestions = Suggestions.getChartSuggestions([name, measure("Orders", 40)]);
+        const bar = suggestions.find(suggestion => suggestion.chartTypeName === "Bar Chart");
+        const horizontal = suggestions
+            .find(suggestion => suggestion.chartTypeName === "Horizontal Bar Chart");
+
+        expect(bar.title).toBe("Orders by Name, top 3");
+        expect(bar.chartSettings).toEqual({ categoryLimit: 3 });
+        expect(horizontal.chartSettings.categoryLimit).toBe(3);
+        expect(bar.xAxisPointCount).toBe(4);
+    });
+
+    test("getChartSuggestions_LimitGatheringOneCategory_NoLimit", () => {
+
+        const name = Object.assign(category("Name", 4), { visibleCategoryCount: 3 });
+
+        const bar = Suggestions.getChartSuggestions([name, measure("Orders", 40)])
+            .find(suggestion => suggestion.chartTypeName === "Bar Chart");
+
+        expect(bar.title).toBe("Orders by Name");
+        expect(bar.chartSettings).toBeNull();
+    });
 });
