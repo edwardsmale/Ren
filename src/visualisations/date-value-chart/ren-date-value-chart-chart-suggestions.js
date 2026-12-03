@@ -48,6 +48,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     const MAX_SPLIT_CATEGORIES = 12;
     const MAX_PIE_SLICES = 6;
 
+    // The most of a category's rows that may hold its commonest value for it to be sliced into a
+    // pie, as one with more is a circle.
+    const MAX_PIE_TOP_SHARE = 0.95;
+
     // The radius of a pie's hole, as a share of the pie's, as the chart's Holes menu item draws it.
     const PIE_HOLE_RADIUS = 0.4;
 
@@ -104,13 +108,14 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
     // The average length of each period from a day up, in days, for counting the periods a range
     // of dates spans.
-    const getPeriodDays = () => ({
+    const PERIOD_DAYS = {
+
         [Ren.DatePeriodEnum.Day]: 1,
         [Ren.DatePeriodEnum.Week]: 7,
         [Ren.DatePeriodEnum.Month]: 365.25 / 12,
         [Ren.DatePeriodEnum.Quarter]: 365.25 / 4,
         [Ren.DatePeriodEnum.Year]: 365.25
-    });
+    };
 
     const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -119,7 +124,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      */
     const countPeriods = (minTime, maxTime, period) => {
 
-        const periodDays = getPeriodDays()[period];
+        const periodDays = PERIOD_DAYS[period];
 
         return periodDays
             ? Math.floor((maxTime - minTime) / DAY_MS / periodDays) + 1
@@ -198,6 +203,24 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      * Gets the unit a column's numbers are in: "currency", "percentage" or "number".
      */
     const getUnit = (profile) => profile.unit ?? (profile.isPercentage ? "percentage" : "number");
+
+    /**
+     * Gets the name of the format that abbreviates numbers in a unit, as getUnit gets it.
+     */
+    const getAbbreviatedFormatName = (unit) => unit + "-abbreviated-auto-dp";
+
+    /**
+     * Gets a value indicating whether a category can be sliced into a pie, not nearly all its rows
+     * holding one value.
+     */
+    const isPieCategory = (profile) => profile.topShare < MAX_PIE_TOP_SHARE;
+
+    /**
+     * Gets a pie's slice limit for a category: MAX_PIE_SLICES where it has more values, the rest
+     * gathered into "Other", or null.
+     */
+    const getPieSliceLimit = (profile) =>
+        profile.distinctCount > MAX_PIE_SLICES ? MAX_PIE_SLICES : null;
 
     /**
      * Gets a value indicating whether two value columns can be read off one axis: they are in the
@@ -357,6 +380,14 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
         if (countsRows && !options?.canCountRows) return [];
 
+        // Percentages are drawn as lines or dots rather than bars, as they don't add up across a
+        // bar's height.
+        const isAllPercentages = !countsRows && measures.every(profile => profile.isPercentage);
+
+        // Gets the number of periods the date column spans.
+        const countDatePeriods = (period) =>
+            countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+
         const valueColumns = measures.map(profile => profile.key);
         const valueAxes = getValueAxes(measures);
         const valueName = countsRows ? "Rows" : joinHeadings(measures);
@@ -372,8 +403,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             ? {
                 pieHoleRadius: PIE_HOLE_RADIUS,
                 pieTotalFormatFunction: [{
-                    name: (countsRows ? "number" : getUnit(additiveMeasure))
-                        + "-abbreviated-auto-dp"
+                    name: getAbbreviatedFormatName(countsRows ? "number" : getUnit(additiveMeasure))
                 }]
             }
             : null;
@@ -398,23 +428,25 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const profilesByKey = new Map(profiles.map(profile => [profile.key, profile]));
         const rowCount = Math.max(0, ...profiles.map(profile => profile.valueCount));
 
+        // Gets a value indicating whether a suggestion is drawn across periods or categories,
+        // rather than across counts of its values, as a histogram is.
+        const isDrawnAcrossPeriodsOrCategories = (suggestion) =>
+            suggestion.xAxisType === XAxisType.Date || suggestion.xAxisType === XAxisType.Category;
+
+        // Gets the number of places along its x axis a suggestion draws values at: one for each
+        // period and category it is drawn across, and each subdivision of them.
+        const countXAxisPlaces = (suggestion) => countSuggestionPeriods(suggestion)
+            * countXCategories(suggestion)
+            * countCategories(suggestion.subdivideColumn);
+
         /**
          * Gets how many values a suggestion draws of each value column: one for each period and
          * category it is drawn across, split or subdivided by.  Returns null where it draws counts
          * of each column's values, as a histogram does.
          */
-        const countPlottedValues = (suggestion) => {
-
-            if (suggestion.xAxisType !== XAxisType.Date
-                && suggestion.xAxisType !== XAxisType.Category) return null;
-
-            const count = countSuggestionPeriods(suggestion)
-                * countXCategories(suggestion)
-                * countCategories(suggestion.splitColumn)
-                * countCategories(suggestion.subdivideColumn);
-
-            return Math.max(count, 1);
-        };
+        const countPlottedValues = (suggestion) => isDrawnAcrossPeriodsOrCategories(suggestion)
+            ? Math.max(countXAxisPlaces(suggestion) * countCategories(suggestion.splitColumn), 1)
+            : null;
 
         // Gets the number of periods a suggestion is drawn across, or 1 where it isn't drawn
         // across dates.
@@ -425,7 +457,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             const period = Ren.DatePeriodDetector
                 .getPeriodForCalcFunction(suggestion.dateGroupCalcFunction);
 
-            return countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+            return countDatePeriods(period);
         };
 
         // Gets the number of categories drawn of the given column, or 1 where there is none.
@@ -451,8 +483,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             if (suggestion.visualisationTypeName !== "Chart"
                 || suggestion.seriesChartType === Ren.SeriesChartTypeEnum.Pie
-                || (suggestion.xAxisType !== XAxisType.Date
-                    && suggestion.xAxisType !== XAxisType.Category)) return suggestion;
+                || !isDrawnAcrossPeriodsOrCategories(suggestion)) return suggestion;
 
             const isSideBySideBars = suggestion.seriesChartType === Ren.SeriesChartTypeEnum.Bar
                 && suggestion.barLayout !== Ren.BarLayoutEnum.Stacked;
@@ -461,10 +492,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 : suggestion.splitColumn != null ? countCategories(suggestion.splitColumn)
                     : Math.max(1, suggestion.valueColumns.length);
 
-            suggestion.xAxisPointCount = countSuggestionPeriods(suggestion)
-                * countXCategories(suggestion)
-                * countCategories(suggestion.subdivideColumn)
-                * barsEach;
+            suggestion.xAxisPointCount = countXAxisPlaces(suggestion) * barsEach;
 
             return suggestion;
         }
@@ -484,7 +512,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             const formatNames = suggestion.valueColumns.length === 0
                 ? [rowCount / plottedCount > MAX_UNABBREVIATED_VALUE
-                    ? "number-abbreviated-auto-dp"
+                    ? getAbbreviatedFormatName("number")
                     : null]
                 : suggestion.valueColumns.map(key => {
 
@@ -497,7 +525,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                         return null;
                     }
 
-                    return unit + "-abbreviated-auto-dp";
+                    return getAbbreviatedFormatName(unit);
                 });
 
             if (formatNames.some(name => name != null)) suggestion.valueFormatNames = formatNames;
@@ -512,7 +540,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         const addAverages = (periods, dateSettings) => {
 
             const period = Math.min(...periods);
-            const periodCount = countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
+            const periodCount = countDatePeriods(period);
 
             // Values spread as widely as a histogram's need, rather than a few such as noughts
             // and ones.
@@ -548,10 +576,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             const Year = Ren.DatePeriodEnum.Year;
 
-            // A pie of a category nearly all of whose rows hold one value is a circle.
-            const category = splitCategories.find(profile => profile.topShare < 0.95);
-
-            const yearCount = countPeriods(dateProfile.minTime, dateProfile.maxTime, Year);
+            const category = splitCategories.find(isPieCategory);
+            const yearCount = countDatePeriods(Year);
 
             if (countsRows || !additiveMeasure || !category || yearCount < PIE_YEARS_SHOWN) return;
 
@@ -564,7 +590,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 valueColumns: shareValueColumns,
                 splitColumn: category.key,
                 seriesChartType: Ren.SeriesChartTypeEnum.Pie,
-                pieSliceLimit: category.distinctCount > MAX_PIE_SLICES ? MAX_PIE_SLICES : null,
+                pieSliceLimit: getPieSliceLimit(category),
                 chartSettings: {
 
                     ...holedPieSettings,
@@ -583,12 +609,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             periods.forEach((period, periodIndex) => {
 
-                const periodCount = countPeriods(dateProfile.minTime, dateProfile.maxTime, period);
-
-                // Percentages are lines whatever the number of periods, as they don't add up
-                // across a bar's width.
-                const isLine = periodCount > MAX_BAR_PERIODS
-                    || (!countsRows && measures.every(profile => profile.isPercentage));
+                const periodCount = countDatePeriods(period);
+                const isLine = periodCount > MAX_BAR_PERIODS || isAllPercentages;
 
                 const dateSettings = {
                     dateColumn: dateProfile.key,
@@ -700,7 +722,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 valueAxes,
                 xAxisType: XAxisType.Category,
                 xColumn: category.key,
-                seriesChartType: measures.every(profile => profile.isPercentage) && !countsRows
+                seriesChartType: isAllPercentages
                     ? Ren.SeriesChartTypeEnum.Dot
                     : Ren.SeriesChartTypeEnum.Bar
             };
@@ -751,11 +773,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             && measures.length <= 1
             && profiles.filter(profile => profile.kind === "category").length === 1;
 
-        // A pie of a category nearly all of whose rows hold one value is a circle.
         const pieCategory = (isLoneCategory
             ? subdivideCategories.concat(gatheredCategories)
             : splitCategories.filter(profile => profile.distinctCount <= MAX_PIE_SLICES))
-            .find(profile => profile.topShare < 0.95);
+            .find(isPieCategory);
 
         if (canShareOut && pieCategory) {
 
@@ -765,7 +786,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
                 valueColumns: shareValueColumns,
                 splitColumn: pieCategory.key,
                 seriesChartType: Ren.SeriesChartTypeEnum.Pie,
-                pieSliceLimit: pieCategory.distinctCount > MAX_PIE_SLICES ? MAX_PIE_SLICES : null
+                pieSliceLimit: getPieSliceLimit(pieCategory)
             };
 
             add(60, pie);
