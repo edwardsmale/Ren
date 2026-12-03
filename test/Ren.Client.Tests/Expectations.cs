@@ -129,6 +129,12 @@ public static class Matchers
     /// </summary>
     public static string Format(object? value)
     {
+        // JSON has no NaN or infinity, which a size read from an element being redrawn can be.
+        if (value is double number && !double.IsFinite(number))
+        {
+            return number.ToString(CultureInfo.InvariantCulture);
+        }
+
         var node = ToNode(value);
 
         return node == null ? "null" : node.ToJsonString(FormatOptions);
