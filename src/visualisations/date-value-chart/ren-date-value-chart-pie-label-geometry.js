@@ -14,24 +14,15 @@ Ren.DateValueChart_PieLabelGeometry = (() => {
     /** Measures a label, and the length of each of its lines. */
     const measure = (textNode) => {
 
-        try {
+        const box = Ren.ChartLabels.getShownBox(textNode);
 
-            const box = textNode.getBBox();
+        if (!box) return null;
 
-            if (!box.width) return null;
-
-            const lineWidths = [];
-
-            for (let i = 0; i < textNode.children.length; i++) {
-                lineWidths.push(textNode.children[i].getComputedTextLength());
-            }
-
-            return { width: box.width, height: box.height, lineWidths };
-        }
-        catch (error) {
-
-            return null;
-        }
+        return {
+            width: box.width,
+            height: box.height,
+            lineWidths: Ren.ChartLabels.getLineLengths(textNode)
+        };
     };
 
     /** Gets an angle, clockwise from 12 o'clock, from 0 to 2π, of an offset from a centre. */

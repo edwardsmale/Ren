@@ -876,23 +876,11 @@ Ren.DateValueChart_MarkerLabels = (() => {
 
         if (cached !== undefined) return cached;
 
-        let measured = null;
-
-        try {
-
-            measured = label.getBBox();
-        }
-        catch {
-
-            // getBBox throws where the text has not been laid out - a chart rendered into a
-            // hidden or detached element - which is not worth reporting: the label is still
-            // drawn.
-            measured = null;
-        }
+        const measured = Ren.ChartLabels.getShownBox(label);
 
         // Nothing is kept for a label that could not be measured, so that it is measured again on
         // the pass that follows rather than being left flagless for good.
-        if (!measured || !measured.width) return null;
+        if (!measured) return null;
 
         const labelX = parseFloat(label.getAttribute("x")) || 0;
         const labelY = parseFloat(label.getAttribute("y")) || 0;

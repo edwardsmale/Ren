@@ -78,12 +78,18 @@ Ren.DateValueChart_PieLabelStacks = (() => {
 
                 const drawnFontSizePx = parseFloat(getComputedStyle(label.textNode).fontSize);
 
-                for (let j = 1; j < label.lines.length && isMeasured; j++) {
+                const lineLengths = Ren.ChartLabels.getLineLengths(label.textNode, 1);
 
-                    const widthPx = label.textNode.children[j]?.getComputedTextLength() || 0;
+                isMeasured = drawnFontSizePx > 0
+                    && lineLengths.length > 0
+                    && lineLengths.every(lengthPx => lengthPx > 0);
 
-                    isMeasured = widthPx > 0 && drawnFontSizePx > 0;
-                    widestPx = Math.max(widestPx, widthPx * fontSizePx / drawnFontSizePx);
+                if (isMeasured) {
+
+                    widestPx = Math.max(
+                        widestPx,
+                        Math.max(...lineLengths) * fontSizePx / drawnFontSizePx
+                    );
                 }
 
                 label.groupNode.style.display = display;

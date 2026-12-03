@@ -87,17 +87,9 @@ Ren.DateValueChart_BarValueLabelLayout = (() => {
     /** Gets a text's size in its own (screen pixel) units, or zeros where it is not shown. */
     const measureText = (textNode) => {
 
-        if (!textNode) return { width: 0, height: 0 };
+        const box = textNode && Ren.ChartLabels.getShownBox(textNode);
 
-        try {
-
-            const box = textNode.getBBox();
-            return { width: box.width, height: box.height };
-        }
-        catch (error) {
-
-            return { width: 0, height: 0 };
-        }
+        return box ? { width: box.width, height: box.height } : { width: 0, height: 0 };
     };
 
     /** Gathers a chart's bar labels with their bars' extents and their own measured sizes. */

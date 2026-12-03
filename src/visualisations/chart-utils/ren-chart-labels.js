@@ -13,6 +13,39 @@ Ren.ChartLabels = (() => {
     const shorten = (text, count) => text.substring(0, count).replace(/\s+$/, "") + ELLIPSIS;
 
     /**
+     * Gets an element's box, or null where it is not shown: getBBox throws for an element not
+     * laid out, such as one in a hidden or detached chart, and gives a hidden one no width.
+     */
+    const getShownBox = (element) => {
+
+        try {
+
+            const box = element.getBBox();
+
+            return box.width ? box : null;
+        }
+        catch (error) {
+
+            return null;
+        }
+    };
+
+    /**
+     * Gets the length of each line of a text node - each of its children - from the given line.
+     */
+    const getLineLengths = (textNode, firstLine = 0) => {
+
+        const lengths = [];
+
+        for (let i = firstLine; i < textNode.children.length; i++) {
+
+            lengths.push(textNode.children[i].getComputedTextLength());
+        }
+
+        return lengths;
+    };
+
+    /**
      * Measures each leading run of a text's characters with an ellipsis after it, for fitText,
      * from a text node showing the text with an ellipsis after it: prefixLengths[n] is the length
      * of the first n characters and the ellipsis, and the last entry, the whole text's length
@@ -40,21 +73,14 @@ Ren.ChartLabels = (() => {
      */
     const measure = (textNode, text) => {
 
-        try {
+        const box = getShownBox(textNode);
 
-            const box = textNode.getBBox();
+        if (!box) return null;
 
-            if (!box.width) return null;
-
-            return {
-                height: box.height,
-                prefixLengths: measurePrefixLengths(textNode, text, box.width)
-            };
-        }
-        catch (error) {
-
-            return null;
-        }
+        return {
+            height: box.height,
+            prefixLengths: measurePrefixLengths(textNode, text, box.width)
+        };
     };
 
     /**
@@ -111,6 +137,8 @@ Ren.ChartLabels = (() => {
     return {
         ELLIPSIS,
         shorten,
+        getShownBox,
+        getLineLengths,
         measurePrefixLengths,
         measure,
         fitText,

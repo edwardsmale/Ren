@@ -67,36 +67,25 @@ Ren.DateValueChart_PieLabelDrawing = (() => {
      */
     const measureForShortening = (textNode, firstLine) => {
 
-        try {
+        const box = Ren.ChartLabels.getShownBox(textNode);
 
-            const box = textNode.getBBox();
+        if (!box) return null;
 
-            if (!box.width) return null;
+        const lineLengths = Ren.ChartLabels.getLineLengths(textNode);
+        const prefixLengths = Ren.ChartLabels.measurePrefixLengths(
+            textNode,
+            firstLine,
+            lineLengths[0]
+        );
 
-            const prefixLengths = Ren.ChartLabels.measurePrefixLengths(
-                textNode,
-                firstLine,
-                textNode.firstElementChild.getComputedTextLength()
-            );
+        const restWidth = Math.max(0, ...lineLengths.slice(1));
 
-            let restWidth = 0;
-
-            for (let i = 1; i < textNode.children.length; i++) {
-
-                restWidth = Math.max(restWidth, textNode.children[i].getComputedTextLength());
-            }
-
-            return {
-                width: Math.max(prefixLengths[firstLine.length], restWidth),
-                height: box.height,
-                prefixLengths,
-                restWidth
-            };
-        }
-        catch (error) {
-
-            return null;
-        }
+        return {
+            width: Math.max(prefixLengths[firstLine.length], restWidth),
+            height: box.height,
+            prefixLengths,
+            restWidth
+        };
     };
 
     return {
