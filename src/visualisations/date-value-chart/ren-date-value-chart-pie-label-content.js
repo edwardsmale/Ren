@@ -126,23 +126,12 @@ Ren.DateValueChart_PieLabelContent = (() => {
      * Gets a slice's value in its series' format, format function and all, as plain text, a
      * format function being able to give HTML.
      */
-    const formatValue = (props, slice) => {
-
-        const formatted = Ren.ValueFormatter.formatValue(
-            slice.value,
-            null,
-            props.valueColumnFormats[slice.seriesIndex],
-            props.valueColumnFormatFunctions?.[slice.seriesIndex]
-        );
-
-        if (formatted === null || formatted === undefined) return "";
-
-        const text = String(formatted);
-
-        return text.indexOf("<") === -1 && text.indexOf("&") === -1
-            ? text
-            : Ren.HtmlUtils.parseHTML(text).body.textContent;
-    };
+    const formatValue = (props, slice) => Ren.HtmlUtils.toPlainText(Ren.ValueFormatter.formatValue(
+        slice.value,
+        null,
+        props.valueColumnFormats[slice.seriesIndex],
+        props.valueColumnFormatFunctions?.[slice.seriesIndex]
+    ));
 
     /** Gets what a label says after its name: its value, then its share. */
     const getDetailText = (props, content, slice) => {

@@ -150,6 +150,13 @@ describe("Colours", () => {
         expect(Ren.Colours.contrastingTextColour(dark)).toBe("white");
     });
 
+    test("contrastingFillLabelColour_LightAndDarkColours_DarkAndWhiteLabels", () => {
+
+        expect(Ren.Colours.contrastingFillLabelColour("#FFC107")).toBe("#222");
+        expect(Ren.Colours.contrastingFillLabelColour("#1F3A93")).toBe("white");
+        expect(Ren.Colours.contrastingFillLabelColour("url(#gradient)")).toBe("white");
+    });
+
     test("applyFilter_UnreadableColour_ReturnsColourUnchanged", () => {
 
         expect(Ren.Colours.applyFilter("url(#gradient)", "brightness(0.5)"))

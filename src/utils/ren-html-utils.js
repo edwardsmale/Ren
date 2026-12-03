@@ -580,6 +580,21 @@ Ren.HtmlUtils = (() => {
         return parser.parseFromString(html, "text/html");
     };
 
+    /**
+     * Gets the plain text of a value that may be HTML, such as a format function's result, or ""
+     * for null or undefined.  The HTML is parsed in a document of its own, so nothing in it runs.
+     */
+    const toPlainText = (value) => {
+
+        if (value === null || value === undefined) return "";
+
+        const text = String(value);
+
+        return text.indexOf("<") === -1 && text.indexOf("&") === -1
+            ? text
+            : parseHTML(text).body.textContent;
+    };
+
     const replaceWith = (element, html) => {
 
         if (typeof html === "string") {
@@ -725,6 +740,7 @@ Ren.HtmlUtils = (() => {
         parseHTML,
         removeElements,
         replaceWith,
-        setHTML
+        setHTML,
+        toPlainText
     };
 })();

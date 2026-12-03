@@ -352,6 +352,20 @@ Ren.Colours = (() => {
     const contrastingTextColour = (hex) =>
         brightnessOfColour(hex) >= DARK_TEXT_BRIGHTNESS ? "black" : "white";
 
+    // A series colour above this takes dark labels inside its pie slices and bar subdivisions.
+    const DARK_FILL_LABEL_BRIGHTNESS = 160;
+
+    /**
+     * Gets "#222" or "white" for labels drawn over a series' colour inside its pie slices or bar
+     * subdivisions, whichever reads best.
+     */
+    const contrastingFillLabelColour = (colour) => {
+
+        const brightness = brightnessOfColour(colour);
+
+        return brightness !== null && brightness > DARK_FILL_LABEL_BRIGHTNESS ? "#222" : "white";
+    };
+
     return {
         getAccentColour,
         tooltipBackground,
@@ -366,6 +380,7 @@ Ren.Colours = (() => {
         interpolateLab,
         shiftLightness,
         applyFilter,
-        contrastingTextColour
+        contrastingTextColour,
+        contrastingFillLabelColour
     };
 })();

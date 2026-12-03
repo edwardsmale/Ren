@@ -81,9 +81,6 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
     // The custom property holding a band's shade, which the rule for the bands fills them with.
     const SHADE_PROPERTY = "--ren-subdivision-shade";
 
-    // A light series colour takes dark labels.
-    const MAX_WHITE_LABEL_BRIGHTNESS = 160;
-
     // A bar's path starts at its far end, and runs along it and back to the baseline.
     const BAR_PATH_PATTERN = /^M\s*([-\d.e]+)[ ,]([-\d.e]+)\s*h\s*([-\d.e]+)\s*v\s*([-\d.e]+)/;
 
@@ -453,22 +450,9 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
         Ren.ValueFormatter.formatValueSimple(value, props.valueColumnFormats[seriesIndex]);
 
     // A value in formats, as plain text, a format function being able to give HTML.
-    const formatAsText = (value, formats) => {
-
-        const formatted = Ren.ValueFormatter.formatValue(
-            value,
-            null,
-            formats.format,
-            formats.formatFunction
-        );
-
-        const text = String(formatted ?? "");
-
-        // A format function can give HTML.
-        return text.indexOf("<") === -1 && text.indexOf("&") === -1
-            ? text
-            : Ren.HtmlUtils.parseHTML(text).body.textContent;
-    };
+    const formatAsText = (value, formats) => Ren.HtmlUtils.toPlainText(
+        Ren.ValueFormatter.formatValue(value, null, formats.format, formats.formatFunction)
+    );
 
     // A labelled value, in the chart's Subdivision value format where it has one.
     const formatLabelValue = (props, seriesIndex, value) => {
@@ -1161,10 +1145,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
      */
     const buildColourStyles = (seriesClass, colour, filter) => {
 
-        const brightness = Ren.Colours.brightnessOfColour(colour);
-        const labelColour = brightness !== null && brightness > MAX_WHITE_LABEL_BRIGHTNESS
-            ? "#222"
-            : "white";
+        const labelColour = Ren.Colours.contrastingFillLabelColour(colour);
 
         const rules = [`.${LAYER_CLASS} > ${seriesClass} .${LABEL_CLASS} { fill: ${labelColour} }`];
         const drawnColour = Ren.Colours.applyFilter(colour, filter);

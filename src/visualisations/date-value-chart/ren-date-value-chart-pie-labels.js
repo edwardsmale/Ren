@@ -79,9 +79,6 @@ Ren.DateValueChart_PieLabels = (() => {
 
     const SHARE_BACKGROUND_RADIUS_PX = 2;
 
-    // A light series colour takes dark labels inside its slices.
-    const MAX_WHITE_LABEL_BRIGHTNESS = 160;
-
     /**
      * Draws the labels and totals, unplaced.  Each label goes into a group carrying its series'
      * class and number, so that it fades with its series.
@@ -509,10 +506,7 @@ Ren.DateValueChart_PieLabels = (() => {
      */
     const buildColourStyles = (seriesClass, colour, filter) => {
 
-        const brightness = Ren.Colours.brightnessOfColour(colour);
-        const insideColour = brightness !== null && brightness > MAX_WHITE_LABEL_BRIGHTNESS
-            ? "#222"
-            : "white";
+        const insideColour = Ren.Colours.contrastingFillLabelColour(colour);
 
         return [
             `.${LAYER_CLASS} > ${seriesClass} .${INSIDE_CLASS} { fill: ${insideColour} }`,

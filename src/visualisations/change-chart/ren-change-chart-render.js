@@ -16,21 +16,9 @@ Ren.ChangeChart_Render = (() => {
     const MIN_WIDTH = 300;
     const TICK_COUNT = 5;
 
-    /**
-     * Gets the plain text of a formatted value, which a format function may give as HTML.
-     */
-    const toText = (formatted) => {
+    const { toPlainText } = Ren.HtmlUtils;
 
-        if (formatted === null || formatted === undefined) return "";
-
-        const text = String(formatted);
-
-        return text.indexOf("<") === -1 && text.indexOf("&") === -1
-            ? text
-            : Ren.HtmlUtils.parseHTML(text).body.textContent;
-    };
-
-    const formatValue = (props, value) => toText(Ren.ValueFormatter.formatValue(
+    const formatValue = (props, value) => toPlainText(Ren.ValueFormatter.formatValue(
         value,
         null,
         props.valueFormat,
@@ -38,7 +26,7 @@ Ren.ChangeChart_Render = (() => {
         null
     ));
 
-    const formatLabel = (label) => toText(Ren.ValueFormatter.formatValueSimple(label, null));
+    const formatLabel = (label) => toPlainText(Ren.ValueFormatter.formatValueSimple(label, null));
 
     /**
      * Gets the width the labels need, measured as drawn, but no more than a share of the chart's.
