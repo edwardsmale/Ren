@@ -354,11 +354,40 @@ Ren.DataGridCellSelection_Find = (parts, updateUI) => {
     };
 
     /**
+     * Adds the data rows in the group whose group row has the given row index, so that a matching
+     * group row - collapsed or not - keeps its group in the grid. The totals row is skipped, as its
+     * group holds every data row.
+     *
+     * @returns True if the group row stands for any data rows, false otherwise.
+     */
+    const addGroupDataRowIndexes = (groupRowIndex, rowIndexSet) => {
+
+        const groupings = dataGroupingSettings.groupings;
+        const grouping = groupings.getGroupingWithRowIndex(groupRowIndex);
+
+        if (!grouping || grouping.isOutermostGrouping) return false;
+
+        const group = grouping.getGroupWithRowIndex(groupRowIndex);
+
+        if (!group || !group.containedRowIndexCount) return false;
+
+        const buffer = group.containedRowIndexBuffer;
+        const start = group.containedRowIndexStart;
+
+        for (let i = 0; i < group.containedRowIndexCount; i++) {
+            
+            rowIndexSet.add(buffer[start + i]);
+        }
+
+        return true;
+    };
+
+    /**
      * Filters the grid down to the rows that have a cell matching the search text.
      * The rows are named by their data row index, as an "includeRowIndexes" row-filter predicate,
      * since the matching rows have no column value in common to filter on.  The predicate replaces
      * the one a previous Filter Rows left and leaves every other filter in place, so filtering
-     * again narrows the grid further.  Group rows are not matched, being aggregates.
+     * again narrows the grid further.  A matching group row keeps every data row in its group.
      *
      * @param {string} searchText The text to look for.
      * @param {number[]} columnIndexes The SQL indexes of the columns to search in, or null to
@@ -372,15 +401,30 @@ Ren.DataGridCellSelection_Find = (parts, updateUI) => {
     const filterMatchingRows = (searchText, columnIndexes, matchCase, matchWholeCell) => {
 
         const matches = scanMatchingRows(searchText, columnIndexes, matchCase, matchWholeCell);
-        const rowIndexes = [];
+        const rowIndexSet = new Set();
+
+        // The rows on screen that matched, which is what the user is told were filtered to.
+        let matchingRowCount = 0;
 
         for (let i = 0; i < matches.length; i++) {
 
             const rowIndex =
                 dataGroupingSettings.getRowIndex(matches[i].y) - tabularData.HeadingCount;
 
-            if (rowIndex >= 0 && rowIndex < tabularData.DataRowCount) rowIndexes.push(rowIndex);
+            if (rowIndex < 0) continue;
+
+            if (rowIndex < tabularData.DataRowCount) {
+
+                rowIndexSet.add(rowIndex);
+                matchingRowCount++;
+            }
+            else if (addGroupDataRowIndexes(rowIndex, rowIndexSet)) {
+
+                matchingRowCount++;
+            }
         }
+
+        const rowIndexes = Array.from(rowIndexSet);
 
         // Filtering the grid down to nothing tells the user no more than the message that nothing
         // matched does, and loses them what they were looking at, so the filter is left alone.
@@ -400,7 +444,7 @@ Ren.DataGridCellSelection_Find = (parts, updateUI) => {
 
         dataGroupingSettings.sortFilterGroup.setRowFilterPredicates(predicates);
 
-        return rowIndexes.length;
+        return matchingRowCount;
     };
 
     /**

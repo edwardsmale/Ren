@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Let Filter Rows in the Find window keep groups whose collapsed group rows hold the text.
+
 ## 2.0.0 (2026-12-03)
 
 - Rename date/value charts to charts: `<ren-chart>` replaces `<ren-date-value-chart>`.

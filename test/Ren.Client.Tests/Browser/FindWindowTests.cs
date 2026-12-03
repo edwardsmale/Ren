@@ -316,6 +316,24 @@ public class FindWindowTests : BrowserTest
         await ExpectNamesAsync(AllNames);
     }
 
+    // The groups start collapsed, so only the group rows are there to match, and the data rows
+    // they stand for are what is kept.  Sami edited one row, so the totals row shows Sami too.
+    [TestMethod("Filter rows: keeps the groups whose collapsed group rows hold the text")]
+    public async Task FilterRowsKeepsTheGroupsWhoseCollapsedGroupRowsHoldTheText()
+    {
+        await Ren.OpenAsync("ported/GroupTests.html");
+        await Ren.Report.ChooseFromCellMenuAsync("LastEditedBy", 2, "#grouping-menu", "#group-by-column");
+        await Ren.WaitUntilLoadedAsync();
+        await PressControlFAsync();
+        await Ren.Root.Locator(Input).First.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+
+        await FilterRowsAsync("Sami");
+
+        await Expect(Status).ToHaveTextAsync("Filtered to 1 row.");
+        await Poll(async () => Tsv(await Ren.Report.ColumnTextAsync("LastEditedBy")))
+            .ToBe("LastEditedBy\nSami\nSami");
+    }
+
     // A grid far wider than the window has cells only for the columns near the view, so the
     // cell found has to be drawn as the grid scrolls to it.
     [TestMethod("Find Next: in a wide grid, scrolls to and draws a cell in a far column")]
