@@ -462,6 +462,10 @@ public class ChartXAxisTests : BrowserTest
         await Ren.Root.MouseOverAsync("#create-visualisation");
         await Ren.Root.ClickAsync("#create-visualisation-chart-browser");
 
+        // The choice is picked by its place, so the cells have to have offered the same charts as
+        // the columns do.
+        await Poll(() => ChartBrowserCaptionsAsync()).ToEqual(SuggestedCharts);
+
         await Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(SubdividedBarChartByMonth).ClickAsync();
 
         await Poll(() => DateValueChart.ChartCountAsync(Ren)).ToBe(1);
