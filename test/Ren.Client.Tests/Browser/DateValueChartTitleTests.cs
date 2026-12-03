@@ -213,7 +213,7 @@ public class DateValueChartTitleTests : BrowserTest
         await SetTitleAsync("Searches by day");
         await CatchDownloadsAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download image", "SVG");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Download image", "SVG");
 
         var download = await CaughtDownloadAsync();
 

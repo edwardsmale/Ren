@@ -61,7 +61,7 @@ public class DateValueChartDataExportTests : BrowserTest
     private async Task<Csv> DownloadDataAsync()
     {
         await CatchDownloadsAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download data", "CSV");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Export data", "Download data", "CSV");
         await Poll(() => Page.EvaluateAsync<bool>("() => window.caughtDownloads.length > 0")).ToBe(true);
 
         return await EvaluateAsync<Csv>("""

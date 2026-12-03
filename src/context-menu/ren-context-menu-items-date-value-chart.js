@@ -1430,11 +1430,9 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
                 ))
         };
 
-        // Every way of taking the chart or its data elsewhere, kept to one item.
-        const exportMenuItem = buildGroupMenuItem("Other", "Export", "chart-export", [
-            downloadImageMenuItem,
-            copyImageMenuItem,
-            Ren.MENU_SEPARATOR,
+        // The image is offered on the menu itself, after the Window item the page adds, and the
+        // ways of taking the data elsewhere are kept to one item after it.
+        const exportDataMenuItem = buildGroupMenuItem("Other", "Export data", "chart-export-data", [
             downloadDataMenuItem,
             copyDataMenuItem
         ]);
@@ -1488,7 +1486,11 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             multiChartMenuItem,
             dateMarkersMenuItem,
             estimateLastPeriodMenuItem
-        ].map(onlyAcrossDates)).concat(chartAppearanceMenuItems).concat([exportMenuItem]);
+        ].map(onlyAcrossDates)).concat(chartAppearanceMenuItems).concat([
+            downloadImageMenuItem,
+            copyImageMenuItem,
+            exportDataMenuItem
+        ]);
         const windowItems = windowsMenuItems.getMenuItems();
         Ren.ArrayUtils.pushAll(menuItems, windowItems);
         contextMenu.addMenuItems(element, menuItems);

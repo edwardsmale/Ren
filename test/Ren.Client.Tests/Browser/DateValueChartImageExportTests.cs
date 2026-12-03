@@ -80,7 +80,7 @@ public class DateValueChartImageExportTests : BrowserTest
         var fileName = await ExpectedFileNameAsync("svg");
         var secondName = await LegendNameAsync(2);
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download image", "SVG");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Download image", "SVG");
 
         var download = await CaughtDownloadAsync();
 
@@ -108,7 +108,7 @@ public class DateValueChartImageExportTests : BrowserTest
             .ToHaveAttributeAsync("data-series-enabled", "false");
         await CatchDownloadsAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download image", "SVG");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Download image", "SVG");
 
         var text = (await CaughtDownloadAsync()).Text;
 
@@ -124,7 +124,7 @@ public class DateValueChartImageExportTests : BrowserTest
 
         var fileName = await ExpectedFileNameAsync("png");
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download image", "PNG");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Download image", "PNG");
 
         var download = await CaughtDownloadAsync();
 
@@ -141,7 +141,7 @@ public class DateValueChartImageExportTests : BrowserTest
         await Expect(Ren.Root.Locator(".ren-date-range-reset")).ToHaveCountAsync(1);
 
         await CatchDownloadsAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download image", "SVG");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Download image", "SVG");
 
         var text = (await CaughtDownloadAsync()).Text;
 

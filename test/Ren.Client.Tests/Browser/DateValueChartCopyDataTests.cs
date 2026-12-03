@@ -53,7 +53,7 @@ public class DateValueChartCopyDataTests : BrowserTest
         var dates = await Page.EvaluateAsync<string[]>("() => Ren.QA.DateValueChart.getDates().map(String)");
         var first = await Page.EvaluateAsync<double?[]>("() => Ren.QA.DateValueChart.getPlottedValues(0)");
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Copy data");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Export data", "Copy data");
 
         var lines = await CaughtLinesAsync();
 
@@ -79,7 +79,7 @@ public class DateValueChartCopyDataTests : BrowserTest
         await Ren.WaitUntilLoadedAsync();
 
         await CatchClipboardAsync();
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Copy data");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Export data", "Copy data");
 
         var lines = await CaughtLinesAsync();
         var otherColumn = Array.IndexOf(lines[0], "Other");
@@ -101,7 +101,7 @@ public class DateValueChartCopyDataTests : BrowserTest
         await DateValueChart.ClickSeriesMenuPathAsync(Ren, 1, "Hide all other data series");
         await Ren.WaitUntilLoadedAsync();
 
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Copy data");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Export data", "Copy data");
 
         var lines = await CaughtLinesAsync();
 
@@ -117,7 +117,7 @@ public class DateValueChartCopyDataTests : BrowserTest
 
         await CreateChartAsync();
         await DateValueChart.OpenMenuAsync(Ren, ".ren-x-axis");
-        await Ren.Root.Locator("#chart-export").HoverAsync();
+        await Ren.Root.Locator("#chart-export-data").HoverAsync();
 
         await Expect(Ren.Root.Locator("#chart-download-data")).ToBeVisibleAsync();
         await Expect(Ren.Root.Locator("#chart-copy-data")).ToHaveCountAsync(0);

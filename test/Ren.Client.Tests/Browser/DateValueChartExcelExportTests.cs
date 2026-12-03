@@ -12,7 +12,7 @@ public abstract class DateValueChartExcelExportTestBase : BrowserTest
     protected async Task<Xlsx.Workbook> DownloadExcelAsync()
     {
         await Xlsx.CatchDownloadsAsync(Page);
-        await DateValueChart.ClickMenuPathAsync(Ren, "Export", "Download data", "Excel");
+        await DateValueChart.ClickMenuPathAsync(Ren, "Export data", "Download data", "Excel");
 
         return await Xlsx.CaughtWorkbookAsync(Page);
     }
