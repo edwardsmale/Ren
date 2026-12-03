@@ -50,6 +50,14 @@ describe("Ren.DateValueChart_ChartSuggestions", () => {
         expect(Suggestions.getTrendPeriods(days)).toEqual([Period.Month, Period.Quarter]);
     });
 
+    test("getTrendPeriods_FewDatesOverAWeek_ByDay", () => {
+
+        // Three dates span seven days but only one week.
+        const days = dates("Day", Period.Day, "2024-01-12", "2024-01-18", 3);
+
+        expect(Suggestions.getTrendPeriods(days)).toEqual([Period.Day]);
+    });
+
     test("getTrendPeriods_GridGroupsByAPeriodTheDatesSuit_ByThatPeriod", () => {
 
         const days = dates("Day", Period.Day, "2024-01-01", "2025-12-31");

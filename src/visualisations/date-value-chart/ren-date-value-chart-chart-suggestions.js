@@ -137,8 +137,9 @@ Ren.DateValueChart_ChartSuggestions = (() => {
      * more than there are distinct dates, or the grid's own where it groups the dates by one no
      * finer than they are; then the next finer, where the dates are as fine as it and nearly as
      * many as its periods, and it spans no more than MAX_LINE_PERIODS; then the coarser ones that
-     * still span MIN_PERIODS.  None is suggested where the dates span fewer than MIN_PERIODS, as
-     * there is no trend to see.
+     * still span MIN_PERIODS.  Where no period is coarse enough for the dates' number yet spans
+     * MIN_PERIODS, the coarsest that spans MIN_PERIODS is used.  None is suggested where the dates
+     * span fewer than MIN_PERIODS, as there is no trend to see.
      */
     const getTrendPeriods = (dateProfile, existingDateGroupCalcFunction) => {
 
@@ -155,6 +156,14 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         let period = finestPeriod;
 
         while (period < Period.Year && span(period) > maxPeriods) period++;
+
+        // A few dates close together span too few of any period coarse enough to leave none of
+        // them sparse, so they are charted by the coarsest that spans MIN_PERIODS instead.
+        while (period > finestPeriod && span(period) < MIN_PERIODS
+            && span(period - 1) <= MAX_PERIODS) {
+
+            period--;
+        }
 
         const existingPeriod = existingDateGroupCalcFunction
             ? Ren.DatePeriodDetector.getPeriodForCalcFunction(existingDateGroupCalcFunction)

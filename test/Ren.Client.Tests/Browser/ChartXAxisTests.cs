@@ -55,6 +55,22 @@ public class ChartXAxisTests : BrowserTest
         Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "histogram" });
     }
 
+    [TestMethod("Suggested Charts charts a few dates over a week by day")]
+    public async Task SuggestedChartsChartsAFewDatesOverAWeekByDay()
+    {
+        // Three dates, over seven days.
+        await Ren.OpenAsync("ported/DataGroupingSettingsTest03.html");
+        await Ren.Report.SelectColumnsAsync("CreatedOn", "Total Searches");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "CreatedOn", "#create-visualisation-chart-browser");
+
+        await Poll(ChartBrowserCaptionsAsync)
+            .ToEqual(new[]
+            {
+                "Date/Value Chart: Total Searches by Day",
+                "Date/Value Chart: Average Total Searches by Day, as lines"
+            });
+    }
+
     private async Task OpenChartBrowserAsync()
     {
         await Ren.OpenAsync(Fixture);
