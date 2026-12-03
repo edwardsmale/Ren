@@ -221,6 +221,46 @@ public class ContainersTests : BrowserTest
         await ExpectSavedToIncludeAsync("I2 inner 2", "O1 outer 1");
     }
 
+    [TestMethod("children slide from where they were shown when a dragged child leaves their container")]
+    public async Task ChildrenSlideFromWhereTheyWereShownWhenADraggedChildLeavesTheirContainer()
+    {
+        await OpenFixtureAsync();
+
+        var tile = (await Tile("I2").BoundingBoxAsync())!;
+
+        await PickUpAndMoveAsync(Tile("I2"), tile.X + 4, tile.Y + 6);
+
+        // Moves it into the gap between O1 and Inner, and gets how far Inner and I1 are from where
+        // they were shown as they start to slide.
+        var moves = await Page.EvaluateAsync<double[]>("""
+            () => {
+
+                const child = (text, selector) => Array.from(document.querySelectorAll(selector))
+                    .find(element => element.textContent === text)
+                    .closest("[data-container-order]");
+
+                const o1 = child("O1", ".js-ren-task-tile-id");
+                const i1 = child("I1", ".js-ren-task-tile-id");
+                const inner = child("Inner", ".test-container__heading");
+                const before = [inner.getBoundingClientRect().top, i1.getBoundingClientRect().top];
+                const y = (o1.getBoundingClientRect().bottom + before[0]) / 2;
+
+                document.dispatchEvent(new PointerEvent("pointermove", { clientX: 20, clientY: y, bubbles: true }));
+
+                return [
+                    inner.getBoundingClientRect().top - before[0],
+                    i1.getBoundingClientRect().top - before[1]
+                ];
+            }
+            """);
+
+        await Page.Keyboard.PressAsync("Escape");
+        await Page.Mouse.UpAsync();
+
+        Expect(moves[0]).ToBeCloseTo(0, 0);
+        Expect(moves[1]).ToBeCloseTo(0, 0);
+    }
+
     [TestMethod("a downloaded report offers no editing of children")]
     public async Task ADownloadedReportOffersNoEditingOfChildren()
     {

@@ -322,19 +322,35 @@ Ren.VisualisationContainerEditing = (() => {
     };
 
     /**
-     * Gets where the given element is laid out, leaving out the translation it is sliding by, so
-     * that a child sliding under the pointer doesn't change where the dragged child goes.
+     * Gets the child element the given one is inside, if any.
+     */
+    const getParentChildElement = (element) =>
+        element.parentElement?.closest("[data-container-order]") ?? null;
+
+    /**
+     * Gets where the given element is laid out, leaving out the translations it and the children
+     * it is inside are sliding by, so that a child sliding under the pointer doesn't change where
+     * the dragged child goes.
      */
     const getLayoutRect = (element) => {
 
         const rect = element.getBoundingClientRect();
-        const transform = getComputedStyle(element).transform;
+        let x = rect.x;
+        let y = rect.y;
 
-        if (transform === "none") return rect;
+        for (let child = element; child; child = getParentChildElement(child)) {
 
-        const matrix = new DOMMatrixReadOnly(transform);
+            const transform = getComputedStyle(child).transform;
 
-        return new DOMRect(rect.x - matrix.m41, rect.y - matrix.m42, rect.width, rect.height);
+            if (transform === "none") continue;
+
+            const matrix = new DOMMatrixReadOnly(transform);
+
+            x -= matrix.m41;
+            y -= matrix.m42;
+        }
+
+        return new DOMRect(x, y, rect.width, rect.height);
     };
 
     /**
@@ -376,13 +392,34 @@ Ren.VisualisationContainerEditing = (() => {
 
         childrenElement.insertBefore(element, nextElement);
 
-        const shiftedElements = [];
+        const offsets = [];
 
         for (let index = 0; index < elements.length; index++) {
 
             const newRect = elements[index].getBoundingClientRect();
-            const offsetX = oldRects[index].left - newRect.left;
-            const offsetY = oldRects[index].top - newRect.top;
+
+            offsets.push({
+                x: oldRects[index].left - newRect.left,
+                y: oldRects[index].top - newRect.top
+            });
+        }
+
+        const shiftedElements = [];
+
+        for (let index = 0; index < elements.length; index++) {
+
+            let offsetX = offsets[index].x;
+            let offsetY = offsets[index].y;
+
+            // A child inside another that is sliding is carried by it, so slides only the rest.
+            for (let other = 0; other < elements.length; other++) {
+
+                if (other !== index && elements[other].contains(elements[index])) {
+
+                    offsetX -= offsets[other].x;
+                    offsetY -= offsets[other].y;
+                }
+            }
 
             if (offsetX === 0 && offsetY === 0) continue;
 
