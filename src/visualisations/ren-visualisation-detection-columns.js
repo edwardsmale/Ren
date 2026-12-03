@@ -60,7 +60,30 @@ Ren.VisualisationDetectionColumns = (() => {
         };
     };
 
+    const isNumericValue = (value) =>
+        typeof value === "number" ||
+        (typeof value === "string" && value.trim() !== "" && !isNaN(value));
+
+    /**
+     * Gets the given columns split by what the input data's first row holds in them: numbers, or
+     * text, each in the order given.
+     */
+    const splitTextAndNumberColumns = (inputData, columns) => {
+
+        const firstRow = inputData[0];
+        const textColumns = [];
+        const numberColumns = [];
+
+        for (let i = 0; i < columns.length; i++) {
+
+            (isNumericValue(firstRow[columns[i]]) ? numberColumns : textColumns).push(columns[i]);
+        }
+
+        return { textColumns, numberColumns };
+    };
+
     return {
-        getDetectionColumns
+        getDetectionColumns,
+        splitTextAndNumberColumns
     };
 })();

@@ -53,7 +53,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
     const NO_SUBDIVISIONS = [];
 
-    const ELLIPSIS = "…";
+    const { ELLIPSIS, fitText, shorten, rectsOverlap } = Ren.ChartLabels;
 
     const LABEL_PADDING_PX = 3;
 
@@ -818,18 +818,17 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
         bandHeightPx
     }) => {
 
-        const fitName = Ren.DateValueChart_BarSeriesNames.fitName;
         const levelLength = bandWidthPx - LABEL_PADDING_PX * 2;
         const uprightLength = bandHeightPx - LABEL_PADDING_PX * 2;
 
         const level = thickness <= bandHeightPx
-            ? fitName(fullText, prefixLengths, levelLength)
+            ? fitText(fullText, prefixLengths, levelLength)
             : null;
 
         if (level === fullText) return { text: level, isVertical: false };
 
         const upright = thickness <= bandWidthPx
-            ? fitName(fullText, prefixLengths, uprightLength)
+            ? fitText(fullText, prefixLengths, uprightLength)
             : null;
 
         if (upright === fullText) return { text: upright, isVertical: true };
@@ -854,7 +853,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
         while (count >= PIE_LABEL_MIN_CHARACTERS) {
 
             options.push({
-                text: fullText.substring(0, count).replace(/\s+$/, "") + ELLIPSIS,
+                text: shorten(fullText, count),
                 width: prefixLengths[count]
             });
 
@@ -864,14 +863,11 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
         return options;
     };
 
-    const boxesOverlap = (a, b) =>
-        a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-
     const overlapsAny = (box, boxes) => {
 
         for (let i = 0; i < boxes.length; i++) {
 
-            if (boxesOverlap(box, boxes[i])) return true;
+            if (rectsOverlap(box, boxes[i])) return true;
         }
 
         return false;
@@ -965,7 +961,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
             measurements.set(
                 fullText,
-                Ren.DateValueChart_BarSeriesNames.measureName(labels[i].textNode, fullText)
+                Ren.ChartLabels.measure(labels[i].textNode, fullText)
             );
         }
 
@@ -1014,7 +1010,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
             const fit = chooseBarLabelFit({
                 fullText: label.fullText,
                 prefixLengths: measurement.prefixLengths,
-                thickness: measurement.thickness * GLYPH_HEIGHT_FRACTION,
+                thickness: measurement.height * GLYPH_HEIGHT_FRACTION,
                 bandWidthPx: label.isHorizontal ? bandShare * bandWidthPx : bandWidthPx,
                 bandHeightPx: label.isHorizontal ? bottom - top : bandShare * (bottom - top)
             });
@@ -1113,7 +1109,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
             const fit = choosePieLabelFit({
                 textOptions: getPieTextOptions(label.fullText, measurement.prefixLengths),
-                thickness: measurement.thickness * GLYPH_HEIGHT_FRACTION,
+                thickness: measurement.height * GLYPH_HEIGHT_FRACTION,
                 centre: { x: label.centreX * props.scaleX, y: label.centreY * props.scaleY },
                 slice: { startAngle: label.startAngle, endAngle: label.endAngle },
                 holePx,

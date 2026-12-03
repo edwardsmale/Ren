@@ -1,43 +1,27 @@
 Ren.ChangeChart_ColumnDetector = (() => {
 
-    const isNumericValue = (value) =>
-        typeof value === "number" ||
-        (typeof value === "string" && value.trim() !== "" && !isNaN(value));
-
     /**
      * Detects the label, before and after columns: the first shown text column, and the first two
      * shown number columns.
      */
     const detectColumns = (inputData, visualisation, tabularData, columnResolver) => {
 
-        const { columns } = Ren.VisualisationDetectionColumns.getDetectionColumns(
+        const DetectionColumns = Ren.VisualisationDetectionColumns;
+
+        const { columns } = DetectionColumns.getDetectionColumns(
             inputData,
             visualisation.selectedColumns,
             tabularData,
             columnResolver
         );
 
-        const firstRow = inputData[0];
-        let labelHeading = null;
-        const valueHeadings = [];
-
-        for (let index = 0; index < columns.length; index++) {
-
-            const column = columns[index];
-
-            if (isNumericValue(firstRow[column])) {
-                valueHeadings.push(column);
-            }
-            else if (!labelHeading) {
-
-                labelHeading = column;
-            }
-        }
+        const { textColumns, numberColumns } =
+            DetectionColumns.splitTextAndNumberColumns(inputData, columns);
 
         return {
-            labelHeading,
-            beforeHeading: valueHeadings[0] ?? null,
-            afterHeading: valueHeadings[1] ?? null
+            labelHeading: textColumns[0] ?? null,
+            beforeHeading: numberColumns[0] ?? null,
+            afterHeading: numberColumns[1] ?? null
         };
     };
 

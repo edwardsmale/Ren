@@ -202,19 +202,15 @@ Ren.ChangeChart_Render = (() => {
             "data-label": labelText
         });
 
-        label.textContent = labelText;
+        label.textContent = Ren.ChartLabels.shortenToFit(labelText, labelWidth - LABEL_GAP, text => {
 
-        // A long label is cut short, and shown whole in its tooltip.
-        if (label.getComputedTextLength() > labelWidth - LABEL_GAP) {
+            label.textContent = text;
 
-            let shortened = labelText;
+            return label.getComputedTextLength();
+        });
 
-            while (shortened.length > 1 && label.getComputedTextLength() > labelWidth - LABEL_GAP) {
-
-                shortened = shortened.substring(0, shortened.length - 1);
-                label.textContent = shortened + "…";
-            }
-
+        // A label cut short is shown whole in its tooltip.
+        if (label.textContent !== labelText) {
             Ren.Svg.append(label, "title").textContent = labelText;
         }
 

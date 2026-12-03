@@ -28,8 +28,6 @@ Ren.DateValueChart_HoverValues = (() => {
 
     // The widest a series' name is printed, beyond which it is cut short and left to its tooltip.
     const MAX_NAME_WIDTH_PX = 120;
-    const ELLIPSIS = "…";
-
     // The most entries stacked in a column before the box is split into more, and the space
     // between one column and the next.
     const MAX_ENTRIES_PER_COLUMN = 4;
@@ -235,34 +233,16 @@ Ren.DateValueChart_HoverValues = (() => {
 
     /**
      * Prints text in a text element, cut short with an ellipsis where it would run wider than a
-     * given width.  The longest start that fits is found by halving, as each try is a measurement.
+     * given width, each try measured in the element itself.
      */
     const fitTextToWidth = (textElement, text, maxWidthPx) => {
 
-        textElement.textContent = text;
+        textElement.textContent = Ren.ChartLabels.shortenToFit(text, maxWidthPx, tryText => {
 
-        if (textElement.getComputedTextLength() <= maxWidthPx) return;
+            textElement.textContent = tryText;
 
-        let low = 0;
-        let high = text.length - 1;
-
-        while (low < high) {
-
-            const middle = (low + high + 1) >> 1;
-
-            textElement.textContent = text.substring(0, middle).trimEnd() + ELLIPSIS;
-
-            if (textElement.getComputedTextLength() <= maxWidthPx) {
-
-                low = middle;
-            }
-            else {
-
-                high = middle - 1;
-            }
-        }
-
-        textElement.textContent = text.substring(0, low).trimEnd() + ELLIPSIS;
+            return textElement.getComputedTextLength();
+        });
     };
 
     /**

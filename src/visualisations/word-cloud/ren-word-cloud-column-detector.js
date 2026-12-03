@@ -1,9 +1,5 @@
 Ren.WordCloud_ColumnDetector = (() => {
 
-    const isNumericValue = (value) =>
-        typeof value === "number" ||
-        (typeof value === "string" && value.trim() !== "" && !isNaN(value));
-
     /**
      * Detects the word and count columns: the first non-numeric column and the first numeric one.
      * Without a numeric column the auto row count is the counts, so a column of words is sized by
@@ -13,30 +9,20 @@ Ren.WordCloud_ColumnDetector = (() => {
 
         if (!inputData || inputData.length === 0) return "No data available to detect columns";
 
-        const { columns, countColumn } = Ren.VisualisationDetectionColumns.getDetectionColumns(
+        const DetectionColumns = Ren.VisualisationDetectionColumns;
+
+        const { columns, countColumn } = DetectionColumns.getDetectionColumns(
             inputData,
             visualisation.selectedColumns,
             tabularData,
             columnResolver
         );
 
-        const firstRow = inputData[0];
-        let wordHeading = null;
-        let countHeading = null;
+        const { textColumns, numberColumns } =
+            DetectionColumns.splitTextAndNumberColumns(inputData, columns);
 
-        for (let i = 0; i < columns.length; i++) {
-
-            const column = columns[i];
-
-            if (isNumericValue(firstRow[column])) {
-
-                if (!countHeading) countHeading = column;
-            }
-            else if (!wordHeading) {
-
-                wordHeading = column;
-            }
-        }
+        let wordHeading = textColumns[0] ?? null;
+        let countHeading = numberColumns[0] ?? null;
 
         // Numbers alone: the first column is taken as the words.
         if (!wordHeading && columns.length > 0) {

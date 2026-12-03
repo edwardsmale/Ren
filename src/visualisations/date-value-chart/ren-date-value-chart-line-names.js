@@ -47,7 +47,7 @@ Ren.DateValueChart_LineNames = (() => {
     // Keeps the name whole, as the shown text may have been shortened by the last pass.
     const FULL_NAME_ATTRIBUTE = "data-full-name";
 
-    const ELLIPSIS = "…";
+    const { ELLIPSIS, fitText, rectsOverlap } = Ren.ChartLabels;
 
     let lastResult = { layout: LAYOUTS.Off, placed: 0, hidden: 0, placements: [] };
 
@@ -268,56 +268,6 @@ Ren.DateValueChart_LineNames = (() => {
         `.${CONNECTOR_CLASS} { stroke-width: 1px; stroke-opacity: 0.6; pointer-events: none }`
     ];
 
-    /**
-     * Measures a name, drawn in full with an ellipsis after it: its height, its whole width, and
-     * the length of each leading run of its characters with the ellipsis, where prefixLengths[n]
-     * is the length of the first n characters and an ellipsis.  Gets null where it is not shown.
-     */
-    const measureName = (textNode, fullName) => {
-
-        try {
-
-            const box = textNode.getBBox();
-
-            if (!box.width) return null;
-
-            const ellipsisLength = textNode.getSubStringLength(fullName.length, 1);
-            const prefixLengths = [];
-
-            for (let i = 1; i < fullName.length; i++) {
-
-                prefixLengths[i] = textNode.getSubStringLength(0, i) + ellipsisLength;
-            }
-
-            prefixLengths[fullName.length] = box.width - ellipsisLength;
-
-            return { height: box.height, prefixLengths: prefixLengths };
-        }
-        catch (error) {
-
-            return null;
-        }
-    };
-
-    /**
-     * Gets the text to show for a name in a width, shortened to end in an ellipsis where the whole
-     * name is too long, or null where not even one character and an ellipsis fit.
-     */
-    const fitName = (fullName, prefixLengths, availableWidthPx) => {
-
-        if (prefixLengths[fullName.length] <= availableWidthPx) return fullName;
-
-        for (let count = fullName.length - 1; count >= 1; count--) {
-
-            if (prefixLengths[count] <= availableWidthPx) {
-
-                return fullName.substring(0, count).replace(/\s+$/, "") + ELLIPSIS;
-            }
-        }
-
-        return null;
-    };
-
     /** Gets a line's runs moved into the chart group's units. */
     const scaleRuns = (runs, scaleX, scaleY) => {
 
@@ -393,10 +343,6 @@ Ren.DateValueChart_LineNames = (() => {
 
         return minY === Infinity ? null : { min: minY, max: maxY };
     };
-
-    /** Gets a value indicating whether two rectangles overlap. */
-    const rectsOverlap = (a, b) =>
-        a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
     /**
      * Gets the shown value labels' boxes in the chart group's units.  They are read off the page,
@@ -479,7 +425,7 @@ Ren.DateValueChart_LineNames = (() => {
             const runs = name.runs;
             const lastRun = runs[runs.length - 1];
             const lastPoint = lastRun[lastRun.length - 1];
-            const text = fitName(name.fullName, name.measurement.prefixLengths, availableWidthPx);
+            const text = fitText(name.fullName, name.measurement.prefixLengths, availableWidthPx);
 
             if (text === null) {
 
@@ -772,7 +718,7 @@ Ren.DateValueChart_LineNames = (() => {
 
         for (let i = 0; i < names.length; i++) {
 
-            names[i].measurement = measureName(names[i].textNode, names[i].fullName);
+            names[i].measurement = Ren.ChartLabels.measure(names[i].textNode, names[i].fullName);
             names[i].groupNode.style.display = "none";
         }
 

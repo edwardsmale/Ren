@@ -94,7 +94,7 @@ Ren.DateValueChart_MarkerLabels = (() => {
     // this is cut short - the whole of it staying in the marker's hover text, and in the key.
     const MAX_FLAG_WIDTH_PX = 300;
 
-    const ELLIPSIS = "…";
+    const { ELLIPSIS, shorten } = Ren.ChartLabels;
 
     // The widest a number label is ever drawn, a chart with more markers than this having far more
     // than it could number and still be read (see measureNumberLabels).
@@ -713,8 +713,7 @@ Ren.DateValueChart_MarkerLabels = (() => {
             length++;
         }
 
-        // Trailing spaces read as a gap before the ellipsis rather than as a word cut short.
-        return full.slice(0, length).replace(/\s+$/, "") + ELLIPSIS;
+        return shorten(full, length);
     };
 
     const applyTruncation = (marker, truncatedText) => {

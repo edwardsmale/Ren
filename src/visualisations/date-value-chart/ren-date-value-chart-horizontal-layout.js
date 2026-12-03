@@ -16,8 +16,6 @@ Ren.DateValueChart_HorizontalLayout = (() => {
 
     // The widest a category's name is drawn, before it is cut short with an ellipsis.
     const MAX_CATEGORY_LABEL_WIDTH_PX = 150;
-    const ELLIPSIS = "…";
-
     // An axis' tick length and the padding between it and its labels, as Ren.ChartSvgAxis draws.
     const TICK_LABEL_OFFSET_PX = 9;
 
@@ -195,23 +193,12 @@ Ren.DateValueChart_HorizontalLayout = (() => {
      * Gets a category's name as it is drawn: whole where it fits in the given width, or cut short
      * with an ellipsis where it doesn't.
      */
-    const truncateLabel = (label, fontSizePx, maxWidthPx = MAX_CATEGORY_LABEL_WIDTH_PX) => {
-
-        const text = String(label ?? "");
-
-        if (measureTextPx(text, fontSizePx) <= maxWidthPx) return text;
-
-        let length = text.length;
-
-        while (length > 0
-            && measureTextPx(text.substring(0, length).trimEnd() + ELLIPSIS, fontSizePx)
-                > maxWidthPx) {
-
-            length--;
-        }
-
-        return text.substring(0, length).trimEnd() + ELLIPSIS;
-    };
+    const truncateLabel = (label, fontSizePx, maxWidthPx = MAX_CATEGORY_LABEL_WIDTH_PX) =>
+        Ren.ChartLabels.shortenToFit(
+            String(label ?? ""),
+            maxWidthPx,
+            text => measureTextPx(text, fontSizePx)
+        );
 
     /**
      * Gets the width of the widest category name as it is drawn, no wider than the most a name is

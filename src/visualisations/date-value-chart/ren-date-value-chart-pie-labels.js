@@ -39,14 +39,14 @@ Ren.DateValueChart_PieLabels = (() => {
 
     const {
         INSIDE_CLASS,
-        ELLIPSIS,
         writeLines,
         setFirstLine,
         showLabel,
         showConnector,
-        fitText,
         measureForShortening
     } = Ren.DateValueChart_PieLabelDrawing;
+
+    const { ELLIPSIS, fitText } = Ren.ChartLabels;
 
     const {
         measure,
@@ -561,7 +561,6 @@ Ren.DateValueChart_PieLabels = (() => {
         getLabelText,
         getLabelLines,
         isBoxInSlice,
-        fitText,
         getHuggingEdgeX,
         render,
         getRadiusPx,

@@ -24,7 +24,7 @@ Ren.DateValueChart_BarSeriesNames = (() => {
     // Keeps the name whole, as the shown text may have been shortened by the last pass.
     const FULL_NAME_ATTRIBUTE = "data-full-name";
 
-    const ELLIPSIS = "…";
+    const { ELLIPSIS, fitText, rectsOverlap } = Ren.ChartLabels;
 
     let lastResult = { placed: 0, hidden: 0 };
 
@@ -147,61 +147,6 @@ Ren.DateValueChart_BarSeriesNames = (() => {
     };
 
     /**
-     * Measures a name, drawn in full with an ellipsis after it, in its own (screen pixel) units:
-     * its thickness, and the length of each leading run of its characters with the ellipsis.
-     * prefixLengths[n] is the length of the first n characters and an ellipsis, and the last entry
-     * is the whole name's length without one.  Gets null where the name is not shown.
-     */
-    const measureName = (textNode, fullName) => {
-
-        try {
-
-            const box = textNode.getBBox();
-
-            if (!box.width) return null;
-
-            const ellipsisLength = textNode.getSubStringLength(fullName.length, 1);
-            const prefixLengths = [];
-
-            for (let i = 1; i < fullName.length; i++) {
-
-                prefixLengths[i] = textNode.getSubStringLength(0, i) + ellipsisLength;
-            }
-
-            prefixLengths[fullName.length] = box.width - ellipsisLength;
-
-            return { thickness: box.height, prefixLengths: prefixLengths };
-        }
-        catch (error) {
-
-            return null;
-        }
-    };
-
-    /**
-     * Gets the text to show for a name in a length, shortened to end in an ellipsis where the
-     * whole name is too long, or null where not even one character and an ellipsis fit.
-     */
-    const fitName = (fullName, prefixLengths, availableLengthPx) => {
-
-        if (prefixLengths[fullName.length] <= availableLengthPx) return fullName;
-
-        for (let count = fullName.length - 1; count >= 1; count--) {
-
-            if (prefixLengths[count] <= availableLengthPx) {
-
-                return fullName.substring(0, count).replace(/\s+$/, "") + ELLIPSIS;
-            }
-        }
-
-        return null;
-    };
-
-    /** Gets a value indicating whether two screen rectangles overlap. */
-    const rectsOverlap = (a, b) =>
-        a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-
-    /**
      * Hides each placed name that runs into a shown value label, as the value says more about its
      * bar than the name does.
      *
@@ -299,7 +244,7 @@ Ren.DateValueChart_BarSeriesNames = (() => {
                 fullName: fullName,
                 isDown: wrapperNode.getAttribute(BAR_DOWN_ATTRIBUTE) === "true",
                 extent: labelNode && barNode ? getBarExtent(barNode, chartGroupNode) : null,
-                measurement: labelNode ? measureName(labelNode, fullName) : null
+                measurement: labelNode ? Ren.ChartLabels.measure(labelNode, fullName) : null
             });
         }
 
@@ -310,13 +255,13 @@ Ren.DateValueChart_BarSeriesNames = (() => {
             const name = names[i];
             const extent = name.extent;
             const measurement = name.measurement;
-            const thicknessPx = measurement ? measurement.thickness * GLYPH_HEIGHT_FRACTION : 0;
+            const thicknessPx = measurement ? measurement.height * GLYPH_HEIGHT_FRACTION : 0;
             const barWidthPx = extent ? (extent.right - extent.left) * props.scaleX : 0;
             const barLengthPx = extent ? (extent.bottom - extent.top) * props.scaleY : 0;
 
             const availableLengthPx = barLengthPx - LABEL_PADDING_PX * 2;
             const text = measurement && thicknessPx + LABEL_PADDING_PX * 2 <= barWidthPx
-                ? fitName(name.fullName, measurement.prefixLengths, availableLengthPx)
+                ? fitText(name.fullName, measurement.prefixLengths, availableLengthPx)
                 : null;
 
             if (name.labelNode) name.labelNode.textContent = text || name.fullName;
@@ -353,8 +298,6 @@ Ren.DateValueChart_BarSeriesNames = (() => {
         WRAPPER_CLASS,
         LABEL_CLASS,
         getBarExtent,
-        measureName,
-        fitName,
         hideNamesUnderValueLabels,
         render,
         layout,

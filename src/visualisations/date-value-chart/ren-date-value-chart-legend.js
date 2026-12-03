@@ -1,5 +1,7 @@
 Ren.DateValueChart_Legend = (() => {
 
+    const { appendDiv } = Ren.Svg;
+
     // The class of the box the legend's items are laid out and scrolled in, across.
     const ITEMS_CLASS_NAME = "ren-legend-items";
 
@@ -929,16 +931,6 @@ Ren.DateValueChart_Legend = (() => {
         }
 
         return appendDiv(parent, "ren-legend-colour-rect", { "flex-shrink": "0" });
-    };
-
-    const appendDiv = (parent, className, styles) => {
-
-        const div = document.createElement("div");
-
-        div.className = className;
-        Ren.Svg.setStyles(div, styles);
-
-        return parent.appendChild(div);
     };
 
     /**

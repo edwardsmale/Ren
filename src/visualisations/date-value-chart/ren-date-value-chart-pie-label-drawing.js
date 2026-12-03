@@ -6,8 +6,6 @@ Ren.DateValueChart_PieLabelDrawing = (() => {
 
     const INSIDE_CLASS = "ren-pie-label--inside";
 
-    const ELLIPSIS = "…";
-
     const LINE_HEIGHT_EMS = 1.15;
 
     /**
@@ -62,30 +60,10 @@ Ren.DateValueChart_PieLabelDrawing = (() => {
     };
 
     /**
-     * Gets the text to show for a label in a width, shortened to end in an ellipsis where the
-     * whole label is too long, or null where not even one character and an ellipsis fit.
-     * prefixLengths[n] is the length of the first n characters and an ellipsis.
-     */
-    const fitText = (fullText, prefixLengths, availableWidthPx) => {
-
-        if (prefixLengths[fullText.length] <= availableWidthPx) return fullText;
-
-        for (let count = fullText.length - 1; count >= 1; count--) {
-
-            if (prefixLengths[count] <= availableWidthPx) {
-
-                return fullText.substring(0, count).replace(/\s+$/, "") + ELLIPSIS;
-            }
-        }
-
-        return null;
-    };
-
-    /**
      * Measures a label drawn in full with an ellipsis after its first line, for that line to be
      * shortened by: its height, the length of each leading run of the first line's characters
-     * with the ellipsis, as for fitText, and the length of the longest line below it, which is
-     * never shortened.  Gets null where it is not shown.
+     * with the ellipsis, as for Ren.ChartLabels.fitText, and the length of the longest line below
+     * it, which is never shortened.  Gets null where it is not shown.
      */
     const measureForShortening = (textNode, firstLine) => {
 
@@ -95,16 +73,11 @@ Ren.DateValueChart_PieLabelDrawing = (() => {
 
             if (!box.width) return null;
 
-            const ellipsisLength = textNode.getSubStringLength(firstLine.length, 1);
-            const prefixLengths = [];
-
-            for (let i = 1; i < firstLine.length; i++) {
-
-                prefixLengths[i] = textNode.getSubStringLength(0, i) + ellipsisLength;
-            }
-
-            prefixLengths[firstLine.length] =
-                textNode.firstElementChild.getComputedTextLength() - ellipsisLength;
+            const prefixLengths = Ren.ChartLabels.measurePrefixLengths(
+                textNode,
+                firstLine,
+                textNode.firstElementChild.getComputedTextLength()
+            );
 
             let restWidth = 0;
 
@@ -128,14 +101,12 @@ Ren.DateValueChart_PieLabelDrawing = (() => {
 
     return {
         INSIDE_CLASS,
-        ELLIPSIS,
         LINE_HEIGHT_EMS,
         writeLines,
         setFirstLine,
         placeText,
         showLabel,
         showConnector,
-        fitText,
         measureForShortening
     };
 })();

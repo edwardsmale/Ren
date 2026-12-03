@@ -282,24 +282,6 @@ describe("Ren.DateValueChart_PieLabels", () => {
         expect(PieLabels.isBoxInSlice(box, centre, halfSlice, 50, 100)).toBe(false);
     });
 
-    // Each character 10px long, and the ellipsis 5px.
-    const prefixLengths = [undefined, 15, 25, 35, 40];
-
-    test("fitText_Fits_Whole", () => {
-
-        expect(PieLabels.fitText("East", prefixLengths, 40)).toBe("East");
-    });
-
-    test("fitText_TooLong_ShortenedWithEllipsis", () => {
-
-        expect(PieLabels.fitText("East", prefixLengths, 30)).toBe("Ea…");
-    });
-
-    test("fitText_NoRoomForOneCharacter_Null", () => {
-
-        expect(PieLabels.fitText("East", prefixLengths, 10)).toBeNull();
-    });
-
     test("getRadiusPx_NotAround_Widest", () => {
 
         expect(PieLabels.getRadiusPx({}, 90, 200)).toBe(90);

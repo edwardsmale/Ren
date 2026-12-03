@@ -12,9 +12,10 @@ Ren.DateValueChart_PieLabelStacks = (() => {
         LINE_HEIGHT_EMS,
         setFirstLine,
         placeText,
-        showConnector,
-        fitText
+        showConnector
     } = Ren.DateValueChart_PieLabelDrawing;
+
+    const { fitText } = Ren.ChartLabels;
 
     const {
         CONNECTOR_START_PX,

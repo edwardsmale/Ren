@@ -11,6 +11,8 @@
  */
 Ren.DateValueChart_MultiChart = (() => {
 
+    const { appendDiv } = Ren.Svg;
+
     const GRID_CLASS_NAME = "ren-date-value-chart-multi-chart-grid";
     const PIES_GRID_CLASS_NAME = GRID_CLASS_NAME + "--pies";
     const ITEM_CLASS_NAME = "ren-date-value-chart-multi-chart-item";
@@ -390,16 +392,6 @@ Ren.DateValueChart_MultiChart = (() => {
         const rowCount = Math.max(Math.ceil(chartCount / MAX_PIES_PER_ROW), 1);
 
         return Math.max(Math.ceil(chartCount / rowCount), 1);
-    };
-
-    const appendDiv = (parent, className, styles) => {
-
-        const div = document.createElement("div");
-
-        div.className = className;
-        Ren.Svg.setStyles(div, styles);
-
-        return parent.appendChild(div);
     };
 
     const createItem = (chartProps, chartCount, isPies) => {

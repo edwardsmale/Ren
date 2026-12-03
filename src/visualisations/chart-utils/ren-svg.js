@@ -66,6 +66,19 @@ Ren.Svg = (() => {
     const append = (parent, tag, attrs) => parent.appendChild(create(tag, attrs));
 
     /**
+     * Appends a new HTML div to parent, with the class name and inline styles given.
+     */
+    const appendDiv = (parent, className, styles) => {
+
+        const div = document.createElement("div");
+
+        div.className = className;
+        setStyles(div, styles);
+
+        return parent.appendChild(div);
+    };
+
+    /**
      * Inserts a new SVG element into parent before the child given, or last without one.
      */
     const insertBefore = (parent, tag, attrs, child) =>
@@ -227,6 +240,7 @@ Ren.Svg = (() => {
         setAttrs,
         setStyles,
         append,
+        appendDiv,
         insertBefore,
         setDatum,
         getDatum,

@@ -458,16 +458,8 @@ Ren.DateValueChart_PeriodSlider = (() => {
         return bounds.length - 1;
     };
 
-    const appendDiv = (parent, suffix, styles) => {
-
-        const node = document.createElement("div");
-
-        node.className = CLASS_NAME + "__" + suffix;
-        Ren.Svg.setStyles(node, styles);
-        parent.appendChild(node);
-
-        return node;
-    };
+    const appendDiv = (parent, suffix, styles) =>
+        Ren.Svg.appendDiv(parent, CLASS_NAME + "__" + suffix, styles);
 
     const createAllButton = (slider) => {
 
