@@ -41,8 +41,8 @@ describe("Ren.MessageBus", () => {
 
         let count = 0;
 
-        Ren.MessageBus.withOwner(owner, () => messageType.handle(() => { count++; }, true));
-        Ren.MessageBus.withOwner(owner, () => otherMessageType.handle(() => {}, true));
+        Ren.MessageBus.withOwner(owner, () => messageType.handleOnce(() => { count++; }));
+        Ren.MessageBus.withOwner(owner, () => otherMessageType.handleOnce(() => {}));
 
         otherMessageType.notify();
         Ren.MessageBus.sendQueuedMessages();

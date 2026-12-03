@@ -749,7 +749,7 @@ Ren.CreateDataGrid = (
     // Shown behind initialrepaint's deferred first rows, and sized to them, as the first repaint
     // can come before them.  Not by notifying a repaint: the other repaint listeners are sensitive
     // to when one comes.
-    Ren.Messages.Requests.repaint.handle(() => {
+    Ren.Messages.Requests.repaint.handleOnce(() => {
 
         if (visualisation.isDestroyed) return false;
 
@@ -761,7 +761,7 @@ Ren.CreateDataGrid = (
             dataGridStyleUpdater.updateDataGridStyles();
             container.classList.add("ren-grid-set--shown");
         });
-    }, true);
+    });
 
     Ren.Messages.Events.popupResized.handle(() => {
 

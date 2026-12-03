@@ -293,11 +293,11 @@ Ren.AutoMenu = (() => {
 
     // Contributed on the body, so that marked-up elements anywhere on the page - however they came
     // to be rendered - need nothing wired up to them.
-    Ren.Messages.Events.pageLoaded.handle(() => {
+    Ren.Messages.Events.pageLoaded.handleOnce(() => {
 
         Ren.AddStandingContextMenuItems(document.body, "auto-menu", buildMenuItems);
 
-    }, true);
+    });
 
     return {
         buildMenuItems,

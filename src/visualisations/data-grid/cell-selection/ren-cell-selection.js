@@ -299,11 +299,11 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         });
     };
 
-    Ren.Messages.Requests.repaint.handle(() => {
+    Ren.Messages.Requests.repaint.handleOnce(() => {
 
         if (visualisation.isDestroyed) return false;
         initialise();
-    }, true);
+    });
 
     Ren.Messages.Events.reportGenerating.handle(() => {
 

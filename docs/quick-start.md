@@ -619,7 +619,8 @@ Ren.Messages.Events.filterChanged.handle((tabularDataGuid, settingsGroup, report
 Ren.Messages.Requests.renderUnrenderedVisualisations.notify();
 ```
 
-`handle(callback, runOnce)` adds a listener.  To remove listeners later, you can add them inside
+`handle(callback)` adds a listener, and `handleOnce(callback)` adds one that is removed once it has
+been called.  To remove listeners later, you can add them inside
 `Ren.Messages.withOwner(owner, register)`, which tags them with an owner, then remove them all with
 `removeListenersByOwner(owner)`.  (`removeListener` removes just the one.)
 

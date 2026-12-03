@@ -245,12 +245,15 @@ Ren.MessageBus = (() => {
     const isIdle = () => messageQueue.length === 0;
 
     /**
-     * Creates a message type, with notify, notifyImmediately and handle methods.
+     * Creates a message type, with notify, notifyImmediately, handle and handleOnce methods.
      */
     const createMessageType = (parameterNames, options = {}) => {
 
         const messageTypeId = ++nextMessageTypeId;
         const handle = (callback, runOnce) => addListener(messageTypeId, callback, runOnce);
+
+        // Adds a listener that is removed once it has been invoked.
+        const handleOnce = callback => addListener(messageTypeId, callback, true);
 
         if (!parameterNames || !parameterNames.length) {
 
@@ -286,7 +289,8 @@ Ren.MessageBus = (() => {
 
                     invokeListeners(messageTypeId, null);
                 },
-                handle
+                handle,
+                handleOnce
             };
         }
         else {
@@ -337,7 +341,8 @@ Ren.MessageBus = (() => {
 
                     invokeListeners(messageTypeId, messageObj.args);
                 },
-                handle
+                handle,
+                handleOnce
             };
         }
     };

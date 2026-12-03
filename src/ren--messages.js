@@ -191,13 +191,13 @@ Ren.Messages = (() => {
         events.pageLoaded.notify();
     });
 
-    events.pageLoaded.handle(() => {
+    events.pageLoaded.handleOnce(() => {
 
         Ren.PageReportContext.ensure();
         Ren.EmbeddedReportResponses.initialise();
         Ren.Scanifier.scanify();
 
-    }, true);
+    });
 
     const requests = {
         addDataSource: createMessage(["sqlFilename"]),

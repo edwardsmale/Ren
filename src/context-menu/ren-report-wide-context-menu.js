@@ -6,7 +6,7 @@ Ren.ReportWideContextMenu = (() => {
 
     const menuItems = Ren.ContextMenuItems_Windows().getMenuItems();
 
-    Ren.Messages.Events.pageLoaded.handle(() => {
+    Ren.Messages.Events.pageLoaded.handleOnce(() => {
 
         const body = document.querySelector("html > body");
         const contextMenu = Ren.SetUpContextMenu();
@@ -424,5 +424,5 @@ Ren.ReportWideContextMenu = (() => {
                 }
             ]
         }]);
-    }, true);
+    });
 })();
