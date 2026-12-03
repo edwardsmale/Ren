@@ -157,6 +157,19 @@ public sealed partial class RenContext(IPage page, string scopeSelector = "")
     public RenContext Grid(int gridIndex) => new(Page, Scope("." + GridIndexClassPrefix + gridIndex));
 
     /// <summary>
+    /// Gets a context scoped to the data grid in the given place on the page, starting at 0.  Use
+    /// it where the grids fetch their own data, as Grid() follows the order they were created in,
+    /// which is the order their data arrived.
+    /// </summary>
+    public async Task<RenContext> GridInPageOrderAsync(int position)
+    {
+        var className = await Page.Locator(Scope(".ren-visualisation-target")).Nth(position)
+            .Locator($"[class*=\"{GridIndexClassPrefix}\"]").First.GetAttributeAsync("class");
+
+        return Grid(int.Parse(GridIndexClass().Match(className ?? "").Groups[1].Value));
+    }
+
+    /// <summary>
     /// Gets a context scoped to the element matching a selector within this context.
     /// </summary>
     public RenContext Within(string selector) => new(Page, Scope(selector));

@@ -25,7 +25,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/columns-and-rows.html");
 
-        var text = await Ren.Grid(0).ColumnTextAsync("Product", "Quantity");
+        var text = await (await Ren.GridInPageOrderAsync(0)).ColumnTextAsync("Product", "Quantity");
 
         Expect(text).ToContain("Stapler");
         Expect(text).ToContain("Paper");
@@ -37,7 +37,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/columns-and-rows.html");
 
-        var text = await Ren.Grid(1).ColumnTextAsync("Product", "Quantity");
+        var text = await (await Ren.GridInPageOrderAsync(1)).ColumnTextAsync("Product", "Quantity");
 
         Expect(text).ToContain("Stapler");
         Expect(text).ToContain("Paper");
@@ -49,7 +49,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/columns-and-rows.html");
 
-        var text = await Ren.Grid(2).ColumnTextAsync("Product", "Quantity");
+        var text = await (await Ren.GridInPageOrderAsync(2)).ColumnTextAsync("Product", "Quantity");
 
         Expect(text).ToContain("Stapler");
         Expect(text).ToContain("12");
@@ -87,7 +87,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/column-hints.html");
 
-        var text = await Ren.Grid(0).ColumnTextAsync("Item", "Code");
+        var text = await (await Ren.GridInPageOrderAsync(0)).ColumnTextAsync("Item", "Code");
 
         Expect(text).ToContain("Stapler");
         Expect(text).ToContain("007");
@@ -134,7 +134,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/column-hints.html");
 
-        var text = await Ren.Grid(1).ColumnTextAsync("Item", "Code");
+        var text = await (await Ren.GridInPageOrderAsync(1)).ColumnTextAsync("Item", "Code");
 
         Expect(text).ToContain("Stapler");
         Expect(text).ToContain("012");
@@ -145,7 +145,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/column-hints.html");
 
-        var text = await Ren.Grid(2).ColumnTextAsync("Product", "Quantity");
+        var text = await (await Ren.GridInPageOrderAsync(2)).ColumnTextAsync("Product", "Quantity");
 
         Expect(text).ToContain("Pens");
         Expect(text).ToContain("12");
@@ -167,7 +167,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/data-source-name.html");
 
-        Expect(await Ren.Grid(0).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
+        Expect(await (await Ren.GridInPageOrderAsync(0)).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
     }
 
     [TestMethod("A named data source: given by sql-filename, its older name, is fetched")]
@@ -175,7 +175,7 @@ public class DataSourceTests : BrowserTest
     {
         await Ren.OpenAsync("data-sources/data-source-name.html");
 
-        Expect(await Ren.Grid(1).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
+        Expect(await (await Ren.GridInPageOrderAsync(1)).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
     }
 
     [TestMethod("A named data source: given by both is the data-source-name's")]
@@ -190,7 +190,7 @@ public class DataSourceTests : BrowserTest
 
         await Ren.OpenAsync("data-sources/data-source-name.html");
 
-        Expect(await Ren.Grid(2).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
+        Expect(await (await Ren.GridInPageOrderAsync(2)).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
 
         lock (requested)
         {
@@ -258,7 +258,7 @@ public class DataSourceTests : BrowserTest
         await FailingAsync("background-status");
         await Ren.OpenAsync("data-sources/named-options.html");
 
-        Expect(await Ren.Grid(0).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
+        Expect(await (await Ren.GridInPageOrderAsync(0)).ColumnTextAsync("Product", "Quantity")).ToContain("Stapler");
         await Expect(Page.Locator(".ren-popup-message--Error")).ToHaveCountAsync(0);
     }
 
