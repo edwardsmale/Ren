@@ -11,7 +11,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Let charts plot across a text column's categories (bar charts) or a number column's bins (histograms).
 - Narrow a histogram's default bins where a few outliers stretch its range.
 - Add "Chart type" to the chart's menu, to draw it across dates, categories or a histogram's bins.
-- Add "Date/value chart", "Bar chart" and "Histogram" to the grid's Create menu, shown to suit the columns selected.
+- Add "Date/value chart", "Bar chart" and "Histogram" to the grid's Create menu, shown to suit the columns selected (Histogram only for a column of 30 or more numbers).
 - Add "Suggested charts..." to the grid's Create menu, to preview charts suited to the selected data and pick one.
 - Suggest average values over time as lines, and no histograms where nearly all values fall in one bin.
 - Suggest a bar chart of counts and a word cloud for a single column of words.

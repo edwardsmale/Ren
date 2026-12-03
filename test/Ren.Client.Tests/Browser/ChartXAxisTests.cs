@@ -20,9 +20,12 @@ public class ChartXAxisTests : BrowserTest
         await DateValueChart.CreateFromColumnHeadingAsync(Ren, columnHeadings[0]);
     }
 
-    private async Task<string[]> CreateMenuItemsAsync()
+    // Thirty-six months' sales, enough for a histogram.
+    private const string MonthlySalesFixture = "previous-year/monthly-sales.html";
+
+    private async Task<string[]> CreateMenuItemsAsync(string columnHeading = "Order Lines")
     {
-        await Ren.Report.RightClickAsync(".ren-data-grid__column-heading[title='Order Lines']");
+        await Ren.Report.RightClickAsync($".ren-data-grid__column-heading[title='{columnHeading}']");
         await Ren.Root.MouseOverAsync("#create-visualisation");
 
         var items = new List<string>();
@@ -43,16 +46,20 @@ public class ChartXAxisTests : BrowserTest
         await Ren.OpenAsync(Fixture);
 
         await Ren.Report.SelectColumnsAsync("Category", "Order Lines");
-        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "bar-chart", "histogram", "chart-browser" });
+        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "bar-chart", "chart-browser" });
 
         await Ren.OpenAsync(Fixture);
         await Ren.Report.SelectColumnsAsync("Order Date", "Order Lines");
-        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "date-value-chart", "histogram", "chart-browser" });
+        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "date-value-chart", "chart-browser" });
 
-        // Eight numbers are too few for a histogram to suggest.
+        // Eight numbers are too few for a histogram, so they can only be totalled.
         await Ren.OpenAsync(Fixture);
         await Ren.Report.SelectColumnsAsync("Order Lines");
-        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "histogram" });
+        Expect(await CreateMenuItemsAsync()).ToEqual(new[] { "date-value-chart" });
+
+        await Ren.OpenAsync(MonthlySalesFixture);
+        await Ren.Report.SelectColumnsAsync("Sales");
+        Expect(await CreateMenuItemsAsync("Sales")).ToEqual(new[] { "histogram", "chart-browser" });
     }
 
     [TestMethod("Suggested Charts charts a few dates over a week by day")]
@@ -574,11 +581,13 @@ public class ChartXAxisTests : BrowserTest
     [TestMethod("a histogram created from the grid bins the selected number column")]
     public async Task AHistogramCreatedFromTheGridBinsTheSelectedNumberColumn()
     {
-        await Ren.OpenAsync(Fixture);
-        await Ren.Report.SelectColumnsAsync("Category", "Order Lines");
-        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Category", "#create-visualisation-histogram");
+        await Ren.OpenAsync(MonthlySalesFixture);
+        await Ren.Report.SelectColumnsAsync("Product", "Sales");
+        await DateValueChart.CreateFromColumnHeadingAsync(Ren, "Product", "#create-visualisation-histogram");
 
-        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren)).ToEqual(Edges(70, 200));
+        // Sales of 100 to 135, in bins of 5.
+        await Poll(() => DateValueChart.XAxisLabelsAsync(Ren))
+            .ToEqual(new[] { "100", "105", "110", "115", "120", "125", "130", "135", "140" });
     }
 
     private async Task<string[]> ValuesAsync() => (await DateValueChart.DateValuesAsync(Ren)).Values.ToArray();

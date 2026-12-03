@@ -120,6 +120,12 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     const DAY_MS = 24 * 60 * 60 * 1000;
 
     /**
+     * Gets a value indicating whether a column has enough values for a histogram of them, given
+     * its profile (see profileColumn).
+     */
+    const hasHistogramRows = (profile) => profile.valueCount >= MIN_HISTOGRAM_ROWS;
+
+    /**
      * Gets the number of periods a range of dates spans, roughly, counting both ends'.
      */
     const countPeriods = (minTime, maxTime, period) => {
@@ -826,7 +832,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         profiles
             .filter(profile => profile.kind === "measure"
                 && !profile.isNonQuantity
-                && profile.valueCount >= MIN_HISTOGRAM_ROWS
+                && hasHistogramRows(profile)
                 && profile.distinctCount >= MIN_HISTOGRAM_DISTINCT_VALUES
                 && profile.max > profile.min
                 && !(profile.histogramTopShare > MAX_HISTOGRAM_TOP_BIN_SHARE))
@@ -1060,18 +1066,16 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     };
 
     /**
-     * Gets the charts that suit a grid's selected columns (see getChartSuggestions).  The columns
-     * are profiled from the data source's rows, which a chart of whole columns is drawn from, or
-     * else from the given rows of the grid, keyed by column, which a chart of selected cells is.
-     * existingDateGroupCalcFunction is how the grid groups the date column, if it does, and
-     * nonQuantityColumns those whose numbers aren't a quantity of each row, as the grid shows by
-     * aggregating them other than by adding them up or averaging them.
+     * Profiles a grid's selected columns (see profileColumn) from the data source's rows, which a
+     * chart of whole columns is drawn from, or else from the given rows of the grid, keyed by
+     * column, which a chart of selected cells is.  nonQuantityColumns are those whose numbers
+     * aren't a quantity of each row, as the grid shows by aggregating them other than by adding
+     * them up or averaging them.
      */
-    const getChartSuggestionsForData = (
+    const getColumnProfilesForData = (
         tabularData,
         selectedColumns,
         gridRows,
-        existingDateGroupCalcFunction,
         nonQuantityColumns
     ) => {
 
@@ -1138,10 +1142,29 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             ));
         }
 
+        return profiles;
+    };
+
+    /**
+     * Gets the charts that suit a grid's selected columns (see getChartSuggestions), given their
+     * profiles (see getColumnProfilesForData).  isOfGridRows is set where they are profiled from
+     * the grid's rows rather than the data source's, and existingDateGroupCalcFunction is how the
+     * grid groups the date column, if it does.
+     */
+    const getChartSuggestionsForData = (
+        tabularData,
+        profiles,
+        isOfGridRows,
+        existingDateGroupCalcFunction
+    ) => {
+
+        const columnResolver = tabularData?.columnResolver;
+
+        if (!columnResolver) return [];
+
         return getChartSuggestions(profiles, {
-            canCountRows: gridRows
-                ? true
-                : columnResolver.getColumnIndex(Ren.DateValueChart_RowCount.COUNT_COLUMN) != null,
+            canCountRows: isOfGridRows
+                || columnResolver.getColumnIndex(Ren.DateValueChart_RowCount.COUNT_COLUMN) != null,
             existingDateGroupCalcFunction
         });
     };
@@ -1258,6 +1281,8 @@ Ren.DateValueChart_ChartSuggestions = (() => {
         getValueAxes,
         getChartSuggestions,
         profileColumn,
+        hasHistogramRows,
+        getColumnProfilesForData,
         getChartSuggestionsForData,
         getCreateOptions
     };

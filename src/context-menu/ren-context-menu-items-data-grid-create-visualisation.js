@@ -31,7 +31,9 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
         let detectedDatePeriodComputed = false;
         let detectedDateHeading;
 
-        // The charts the selected columns can be drawn as, and those suggested for them.
+        // The selected columns' profiles, the charts they can be drawn as, and those suggested
+        // for them.
+        let columnProfiles;
         let chartChoices;
         let chartSuggestions;
 
@@ -61,6 +63,7 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             detectedDatePeriod = undefined;
             detectedDatePeriodComputed = false;
             detectedDateHeading = undefined;
+            columnProfiles = undefined;
             chartChoices = undefined;
             chartSuggestions = undefined;
         };
@@ -327,14 +330,52 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
 
                 getDetectedDatePeriod();
 
+                // A histogram is offered only of a column with as many values as one is
+                // suggested of.
                 chartChoices = Ren.DateValueChart_ChartChoices.getChartChoicesForData(
                     tabularData,
                     dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
                     detectedDateHeading ?? null
-                );
+                ).filter(chartChoice => chartChoice.xAxisType !== XAxisType.Number
+                    || hasHistogramRows(chartChoice.columnKey));
             }
 
             return chartChoices;
+        };
+
+        const isColumnSelection = () => dataGridCellSelection.selectionType() === "column";
+
+        const getColumnProfiles = () => {
+
+            forgetIfSelectionChanged();
+
+            if (!columnProfiles) {
+
+                // A chart of selected cells is drawn from the rows the grid shows, and one of
+                // whole columns from the data source's own.
+                const gridRows = isColumnSelection()
+                    ? null
+                    : Ren.VisualisationInputDataHelper.getInputData(tabularData, visualisation)
+                        .inputData ?? [];
+
+                columnProfiles = Ren.DateValueChart_ChartSuggestions.getColumnProfilesForData(
+                    tabularData,
+                    dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
+                    gridRows,
+                    getNonQuantityColumns()
+                );
+            }
+
+            return columnProfiles;
+        };
+
+        // Gets a value indicating whether a selected column has enough values for a histogram.
+        const hasHistogramRows = (columnKey) => {
+
+            const profile = getColumnProfiles()
+                .find(columnProfile => columnProfile.key === columnKey);
+
+            return !!profile && Ren.DateValueChart_ChartSuggestions.hasHistogramRows(profile);
         };
 
         const getChartSuggestions = () => {
@@ -343,21 +384,11 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
 
             if (!chartSuggestions) {
 
-                const isColumnSelection = dataGridCellSelection.selectionType() === "column";
-
-                // A chart of selected cells is drawn from the rows the grid shows, and one of
-                // whole columns from the data source's own.
-                const gridRows = isColumnSelection
-                    ? null
-                    : Ren.VisualisationInputDataHelper.getInputData(tabularData, visualisation)
-                        .inputData ?? [];
-
                 chartSuggestions = Ren.DateValueChart_ChartSuggestions.getChartSuggestionsForData(
                     tabularData,
-                    dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
-                    gridRows,
-                    getExistingDateGroupCalcFunction(),
-                    getNonQuantityColumns()
+                    getColumnProfiles(),
+                    !isColumnSelection(),
+                    getExistingDateGroupCalcFunction()
                 );
             }
 
@@ -370,7 +401,7 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
          */
         const createSuggestedChart = (suggestion, visualisationOptions) => {
 
-            const isColumnSelection = dataGridCellSelection.selectionType() === "column";
+            const isOfColumns = isColumnSelection();
 
             if (suggestion.visualisationTypeName === "WordCloud") {
 
@@ -382,10 +413,10 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             // An ad hoc chart's data name their columns by heading, and count rows by themselves.
             const options = Ren.DateValueChart_ChartSuggestions.getCreateOptions(
                 suggestion,
-                columnKey => isColumnSelection
+                columnKey => isOfColumns
                     ? columnKey
                     : columnResolver.getColumnHeading(columnResolver.getColumnIndex(columnKey)),
-                isColumnSelection ? Ren.DateValueChart_RowCount.COUNT_COLUMN : null
+                isOfColumns ? Ren.DateValueChart_RowCount.COUNT_COLUMN : null
             );
 
             options.visualisationOptions = {
