@@ -97,7 +97,7 @@ Ren.DateValueChart_StyleSelection = (() => {
             ) || "black";
 
             styles.push(
-                `${seriesClass} .ren-data-series__bar { stroke: ${edgeColour}; `
+                `${seriesClass} .${Ren.ChartSeriesSpec.BAR_CLASS} { stroke: ${edgeColour}; `
                 + `stroke-width: ${SELECTED_BAR_EDGE_WIDTH_PX}px; `
                 + "vector-effect: non-scaling-stroke }"
             );
@@ -317,7 +317,8 @@ Ren.DateValueChart_StyleSelection = (() => {
 
             // The series is emphasised as a selected one is.
             styles.push(
-                `.${props.guid}.${props.guid} .ren-series-${hoveredNum} .ren-data-series__bar `
+                `.${props.guid}.${props.guid} .ren-series-${hoveredNum} `
+                + `.${Ren.ChartSeriesSpec.BAR_CLASS} `
                 + `{ stroke: ${edgeColour}; stroke-width: ${SELECTED_BAR_EDGE_WIDTH_PX}px; `
                 + "vector-effect: non-scaling-stroke }"
             );

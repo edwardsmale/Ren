@@ -102,7 +102,7 @@ Ren.DateValueChart_BarSeriesNames = (() => {
      */
     const getBarExtent = (barNode, chartGroupNode) => {
 
-        const pathNode = barNode.querySelector(".ren-data-series__bar");
+        const pathNode = barNode.querySelector("." + Ren.ChartSeriesSpec.BAR_CLASS);
 
         if (!pathNode) return null;
 

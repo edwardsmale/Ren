@@ -3,6 +3,9 @@
  */
 Ren.ChartSeriesSpec = (() => {
 
+    // The class of a bar's path, which charts colour and find bars by.
+    const BAR_CLASS = "ren-data-series__bar";
+
     /**
      * Creates a series specification object for a chart.
      */
@@ -19,6 +22,7 @@ Ren.ChartSeriesSpec = (() => {
     };
 
     return {
+        BAR_CLASS,
         createSeriesSpec
     };
 })();

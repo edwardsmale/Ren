@@ -305,7 +305,12 @@ Ren.DateValueChart_SeriesColourFunction = (() => {
             hasLoggedError: false
         };
 
-        colourMarks(seriesGroup, ".ren-bar.ren-vertical:not(.ren-estimate-mark) .ren-data-series__bar", context);
+        colourMarks(
+            seriesGroup,
+            ".ren-bar.ren-vertical:not(.ren-estimate-mark) ." + Ren.ChartSeriesSpec.BAR_CLASS,
+            context
+        );
+
         colourMarks(seriesGroup, ".ren-data-series__point:not(.ren-estimate-mark)", context);
         colourLine(props, seriesIndex, seriesGroup, context, crossValueFn);
     };

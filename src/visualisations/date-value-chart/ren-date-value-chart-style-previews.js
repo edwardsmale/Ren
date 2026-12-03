@@ -5,7 +5,8 @@
 Ren.DateValueChart_StylePreviews = (() => {
 
     const {
-        seriesColourElements,
+        buildSeriesColourStyles,
+        buildLegendColourStyles,
         pushSeriesColourProperty,
         buildLegendLineStyle,
         buildLegendSeriesStyles,
@@ -34,34 +35,15 @@ Ren.DateValueChart_StylePreviews = (() => {
 
         pushSeriesColourProperty(styles, `.${props.guid} `, props, seriesIndex, colour);
 
-        for (let i = 0; i < seriesColourElements.length; i++) {
+        const seriesSelector = `.${props.guid} ${seriesClass}`;
 
-            const isBar = seriesColourElements[i].selector === ".ren-data-series__bar";
-            const fillValue = isBar
-                ? `url(#${Ren.DateValueChart_RenderChartSetup.barGradientId(props, seriesIndex)})`
-                : colour;
-            const markValue =
-                Ren.DateValueChart_SeriesColourFunction.getMarkColourValue(fillValue);
+        // The marks' filter is set even where there is none, to override the series' own.
+        const markFilter = filter || "none";
 
-            let style = `.${props.guid} ${seriesClass} ${seriesColourElements[i].selector} { ${seriesColourElements[i].property}: ${markValue}`;
-            style += `; filter: ${filter || "none"}`;
-            style += " }";
-            styles.push(style);
-        }
-        let legendStyle = `.${props.guid} ${seriesClass} .ren-legend-colour-rect { background-color: ${colour}`;
-        if (filter) legendStyle += `; filter: ${filter}`;
-        legendStyle += " }";
-        styles.push(legendStyle);
-
-        let legendLineStyle = `.${props.guid} ${seriesClass} .ren-legend-colour-rect line { stroke: ${colour}`;
-        if (filter) legendLineStyle += `; filter: ${filter}`;
-        legendLineStyle += " }";
-        styles.push(legendLineStyle);
-
-        let legendCircleStyle = `.${props.guid} ${seriesClass} .ren-legend-colour-rect circle { fill: ${colour}`;
-        if (filter) legendCircleStyle += `; filter: ${filter}`;
-        legendCircleStyle += " }";
-        styles.push(legendCircleStyle);
+        styles.push(
+            ...buildSeriesColourStyles(seriesSelector, props, seriesIndex, colour, markFilter),
+            ...buildLegendColourStyles(seriesSelector, colour, filter)
+        );
 
         if (hasEstimate(props, seriesIndex - 1)) {
 

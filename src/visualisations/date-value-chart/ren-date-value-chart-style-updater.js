@@ -1,7 +1,8 @@
 Ren.DateValueChart_StyleUpdater = (() => {
 
     const {
-        seriesColourElements,
+        buildSeriesColourStyles,
+        buildLegendColourStyles,
         getSeriesColour,
         pushSeriesColourProperty,
         buildLegendSeriesStyles,
@@ -339,20 +340,7 @@ Ren.DateValueChart_StyleUpdater = (() => {
 
             pushSeriesColourProperty(styles, "", props, seriesNum, colour);
 
-            for (let j = 0; j < seriesColourElements.length; j++) {
-
-                const isBar = seriesColourElements[j].selector === ".ren-data-series__bar";
-                const fillValue = isBar
-                    ? `url(#${Ren.DateValueChart_RenderChartSetup.barGradientId(props, seriesNum)})`
-                    : colour;
-                const markValue =
-                    Ren.DateValueChart_SeriesColourFunction.getMarkColourValue(fillValue);
-
-                let style = `${seriesClass} ${seriesColourElements[j].selector} { ${seriesColourElements[j].property}: ${markValue}`;
-                if (filter) style += `; filter: ${filter}`;
-                style += " }";
-                styles.push(style);
-            }
+            styles.push(...buildSeriesColourStyles(seriesClass, props, seriesNum, colour, filter));
 
             const lineStyles = buildLineStyles(seriesClass, props, i, false);
 
@@ -653,35 +641,13 @@ Ren.DateValueChart_StyleUpdater = (() => {
             pushSeriesColourProperty(propertyStyles, `.${props.guid} `, props, seriesIndex, colour);
             props.stylesheet.textContent += "\n" + propertyStyles.join("\n");
 
-            for (let i = 0; i < seriesColourElements.length; i++) {
+            const seriesSelector = `.${props.guid} ${seriesClass}`;
+            const colourRules = [
+                ...buildSeriesColourStyles(seriesSelector, props, seriesIndex, colour, filter),
+                ...buildLegendColourStyles(seriesSelector, colour, filter)
+            ];
 
-                const isBar = seriesColourElements[i].selector === ".ren-data-series__bar";
-                const fillValue = isBar
-                    ? `url(#${Ren.DateValueChart_RenderChartSetup.barGradientId(props, seriesIndex)})`
-                    : colour;
-                const markValue =
-                    Ren.DateValueChart_SeriesColourFunction.getMarkColourValue(fillValue);
-
-                let rule = "\n." + props.guid + " " + seriesClass + " " + seriesColourElements[i].selector + " { " + seriesColourElements[i].property + ": " + markValue;
-                rule += "; filter: " + filter;
-                rule += " }";
-                props.stylesheet.textContent += rule;
-            }
-
-            let legendRule = "\n." + props.guid + " " + seriesClass + " .ren-legend-colour-rect { background-color: " + colour;
-            legendRule += "; filter: " + filter;
-            legendRule += " }";
-            props.stylesheet.textContent += legendRule;
-
-            let legendLineRule = "\n." + props.guid + " " + seriesClass + " .ren-legend-colour-rect line { stroke: " + colour;
-            legendLineRule += "; filter: " + filter;
-            legendLineRule += " }";
-            props.stylesheet.textContent += legendLineRule;
-
-            let legendCircleRule = "\n." + props.guid + " " + seriesClass + " .ren-legend-colour-rect circle { fill: " + colour;
-            legendCircleRule += "; filter: " + filter;
-            legendCircleRule += " }";
-            props.stylesheet.textContent += legendCircleRule;
+            props.stylesheet.textContent += "\n" + colourRules.join("\n");
 
             props.stylesheet.textContent +=
                 "\n." + props.guid + " " + buildInsideBarLabelStyle(seriesClass, colour, filter);

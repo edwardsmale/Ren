@@ -528,7 +528,7 @@ Ren.DateValueChart_LastPeriodEstimate = (() => {
             });
 
             Ren.Svg.append(bar, "path", {
-                "class": "ren-data-series__bar",
+                "class": Ren.ChartSeriesSpec.BAR_CLASS,
                 "d": `M 0,0 h ${width} v ${height} h -${width} Z`
             });
         }

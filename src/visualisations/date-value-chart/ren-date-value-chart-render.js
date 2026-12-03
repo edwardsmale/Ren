@@ -734,7 +734,7 @@ Ren.DateValueChart_Render = (() => {
 
                             // The path is coloured by its own datum, so it is given the part's.
                             const path = Ren.Svg.setDatum(Ren.Svg.append(partGroup, "path", {
-                                "class": "ren-data-series__bar",
+                                "class": Ren.ChartSeriesSpec.BAR_CLASS,
                                 "d": `M 0,0 h ${width} v ${height} h -${width} Z`
                             }), d);
 

@@ -178,7 +178,7 @@ Ren.DateValueChart_CategoryLimit = (() => {
 
         if (!isCategoryChart(props) || otherIndex == null || !props.chartGroup) return;
 
-        const paths = props.chartGroup.querySelectorAll(".ren-data-series__bar");
+        const paths = props.chartGroup.querySelectorAll("." + Ren.ChartSeriesSpec.BAR_CLASS);
 
         for (let index = 0; index < paths.length; index++) {
 

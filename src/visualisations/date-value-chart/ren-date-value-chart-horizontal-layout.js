@@ -441,7 +441,7 @@ Ren.DateValueChart_HorizontalLayout = (() => {
         const bar = appendMarkGroup(props, dataGroup, "ren-bar ren-horizontal", seriesIndex, row);
 
         Ren.Svg.append(bar, "path", {
-            "class": "ren-data-series__bar",
+            "class": Ren.ChartSeriesSpec.BAR_CLASS,
             "d": `M${x0},${y}H${x1}V${y + height}H${x0}Z`
         });
     };

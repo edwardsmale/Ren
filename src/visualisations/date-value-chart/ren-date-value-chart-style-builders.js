@@ -3,8 +3,12 @@
  */
 Ren.DateValueChart_StyleBuilders = (() => {
 
+    const BAR_SELECTOR = "." + Ren.ChartSeriesSpec.BAR_CLASS;
+
+    // The marks a series' colour is set on, and the property it is set in.  Bars are filled with
+    // their series' gradient rather than its colour.
     const seriesColourElements = [
-        { selector: ".ren-data-series__bar", property: "fill" },
+        { selector: BAR_SELECTOR, property: "fill", isGradient: true },
         { selector: ".ren-data-series__line-path", property: "stroke" },
         { selector: ".ren-data-series__line-area", property: "fill" },
         { selector: ".ren-data-series__line-node", property: "fill" },
@@ -81,20 +85,53 @@ Ren.DateValueChart_StyleBuilders = (() => {
             + `{ stroke-width: ${widthPx}px; stroke-dasharray: ${dasharray} }`;
     };
 
-    /**
-     * Builds the rules colouring a series' legend marker, each led by seriesClass.
-     */
-    const buildLegendSeriesStyles = (seriesClass, props, seriesIndex, colour, filter) => {
+    // A filter as a rule's last declaration, or nothing where there is none.
+    const getFilterRule = (filter) => filter ? `; filter: ${filter}` : "";
 
-        const filterRule = filter ? `; filter: ${filter}` : "";
+    /**
+     * Builds the rules colouring a series' bars, lines, dots and slices, each led by
+     * seriesSelector, with filter on each where there is one.
+     */
+    const buildSeriesColourStyles = (seriesSelector, props, seriesNum, colour, filter) => {
+
+        const filterRule = getFilterRule(filter);
+        const gradientId = Ren.DateValueChart_RenderChartSetup.barGradientId(props, seriesNum);
+
+        return seriesColourElements.map(element => {
+
+            const value = Ren.DateValueChart_SeriesColourFunction.getMarkColourValue(
+                element.isGradient ? `url(#${gradientId})` : colour
+            );
+
+            return `${seriesSelector} ${element.selector} `
+                + `{ ${element.property}: ${value}${filterRule} }`;
+        });
+    };
+
+    /**
+     * Builds the rules colouring a series' legend marker, each led by seriesSelector, with filter
+     * on each where there is one.
+     */
+    const buildLegendColourStyles = (seriesSelector, colour, filter) => {
+
+        const filterRule = getFilterRule(filter);
+        const rect = `${seriesSelector} .ren-legend-colour-rect`;
 
         return [
-            `${seriesClass} .ren-legend-colour-rect { background-color: ${colour}${filterRule} }`,
-            `${seriesClass} .ren-legend-colour-rect line { stroke: ${colour}${filterRule} }`,
-            buildLegendLineStyle(seriesClass, props, seriesIndex),
-            `${seriesClass} .ren-legend-colour-rect circle { fill: ${colour}${filterRule} }`
+            `${rect} { background-color: ${colour}${filterRule} }`,
+            `${rect} line { stroke: ${colour}${filterRule} }`,
+            `${rect} circle { fill: ${colour}${filterRule} }`
         ];
     };
+
+    /**
+     * Builds the rules colouring a series' legend marker and drawing its line in the series' line
+     * style, each led by seriesClass.
+     */
+    const buildLegendSeriesStyles = (seriesClass, props, seriesIndex, colour, filter) => [
+        ...buildLegendColourStyles(seriesClass, colour, filter),
+        buildLegendLineStyle(seriesClass, props, seriesIndex)
+    ];
 
     /**
      * Builds the rules sizing a legend to the width of the chart it sits in.
@@ -212,7 +249,7 @@ Ren.DateValueChart_StyleBuilders = (() => {
     // An in-place estimate marks the series' own bar or dot with the same class.  Each selector
     // carries one more class than the series rule, so wins on specificity whatever the sheet order.
     const estimateColourElements = [
-        { selector: ".ren-estimate-mark .ren-data-series__bar", property: "fill" },
+        { selector: ".ren-estimate-mark " + BAR_SELECTOR, property: "fill" },
         { selector: ".ren-data-series__point.ren-estimate-mark", property: "fill" }
     ];
 
@@ -344,9 +381,10 @@ Ren.DateValueChart_StyleBuilders = (() => {
         (props.axisLabelFontSize ?? axisTickLabelClass.defaultFontSizePx) + "px";
 
     return {
-        seriesColourElements,
         getSeriesColour,
         pushSeriesColourProperty,
+        buildSeriesColourStyles,
+        buildLegendColourStyles,
         buildLegendLineStyle,
         buildLegendSeriesStyles,
         buildLegendLayoutStyles,

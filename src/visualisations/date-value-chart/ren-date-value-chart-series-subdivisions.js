@@ -615,7 +615,7 @@ Ren.DateValueChart_SeriesSubdivisions = (() => {
 
             if (subdivisions.length === 0) continue;
 
-            const pathNode = barNode.querySelector(".ren-data-series__bar");
+            const pathNode = barNode.querySelector("." + Ren.ChartSeriesSpec.BAR_CLASS);
             const bar = pathNode ? parseBarPath(pathNode.getAttribute("d")) : null;
 
             if (!bar || !bar.width || !bar.height) continue;

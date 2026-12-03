@@ -1,5 +1,7 @@
 Ren.ChartBarSeries = (() => {
 
+    const { BAR_CLASS } = Ren.ChartSeriesSpec;
+
     const defaultOptions = {
         barPadding: 0.1
     };
@@ -78,7 +80,7 @@ Ren.ChartBarSeries = (() => {
             const title = Ren.Svg.append(bars[i], "title");
 
             title.textContent = getBarTooltipText(props, Ren.Svg.getDatum(bars[i]));
-            bars[i].querySelector("path").setAttribute("class", "ren-data-series__bar");
+            bars[i].querySelector("path").setAttribute("class", BAR_CLASS);
         }
 
         Ren.ChartElementSelection.setupSelectionHandlers(

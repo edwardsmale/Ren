@@ -17,7 +17,7 @@ Ren.DateValueChart_LabelContrast = (() => {
     const HALO_WIDTH_PX = 2.5;
 
     // Lines are left out, as a thin stroke covers too little of a label to matter.
-    const SURFACE_SELECTOR = ".ren-data-series__bar, .ren-data-series__point";
+    const SURFACE_SELECTOR = "." + Ren.ChartSeriesSpec.BAR_CLASS + ", .ren-data-series__point";
 
     // A shaded line's fill is no rectangle, and is see-through, so is tinted into the background
     // rather than counted as a surface.
