@@ -79,15 +79,33 @@ public sealed partial class RenContext(IPage page, string scopeSelector = "")
     /// </summary>
     public async Task WaitUntilLoadedAsync()
     {
-        await Page.WaitForFunctionAsync("""
-            (unrenderedElementsSelector) => {
+        try
+        {
+            await Page.WaitForFunctionAsync("""
+                (unrenderedElementsSelector) => {
 
-                return window.renTestAllReportsLoaded === true &&
-                    !document.querySelector(unrenderedElementsSelector) &&
-                    !window.Ren.LoadingAnimations.areAnyLoadingAnimationsPresent() &&
-                    !window.Ren.QA.isReloading();
-            }
-            """, UnrenderedElementsSelector);
+                    return window.renTestAllReportsLoaded === true &&
+                        !document.querySelector(unrenderedElementsSelector) &&
+                        !window.Ren.LoadingAnimations.areAnyLoadingAnimationsPresent() &&
+                        !window.Ren.QA.isReloading();
+                }
+                """, UnrenderedElementsSelector);
+        }
+        catch (TimeoutException exception)
+        {
+            var state = await Page.EvaluateAsync<string>("""
+                (unrenderedElementsSelector) => JSON.stringify({
+                    allReportsLoaded: window.renTestAllReportsLoaded === true,
+                    unrendered: Array.from(document.querySelectorAll(unrenderedElementsSelector))
+                        .map(element => element.outerHTML.slice(0, 200)),
+                    loadingAnimations: Array.from(document.querySelectorAll(".js-ren-report-loading-animation"))
+                        .map(element => element.outerHTML.slice(0, 200)),
+                    isReloading: window.Ren.QA.isReloading()
+                })
+                """, UnrenderedElementsSelector);
+
+            throw new TimeoutException("Ren didn't finish loading: " + state, exception);
+        }
     }
 
     /// <summary>
