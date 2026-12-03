@@ -22,14 +22,6 @@ Ren.DateValueChart_SlotRange = (() => {
     const PAN_SHARE_PER_NOTCH = 0.05;
     const PAN_SHARE_PER_MENU_STEP = 0.5;
 
-    // The pixels one notch scrolls by, which line and page deltas are converted to.
-    const PIXELS_PER_NOTCH = 100;
-    const PIXELS_PER_LINE = 40;
-
-    // A trackpad scrolls in small steps, so they are gathered up to half a notch before one is
-    // applied.
-    const MIN_NOTCHES_APPLIED = 0.5;
-
     // Allows for floating point error in a value meant to be a whole number of steps.
     const EPSILON = 1e-9;
 
@@ -302,21 +294,8 @@ Ren.DateValueChart_SlotRange = (() => {
     };
 
     /**
-     * Gets a wheel event's movement in notches, positive for down (or right).
-     */
-    const getNotches = (event, delta) => {
-
-        const pixels = event.deltaMode === 1
-            ? delta * PIXELS_PER_LINE
-            : event.deltaMode === 2 ? delta * PIXELS_PER_NOTCH * 3 : delta;
-
-        return pixels / PIXELS_PER_NOTCH;
-    };
-
-    /**
      * Starts a bar chart or histogram zooming with Ctrl + wheel over it and panning with Shift +
-     * wheel over its plot, leaving the plain wheel to scroll the page.  Consecutive wheel events
-     * are gathered up and applied once per frame, as each applies by rebuilding the chart.
+     * wheel over its plot, leaving the plain wheel to scroll the page (see Ren.ChartWheel).
      */
     const attach = (props) => {
 
@@ -324,82 +303,27 @@ Ren.DateValueChart_SlotRange = (() => {
 
         if (!getView(props.slotAxis)) return;
 
-        const chartGroupNode = props.chartGroup;
-
-        let pendingNotches = 0;
-        let pendingIsPan = false;
-        let pendingPlotX = 0;
-        let isFrameRequested = false;
-
-        const apply = () => {
-
-            isFrameRequested = false;
-
-            const notches = pendingNotches;
-
-            pendingNotches = 0;
+        const apply = (notches, run) => {
 
             const view = getView(props.slotAxis);
 
-            if (notches === 0 || !view) return;
+            if (!view) return;
 
-            if (pendingIsPan) {
+            if (run.isPan) {
 
                 applyRange(props, view, pan(view, notches * PAN_SHARE_PER_NOTCH), true);
 
                 return;
             }
 
-            const share = props.innerWidth > 0 ? pendingPlotX / props.innerWidth : 0.5;
+            const plotX = Math.max(0, Math.min(props.innerWidth, run.plotX));
+            const share = props.innerWidth > 0 ? plotX / props.innerWidth : 0.5;
             const position = view.from + share * (view.to - view.from);
 
             applyRange(props, view, zoom(view, position, Math.pow(ZOOM_FACTOR_PER_NOTCH, notches)));
         };
 
-        props.svg.onwheel = (event) => {
-
-            const isPan = !event.ctrlKey && event.shiftKey;
-
-            if (!event.ctrlKey && !isPan) return;
-
-            const pointer = Ren.Svg.pointer(event, chartGroupNode);
-            const plotX = pointer[0] / (props.scaleX || 1);
-
-            // Ctrl + wheel over the chart zooms it rather than any popup it is in, even where there
-            // is no zooming left to do.
-            if (event.ctrlKey) {
-
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            else {
-
-                if (plotX < 0 || plotX > props.innerWidth) return;
-
-                if (pointer[1] < 0 || pointer[1] > props.innerHeight * (props.scaleY || 1)) return;
-            }
-
-            // Browsers turn a Shift + wheel into a horizontal scroll, so either delta is read.
-            const delta = isPan ? (event.deltaY || event.deltaX) : event.deltaY;
-
-            if (!delta) return;
-
-            event.preventDefault();
-
-            if (pendingIsPan !== isPan) pendingNotches = 0;
-
-            pendingIsPan = isPan;
-            pendingPlotX = Math.max(0, Math.min(props.innerWidth, plotX));
-            pendingNotches += getNotches(event, delta);
-
-            if (Math.abs(pendingNotches) < MIN_NOTCHES_APPLIED) return;
-
-            if (!isFrameRequested) {
-
-                isFrameRequested = true;
-                requestAnimationFrame(apply);
-            }
-        };
+        Ren.ChartWheel.attachToPlot(props, "slotRangeWheelRun", { apply });
     };
 
     return {

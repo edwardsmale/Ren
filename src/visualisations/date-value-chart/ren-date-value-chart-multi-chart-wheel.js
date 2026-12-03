@@ -10,27 +10,6 @@ Ren.DateValueChart_MultiChartWheel = (() => {
     // The most charts zooming out draws, as many more leave each too small to read.
     const MAX_CHART_COUNT = 24;
 
-    // The pixels one notch scrolls by, which line and page deltas are converted to.
-    const PIXELS_PER_NOTCH = 100;
-    const PIXELS_PER_LINE = 40;
-
-    // A trackpad scrolls in small steps, so they are gathered up to half a notch before one is
-    // applied, and anything left over from a scroll that has since stopped is dropped.
-    const MIN_NOTCHES_APPLIED = 0.5;
-    const GATHER_TIMEOUT_MS = 300;
-
-    /**
-     * Gets a wheel event's movement in notches, positive for down (or right).
-     */
-    const getNotches = (event, delta) => {
-
-        const pixels = event.deltaMode === 1
-            ? delta * PIXELS_PER_LINE
-            : event.deltaMode === 2 ? delta * PIXELS_PER_NOTCH * 3 : delta;
-
-        return pixels / PIXELS_PER_NOTCH;
-    };
-
     /**
      * Gets the periods a multi-chart steps through, as the slider's stops: "All" first, then
      * every period from the first the data holds to the last.  Worked out again only once its rows
@@ -189,9 +168,8 @@ Ren.DateValueChart_MultiChartWheel = (() => {
 
     /**
      * Starts a multi-chart zooming with Ctrl + wheel over its charts and panning with Shift +
-     * wheel, leaving the plain wheel to scroll the page.  Wheel events are gathered up and applied
-     * once per frame, as each applies by drawing the multi-chart again.  What is gathered is held
-     * on the props, which outlive the grid each draw makes anew.
+     * wheel, leaving the plain wheel to scroll the page (see Ren.ChartWheel).  What is gathered is
+     * applied in whole steps, at least one.
      *
      * @param {object} props - The multi-chart's props.
      * @param {HTMLElement} grid - The element its charts are laid out in.
@@ -200,54 +178,13 @@ Ren.DateValueChart_MultiChartWheel = (() => {
 
         if (!grid || !props.visualisation) return;
 
-        grid.onwheel = (event) => {
-
-            const isPan = !event.ctrlKey && event.shiftKey;
-
-            if (!event.ctrlKey && !isPan) return;
-
-            // Over the charts, Ctrl + wheel zooms them rather than any popup they are in, even
-            // where there is no zooming left to do.
-            event.preventDefault();
-
-            if (event.ctrlKey) event.stopPropagation();
-
-            // Browsers turn a Shift + wheel into a horizontal scroll, so either delta is read.
-            const delta = isPan ? (event.deltaY || event.deltaX) : event.deltaY;
-
-            if (!delta) return;
-
-            const previous = props.multiChartWheel;
-            const isStartOfBurst = !previous
-                || previous.isPan !== isPan
-                || event.timeStamp - previous.time > GATHER_TIMEOUT_MS;
-
-            const wheel = isStartOfBurst
-                ? { isPan, notches: 0, isFrameRequested: false }
-                : previous;
-
-            wheel.time = event.timeStamp;
-            wheel.notches += getNotches(event, delta);
-            props.multiChartWheel = wheel;
-
-            if (Math.abs(wheel.notches) < MIN_NOTCHES_APPLIED || wheel.isFrameRequested) return;
-
-            wheel.isFrameRequested = true;
-
-            requestAnimationFrame(() => {
-
-                wheel.isFrameRequested = false;
-
-                const notches = wheel.notches;
-                const steps = notches > 0
-                    ? Math.max(1, Math.round(notches))
-                    : Math.min(-1, Math.round(notches));
-
-                wheel.notches = 0;
-
-                apply(props, wheel.isPan, steps);
-            });
-        };
+        Ren.ChartWheel.attach(grid, props, "multiChartWheelRun", {
+            apply: (notches, run) => apply(
+                props,
+                run.isPan,
+                notches > 0 ? Math.max(1, Math.round(notches)) : Math.min(-1, Math.round(notches))
+            )
+        });
     };
 
     return {

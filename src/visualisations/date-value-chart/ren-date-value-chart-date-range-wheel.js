@@ -12,15 +12,6 @@ Ren.DateValueChart_DateRangeWheel = (() => {
     // Zooming out runs past the ends of the data, until the dates shown span this many times it.
     const MAX_ZOOM_OUT = 10;
 
-    // The pixels one notch scrolls by, which line and page deltas are converted to.
-    const PIXELS_PER_NOTCH = 100;
-    const PIXELS_PER_LINE = 40;
-
-    // A trackpad scrolls in small steps, so they are gathered up to half a notch before one is
-    // applied, and anything left over from a scroll that has since stopped is dropped.
-    const MIN_NOTCHES_APPLIED = 0.5;
-    const GATHER_TIMEOUT_MS = 300;
-
     const toTime = (sortableDate) => Ren.DateValueChart_DateRange.toTime(sortableDate);
 
     /**
@@ -34,18 +25,6 @@ Ren.DateValueChart_DateRangeWheel = (() => {
      */
     const toSortableSecondCeiling = (time) =>
         Ren.DateValueChart_DateRange.toSortableDateTime(Math.ceil(time / 1000) * 1000);
-
-    /**
-     * Gets a wheel event's movement in notches, positive for down (or right).
-     */
-    const getNotches = (event, delta) => {
-
-        const pixels = event.deltaMode === 1
-            ? delta * PIXELS_PER_LINE
-            : event.deltaMode === 2 ? delta * PIXELS_PER_NOTCH * 3 : delta;
-
-        return pixels / PIXELS_PER_NOTCH;
-    };
 
     /**
      * Gets the chart's bins and dates as zooming reads them: the period the range is kept in, the
@@ -327,33 +306,17 @@ Ren.DateValueChart_DateRangeWheel = (() => {
      * its own.  Called where the chart's range is changed some other way - picked by a drag, or
      * put back by a double-click - as that run is no longer what the chart is showing.
      */
-    const endBurst = (props) => {
+    const endRun = (props) => {
 
-        props.dateRangeWheelBurst = null;
-    };
-
-    /**
-     * Gets a value indicating whether a wheel event starts a fresh run rather than carrying on the
-     * one before it: a run ends where the wheel stops for a moment, or where it changes from
-     * zooming to panning or back.
-     */
-    const isStartOfBurst = (props, event, isPan) => {
-
-        const burst = props.dateRangeWheelBurst;
-
-        return !burst
-            || burst.isPan !== isPan
-            || event.timeStamp - burst.time > GATHER_TIMEOUT_MS;
+        props.dateRangeWheelRun = null;
     };
 
     /**
      * Starts a chart zooming with Ctrl + wheel over it and panning with Shift + wheel over its
-     * plot, leaving the plain wheel to scroll the page.  Consecutive wheel events are gathered up
-     * and applied once per frame, as each applies by rebuilding the chart.
+     * plot, leaving the plain wheel to scroll the page (see Ren.ChartWheel).
      *
      * A run of notches is one undo rather than one per notch, so the range the chart was showing
-     * when the run began is put on the zoom stack as the run's first change is applied.  The run
-     * is held on the props, which outlive the redraw every change brings with it.
+     * when the run began is put on the zoom stack as the run's first change is applied.
      *
      * @param {object} props - The chart's props, holding the svg drawn into, the x scale the axis
      *     was drawn from, and the plot's size in its own coordinates.
@@ -371,33 +334,19 @@ Ren.DateValueChart_DateRangeWheel = (() => {
 
         if (!DateRange.canHoldRange(settings)) return;
 
-        const chartGroupNode = props.chartGroup;
         const cache = props.dateRangeWheelCache || (props.dateRangeWheelCache = {});
 
-        let pendingNotches = 0;
-        let pendingIsPan = false;
-        let pendingPlotX = 0;
-        let isFrameRequested = false;
-
-        const apply = () => {
-
-            isFrameRequested = false;
-
-            const notches = pendingNotches;
-
-            pendingNotches = 0;
-
-            if (notches === 0) return;
+        const apply = (notches, run) => {
 
             const span = getSpan(props, cache);
 
             if (!span) return;
 
-            const resolved = pendingIsPan
+            const resolved = run.isPan
                 ? pan(span, notches)
                 : zoom(
                     span,
-                    props.xScale.getValue(pendingPlotX).getTime(),
+                    props.xScale.getValue(run.plotX).getTime(),
                     Math.pow(ZOOM_FACTOR_PER_NOTCH, notches)
                 );
 
@@ -411,17 +360,15 @@ Ren.DateValueChart_DateRangeWheel = (() => {
                 return;
             }
 
-            const burst = props.dateRangeWheelBurst;
-
             // Remembered at the run's first change, so that a double-click puts the chart back to
-            // where the run began rather than to the notch before last.
-            if (burst && !burst.isPushed) {
+            // where the run began rather than to the notch before last.  A run ended since is not.
+            if (props.dateRangeWheelRun === run && !run.isPushed) {
 
                 DateRange.pushZoom(props.visualisation, current);
-                burst.isPushed = true;
+                run.isPushed = true;
             }
 
-            if (pendingIsPan) {
+            if (run.isPan) {
 
                 const hold = getPanHold(props) || {
                     yMaxes: {
@@ -444,70 +391,20 @@ Ren.DateValueChart_DateRangeWheel = (() => {
             DateRange.notifyRangeChanged(props.visualisation, range);
         };
 
-        props.svg.onwheel = (event) => {
-
-            const isPan = !event.ctrlKey && event.shiftKey;
-
-            if (!event.ctrlKey && !isPan) return;
-
-            const pointer = Ren.Svg.pointer(event, chartGroupNode);
-            const plotX = pointer[0] / (props.scaleX || 1);
-
-            // Ctrl + wheel over the chart zooms it rather than any popup it is in, even where there
-            // is no zooming left to do.
-            if (event.ctrlKey) {
-
-                event.preventDefault();
-                event.stopPropagation();
-            }
-            else {
-
-                if (plotX < 0 || plotX > props.innerWidth) return;
-
-                if (pointer[1] < 0 || pointer[1] > props.innerHeight * (props.scaleY || 1)) return;
-            }
-
-            // Browsers turn a Shift + wheel into a horizontal scroll, so either delta is read.
-            const delta = isPan ? (event.deltaY || event.deltaX) : event.deltaY;
-
-            if (!delta) return;
-
-            if (!isPan && delta > 0) {
+        Ren.ChartWheel.attachToPlot(props, "dateRangeWheelRun", {
+            canZoomOut: () => {
 
                 const span = getSpan(props, cache);
 
-                if (!span || !canZoomOut(span)) return;
-            }
-
-            event.preventDefault();
-
-            if (isStartOfBurst(props, event, isPan)) {
-
-                pendingNotches = 0;
-                props.dateRangeWheelBurst = { isPan, time: event.timeStamp, isPushed: false };
-            }
-            else {
-
-                props.dateRangeWheelBurst.time = event.timeStamp;
-            }
-
-            pendingIsPan = isPan;
-            pendingPlotX = plotX;
-            pendingNotches += getNotches(event, delta);
-
-            if (Math.abs(pendingNotches) < MIN_NOTCHES_APPLIED) return;
-
-            if (!isFrameRequested) {
-
-                isFrameRequested = true;
-                requestAnimationFrame(apply);
-            }
-        };
+                return !!span && canZoomOut(span);
+            },
+            apply
+        });
     };
 
     return {
         attach,
-        endBurst,
+        endRun,
         getPanHold
     };
 })();

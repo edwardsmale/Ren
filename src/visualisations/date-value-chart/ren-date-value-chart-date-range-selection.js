@@ -261,7 +261,7 @@ Ren.DateValueChart_DateRangeSelection = (() => {
 
             // So that wheeling on from here is an undo of its own rather than the tail of the run
             // this range has just replaced.
-            Ren.DateValueChart_DateRangeWheel.endBurst(props);
+            Ren.DateValueChart_DateRangeWheel.endRun(props);
 
             Ren.DateValueChart_DateRange.applyToChart(props.visualisation, props, range);
             Ren.DateValueChart_DateRange.notifyRangeChanged(props.visualisation, range);
