@@ -36,6 +36,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Fix a ResizeObserver loop error on resizing the Suggested charts window.
 - Fix children sliding too far when a child is dragged out of their container.
 - Fix a page with ren.js in its head sometimes not rendering when it loads slowly.
+- Fix a page or grid sometimes missing its first setup where other messages came first.
 - Add horizontal bar charts, with "Chart orientation" on the chart's menu and a suggested chart: bars run across from dates, categories or bins named down the left (up to 150px, then cut short with the full name as a tooltip), with values along the bottom.  Lines are drawn across too, each ending in a circle.
 - Limit a bar chart to its top categories with "Categories shown..." and a Show picker with a slider, as split series are, the rest gathered into an "Other" bar drawn in grey, which Show "Other" category hides.
 - Suggest bar charts of only the categories with bars tall enough to see, the rest gathered into "Other".

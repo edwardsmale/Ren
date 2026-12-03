@@ -12,8 +12,8 @@ Ren.MessageBus = (() => {
     // bucket, registration order is invocation order.
     const listenerBuckets = new Map();
 
-    // Buckets holding runOnce or orphaned listeners.  Only these are swept, so the common case -
-    // nothing to reclaim - costs nothing.
+    // Buckets holding orphaned listeners.  Only these are swept, so the common case - nothing to
+    // reclaim - costs nothing.
     const bucketsToSweep = new Set();
 
     const messageTypes = new Map();
@@ -72,10 +72,7 @@ Ren.MessageBus = (() => {
 
         getOrCreateBucket(messageTypeId).push(listener);
 
-        // A runOnce listener is reclaimable by the next sweep whether or not it has been invoked,
-        // so its bucket is dirty from the moment it is registered.
-        if (runOnce) bucketsToSweep.add(messageTypeId);
-
+        // A runOnce listener is orphaned as it is invoked, so it stays until its message comes.
         return listener;
     };
 
@@ -184,13 +181,13 @@ Ren.MessageBus = (() => {
         if (dispatchDepth > 0) return;
         if (bucketsToSweep.size === 0) return;
 
-        removeRunOnceAndOrphanedListeners();
+        removeOrphanedListeners();
     };
 
     /**
      * Each bucket is spliced in place so that any reference held to it elsewhere stays valid.
      */
-    const removeRunOnceAndOrphanedListeners = () => {
+    const removeOrphanedListeners = () => {
 
         bucketsToSweep.forEach(messageTypeId => {
 
@@ -200,7 +197,7 @@ Ren.MessageBus = (() => {
 
             for (let i = bucket.length - 1; i >= 0; i--) {
 
-                if (bucket[i].runOnce || bucket[i].orphaned) bucket.splice(i, 1);
+                if (bucket[i].orphaned) bucket.splice(i, 1);
             }
         });
 

@@ -34,6 +34,27 @@ describe("Ren.MessageBus", () => {
         expect(received).toEqual(["b", "b2"]);
     });
 
+    test("HandleRunOnce_OtherMessageSentFirst_InvokedOnceWhenItsMessageComes", () => {
+
+        const messageType = Ren.MessageBus.createMessageType();
+        const otherMessageType = Ren.MessageBus.createMessageType();
+
+        let count = 0;
+
+        Ren.MessageBus.withOwner(owner, () => messageType.handle(() => { count++; }, true));
+        Ren.MessageBus.withOwner(owner, () => otherMessageType.handle(() => {}, true));
+
+        otherMessageType.notify();
+        Ren.MessageBus.sendQueuedMessages();
+
+        messageType.notify();
+        Ren.MessageBus.sendQueuedMessages();
+        messageType.notify();
+        Ren.MessageBus.sendQueuedMessages();
+
+        expect(count).toBe(1);
+    });
+
     test("RemoveIf_ManyListeners_AskedOncePerMessage", () => {
 
         const removeIf = jest.fn(() => false);
