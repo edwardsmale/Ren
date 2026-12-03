@@ -79,14 +79,16 @@ Ren.MessageBus_Conditions = (() => {
         }
     };
 
-    setTimeout(() => {
+    // Counted from when the document has been parsed, as until then the reports and their loading
+    // animations may not be on the page yet, which would make them all look loaded.
+    Ren.whenDocumentReady(() => setTimeout(() => {
 
         if (!Ren.UrlContext.onEditorPage()) {
 
             Ren.AllReportsLoadedMessage.notifyAllReportsLoadedOnceNoLoadingAnimationsArePresent();
         }
 
-    }, 500);
+    }, 500));
 
     return {
         onCondition,
