@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.0.0 (2026-12-03)
 
 - Rename date/value charts to charts: `<ren-chart>` replaces `<ren-date-value-chart>`.
 - Keep reading `DateValueChart` in settings files, for backwards compatibility.
