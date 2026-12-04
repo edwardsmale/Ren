@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Run the client tests on fewer cores when running in GitHub, to reduce failures.
+
 ## 2.1.0 (2026-12-04)
 
 - Warn when a report's settings name a later `minRenVersion` than the page's Ren, and add `Ren.version`.

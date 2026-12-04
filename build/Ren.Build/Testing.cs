@@ -14,6 +14,10 @@ internal static class Testing
     /// Runs the client tests against what's in dist/, or against the minified build, which
     /// REN_TEST_MINIFIED has the tests load in place of ren.js, ren.esm.js and ren.css.  Any
     /// arguments given (a --filter, say) are passed on to dotnet test.
+    ///
+    /// The tests run on one worker per core, up to the 16 TestBrowser.cs sets, so that a machine
+    /// with few cores, such as CI's, isn't so busy that tests time out.  Arguments that set
+    /// MSTest.Parallelize.Workers themselves are left to do so.
     /// </summary>
     public static Task RunClientTestsAsync(bool minified, IEnumerable<string> dotnetTestArgs)
     {
@@ -21,9 +25,17 @@ internal static class Testing
 
         if (minified) environment["REN_TEST_MINIFIED"] = "1";
 
+        var args = new[] { ClientTestsProject }.Concat(dotnetTestArgs).ToList();
+
+        if (!args.Any(arg => arg.StartsWith("MSTest.Parallelize.Workers=", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (!args.Contains("--")) args.Add("--");
+            args.Add("MSTest.Parallelize.Workers=" + Math.Min(16, Environment.ProcessorCount));
+        }
+
         return TestStep.RunAsync(
             minified ? "Running the client tests on the minified build" : "Running the client tests",
-            new[] { ClientTestsProject }.Concat(dotnetTestArgs),
+            args,
             environment);
     }
 
