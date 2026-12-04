@@ -15,8 +15,7 @@ Ren.LoadSaveReportSettingsWindow_Data = (() => {
             const namesMatch = fileDetails.Name === currentSettingsName ||
                 (fileDetails.Name === null && currentSettingsName === null);
 
-            // A URL naming no settings loads the __Default user settings on the Reporting server,
-            // which the server marks, rather than the preset settings.
+            // A URL naming no settings loads the settings the store marks as loaded by default.
             const isCurrent = urlNamesNoSettings ?
                 fileDetails.IsLoadedByDefault :
                 namesMatch && fileDetails.IsPreset === currentSettingsIsPreset;

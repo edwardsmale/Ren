@@ -55,8 +55,7 @@
 
         // Mirror the main settings loader so a named settings file on the popup URL (e.g.
         // "settingsName=Simplified&isPreset=false") is honoured rather than always loading
-        // defaults.  With no settings parameters at all, load the report's default settings, which
-        // on the Reporting server are its __Default user settings, if it has any.
+        // defaults.  With no settings parameters at all, load the report's default settings.
         const kind = isDefault ? "default" : (isPreset ? "preset" : "user");
 
         let textResponse;

@@ -17,12 +17,7 @@ Ren.ReportSettingsSaver = (() => {
                 kind = "sqlBasedPreset";
             }
 
-            // Saving the __Default settings leaves a URL that names no settings as it is.
-            const leaveUrlUnchanged = !isPreset &&
-                settingsName === Ren.ReportSettingsFilesList.DEFAULT_USER_SETTINGS_NAME &&
-                Ren.ReportSettingsUrlParameters.urlNamesNoSettings();
-
-            storeReportSettings(kind, reportName, settingsName, isPreset, false, leaveUrlUnchanged);
+            storeReportSettings(kind, reportName, settingsName, isPreset, false);
         };
 
         const storeReportSettings = async (
@@ -30,8 +25,7 @@ Ren.ReportSettingsSaver = (() => {
             reportName,
             settingsName,
             isPreset,
-            isDefault,
-            leaveUrlUnchanged
+            isDefault
         ) => {
 
             const result = await Ren.SettingsStore.save(
@@ -54,19 +48,15 @@ Ren.ReportSettingsSaver = (() => {
             // An embedded report re-applies the saved settings after a parameter change.
             Ren.ReportSettingsLoader.setMostRecentSettings(settingsName, isPreset, isDefault);
 
-            if (leaveUrlUnchanged) return;
-
             Ren.ReportSettingsUrlParameters.updateReportSettingsNameInQueryString(
                 settingsName,
-                isPreset,
-                isDefault
+                isPreset
             );
         };
 
         /**
-         * Saves the report's default settings, which the server keeps in the report's __Default
-         * user settings file on the Reporting server and in its preset settings file elsewhere,
-         * whatever settings the URL names, and removes the settings parameters from the URL.
+         * Saves the report's default settings, which are its preset settings, whatever settings
+         * the URL names, and removes the settings parameters from the URL.
          */
         const saveDefaultReportSettings = () => {
 

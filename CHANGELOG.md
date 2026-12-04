@@ -7,6 +7,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 ## Unreleased
 
 - Warn when a report's settings name a later `minRenVersion` than the page's Ren, and add `Ren.version`.
+- Treat user settings named "Default" as ordinary settings, no longer standing in for the preset settings.
 
 ## 2.0.1 (2026-12-03)
 

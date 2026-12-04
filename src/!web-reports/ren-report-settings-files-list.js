@@ -3,8 +3,6 @@
  */
 Ren.ReportSettingsFilesList = (() => {
 
-    const DEFAULT_USER_SETTINGS_NAME = "Default";
-
     /**
      * Contains details about all the user report settings files that exist for the current report.
      */
@@ -69,13 +67,9 @@ Ren.ReportSettingsFilesList = (() => {
             .some(fileDetails => fileDetails.Name === settingsName);
     };
 
-    const defaultUserSettingsFileExists = () => settingsFileExists(DEFAULT_USER_SETTINGS_NAME);
-
     return {
-        DEFAULT_USER_SETTINGS_NAME,
         allReportSettingsFileDetails,
         settingsFileExists,
-        defaultUserSettingsFileExists,
         populateListOfReportSettingsFiles
     };
 })();

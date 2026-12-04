@@ -62,8 +62,7 @@ Ren.ReportSettingsLoader = (() => {
      * @param {boolean} isPreset - Indicates whether the settings are a preset (stored in the
      *   codebase) or user-defined (stored in the report settings directory).
      * @param {boolean} isDefault - Indicates whether to load the report's default settings when no
-     *   settings name is given, which on the Reporting server are its __Default user settings, if
-     *   it has any, rather than its preset settings.
+     *   settings name is given, which are its preset settings.
      */
     const loadReportSettings = async (settingsName, isPreset, onEditorPage, isDefault) => {
 
@@ -155,8 +154,7 @@ Ren.ReportSettingsLoader = (() => {
 
         Ren.ReportSettingsUrlParameters.updateReportSettingsNameInQueryString(
             settingsName,
-            isPreset,
-            isDefault
+            isPreset
         );
 
         Ren.ReportSettingsFilesList.populateListOfReportSettingsFiles();

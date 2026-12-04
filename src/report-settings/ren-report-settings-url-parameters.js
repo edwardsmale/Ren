@@ -5,11 +5,9 @@ Ren.ReportSettingsUrlParameters = (() => {
 
     /**
      * Updates the settings parameters in the URL to name the settings now on the page.  The
-     * report's default and preset settings leave both parameters out, unless the report has a
-     * __Default user settings file: on the Reporting server a URL naming no settings loads that,
-     * so the preset settings keep "isPreset=true" for a page reload not to swap it in for them.
+     * report's preset settings, which are also its default settings, leave both parameters out.
      */
-    const updateReportSettingsNameInQueryString = (settingsName, isPreset, isDefault) => {
+    const updateReportSettingsNameInQueryString = (settingsName, isPreset) => {
 
         let url = location.href;
 
@@ -23,15 +21,6 @@ Ren.ReportSettingsUrlParameters = (() => {
 
         if (isPreset === false) {
             url = Ren.UrlUtils.upsertQueryParameter(url, "isPreset", "false");
-        }
-        else if (
-            !settingsName &&
-            !isDefault &&
-            !Ren.UrlContext.onEditorPage() &&
-            Ren.ReportSettingsFilesList.defaultUserSettingsFileExists()
-        ) {
-
-            url = Ren.UrlUtils.upsertQueryParameter(url, "isPreset", "true");
         }
         else {
 
@@ -101,7 +90,7 @@ Ren.ReportSettingsUrlParameters = (() => {
 
                 if (!Ren.ReportSettingsFilesList.settingsFileExists(settingsName)) {
 
-                    updateReportSettingsNameInQueryString(null, true, true);
+                    updateReportSettingsNameInQueryString(null, true);
                 }
             },
             true
