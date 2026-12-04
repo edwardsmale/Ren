@@ -12,6 +12,12 @@ internal static class Scripts
     public const string FileName = "ren.js";
     public const string EsmFileName = "ren.esm.js";
 
+    /// <summary>
+    /// The text in src/ren----init.js that the build replaces with the build's version, for
+    /// Ren.version.
+    /// </summary>
+    public const string VersionPlaceholder = "{{REN_VERSION}}";
+
     private static string WrapperDirectory => Path.Combine(Repo.Root, "build", "script-wrapper");
 
     public static List<string> SourceFiles() =>
@@ -60,7 +66,8 @@ internal static class Scripts
 
         for (var i = 0; i < files.Count; i++)
         {
-            var content = Repo.ReadText(files[i]);
+            // The placeholder and the version are on one line, so the source map still holds.
+            var content = Repo.ReadText(files[i]).Replace(VersionPlaceholder, identity.Version);
             var source = map.AddSource(Repo.Relative(files[i]), content);
             var lineCount = content.Count(c => c == '\n') + 1;
 

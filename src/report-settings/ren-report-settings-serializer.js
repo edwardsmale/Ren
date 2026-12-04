@@ -191,8 +191,8 @@ Ren.ReportSerializer = (() => {
         Ren.ObjectUtils.deleteAllEmptyObjects(reportSettings);
 
         // Sorted to reduce churn, to a depth of 2 so that the children of dataGroupingSettings and
-        // gridState are sorted, but not their children.
-        return Ren.ObjectUtils.sortKeys(reportSettings, 2, "settingsVersion");
+        // gridState are sorted, but not their children.  The versions go at the top.
+        return Ren.ObjectUtils.sortKeys(reportSettings, 2, ["settingsVersion", "minRenVersion"]);
     };
 
     /**

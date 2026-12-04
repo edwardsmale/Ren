@@ -14,6 +14,9 @@ Ren.ReportSettingsLoader_Applyer = (() => {
 
         Ren.GlobalReportSettingsCollection.applyGlobalReportSettings(reportSettings);
 
+        // Only settings for the whole page are kept, not a popup report's.
+        Ren.ReportSettings_MinRenVersion.apply(reportSettings, sendNotifications);
+
         Ren.ReportSerializer_DuplicateQueryEmbeddingsRemover.removeDuplicateQueryEmbeddings(
             reportSettings
         );

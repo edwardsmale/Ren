@@ -66,6 +66,23 @@ Ren.GlobalReportSettingsCollection = (() => {
     };
 
     /**
+     * Sets the minRenVersion setting, the earliest version of Ren the report is known to work
+     * with (see Ren.ReportSettings_MinRenVersion).  None is held as the setting's absence.
+     *
+     * @param {string} value - The version, or null or undefined for none.
+     */
+    const setMinRenVersion = (value) => {
+
+        if (value != null && value !== "") {
+            globalSettings.minRenVersion = String(value);
+        }
+        else {
+
+            delete globalSettings.minRenVersion;
+        }
+    };
+
+    /**
      * Gets all global settings.
      *
      * @returns {Object} An object containing all global settings.
@@ -97,6 +114,7 @@ Ren.GlobalReportSettingsCollection = (() => {
 
     return {
         applyGlobalReportSettings,
+        setMinRenVersion,
         setRaiseReport,
         toggleRaiseReport,
         setShowReportHeader,

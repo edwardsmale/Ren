@@ -74,6 +74,18 @@ Ren.ReportSettingsReader = (() => {
         return result;
     };
 
+    /**
+     * Warns where settings read from the page name a later minRenVersion than this Ren's, and
+     * keeps the page's own, to be saved with its settings.  Settings that name none leave the
+     * kept one as it is, as the page's other settings scripts rarely name one.
+     */
+    const applyMinRenVersion = (settings, isPageSettings) => {
+
+        if (settings?.minRenVersion == null) return;
+
+        Ren.ReportSettings_MinRenVersion.apply(settings, isPageSettings && !currentScopeElement);
+    };
+
     const getAllSettings_DownloadedReportContext = (scriptElements) => {
 
         // The script elements are kept, marked done, as they are needed if the user downloads
@@ -85,6 +97,8 @@ Ren.ReportSettingsReader = (() => {
             .map(scriptElement => {
 
                 const settings = Ren.JsonUtils_Lenient.parse(scriptElement.textContent, scriptElement);
+
+                applyMinRenVersion(settings, true);
 
                 // Marked done only once processed, so scanify can find settings scripts created
                 // within the same run.
@@ -132,12 +146,17 @@ Ren.ReportSettingsReader = (() => {
                     return null;
                 }
 
+                const isEmbeddedReportSettings = isEmbeddedReportSettingsFile(scriptElement);
+
                 // The containing report's settings file describes these already.
-                if (isEmbeddedReportSettingsFile(scriptElement)) {
+                if (isEmbeddedReportSettings) {
 
                     delete settings.visualisation;
                     delete settings.visualisations;
                 }
+
+                // An embedded report's minRenVersion is its own, not the containing report's.
+                applyMinRenVersion(settings, !isEmbeddedReportSettings);
 
                 let visualisationScriptElement;
 

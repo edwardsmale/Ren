@@ -2,6 +2,10 @@
 // than assigned as an undeclared name, so that ren.js still runs in strict mode or as a module.
 window.Ren = {};
 
+// The version of Ren, as in the licence comment at the top of ren.js, which the build writes in
+// place of the placeholder, such as "2.0.1" for a release or "2.0.1+dev.7b75f12" otherwise.
+Ren.version = "{{REN_VERSION}}";
+
 // Properties set on Ren while a report is in use, declared here so that Ren has them all from the
 // start.  Adding a property to Ren later changes its shape, which throws away all the optimised
 // code that reads anything from Ren: it was the commonest deoptimisation in the tests, on the
