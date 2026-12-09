@@ -514,6 +514,38 @@ Ren.ArrayUtils = (() => {
     };
 
     /**
+     * Gets the indexes of at most the given number of an array's elements, spread evenly from its
+     * first element to its last, as a function of 0 to count - 1, with that count.
+     */
+    const getEvenlySpacedIndexes = (length, maxCount) => {
+
+        if (length <= maxCount) return { count: length, getIndex: (i) => i };
+
+        const step = (length - 1) / (maxCount - 1);
+
+        return { count: maxCount, getIndex: (i) => Math.round(i * step) };
+    };
+
+    /**
+     * Gets at most the given number of an array's elements, spread evenly from its first element
+     * to its last, or the array itself where it has no more elements than that.
+     */
+    const sampleEvenly = (array, maxCount) => {
+
+        if (array.length <= maxCount) return array;
+
+        const { count, getIndex } = getEvenlySpacedIndexes(array.length, maxCount);
+        const sample = new Array(count);
+
+        for (let i = 0; i < count; i++) {
+
+            sample[i] = array[getIndex(i)];
+        }
+
+        return sample;
+    };
+
+    /**
      * Removes from the passed array the first occurrence that matches the predicate.
      */
     const removeElement = (array, predicate) => {
@@ -800,6 +832,8 @@ Ren.ArrayUtils = (() => {
         maxValue,
         minValue,
         pushAll,
+        getEvenlySpacedIndexes,
+        sampleEvenly,
         removeElement,
         secondToLast,
         singleValue,

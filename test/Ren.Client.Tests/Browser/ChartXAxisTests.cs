@@ -62,6 +62,64 @@ public class ChartXAxisTests : BrowserTest
         Expect(await CreateMenuItemsAsync("Sales")).ToEqual(new[] { "histogram", "chart-browser" });
     }
 
+    [TestMethod("a selection of many rows is profiled for charts from a sample, scaled up to all of them")]
+    public async Task ManyRowsAreProfiledFromASample()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        // 300,000 rows, a second apart from 1 June 2026, each of a quantity of 2, as a grid's rows.
+        var profiles = await Page.EvaluateAsync<double[]>("""
+            () => {
+
+                const start = Date.UTC(2026, 5, 1);
+                const rows = [];
+
+                for (let i = 0; i < 300000; i++) {
+
+                    const iso = new Date(start + i * 1000).toISOString();
+                    rows.push({ When: iso.slice(0, 10) + " " + iso.slice(11, 19), Qty: 2 });
+                }
+
+                const headings = ["When", "Qty"];
+                const Formats = Ren.SpreadsheetColumnFormatEnum;
+
+                const tabularData = {
+                    columnResolver: {
+                        getColumnIndex: (key) => headings.indexOf(key),
+                        getColumnIdOrHeading: (columnIndex) => headings[columnIndex]
+                    },
+                    ColumnModels: [
+                        { Heading: "When", ColumnFormat: Formats.DateTime },
+                        { Heading: "Qty", ColumnFormat: Formats.Integer, ColumnType: "Number" }
+                    ],
+                    ColumnCount: 2,
+                    DataRowCount: 1,
+                    RowModels: [{ CV: ["2026-06-01 00:00:00", 2] }],
+                    IsColumnCompressed: [false, false],
+                    CompressionDictionary: { decompressValue: (value) => value }
+                };
+
+                const [when, qty] = Ren.DateValueChart_ChartSuggestions.getColumnProfilesForData(
+                    tabularData,
+                    headings,
+                    rows,
+                    []
+                );
+
+                return [when.valueCount, when.maxTime - when.minTime, when.distinctCount, qty.kind === "measure" ? 1 : 0, qty.valueCount, qty.total];
+            }
+            """);
+
+        // The dates from the first row's to the last's, of the 10,000 rows sampled.
+        Expect(profiles[0]).ToBe(300000);
+        Expect(profiles[1]).ToBe(299999 * 1000);
+        Expect(profiles[2]).ToBe(10000);
+
+        Expect(profiles[3]).ToBe(1);
+        Expect(profiles[4]).ToBe(300000);
+        Expect(profiles[5]).ToBe(600000);
+    }
+
     [TestMethod("Suggested Charts charts a few dates over a week by day")]
     public async Task SuggestedChartsChartsAFewDatesOverAWeekByDay()
     {

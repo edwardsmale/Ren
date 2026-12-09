@@ -81,6 +81,12 @@ Ren.ContextMenuRenderer = (() => {
         const isVisibleItem = (menuItem) =>
             menuItem.text !== "-" && !menuItem.heading && isVisible(menuItem);
 
+        // Items always shown are looked at first, as some items take a while to decide: the
+        // Create menu's charts profile every selected cell.
+        const hasVisibleItem = (menuItems) =>
+            menuItems.some(menuItem => !menuItem.visible && isVisibleItem(menuItem)) ||
+            menuItems.some(isVisibleItem);
+
         const visibleItems = [];
 
         for (let i = 0; i < menuItems.length; i++) {
@@ -90,7 +96,7 @@ Ren.ContextMenuRenderer = (() => {
             if (!isVisible(menuItem)) continue;
 
             // An item whose submenu is all hidden has nothing to open.
-            if (menuItem.submenu && !menuItem.submenu.some(isVisibleItem)) continue;
+            if (menuItem.submenu && !hasVisibleItem(menuItem.submenu)) continue;
 
             visibleItems.push({ menuItem, itemIndex: i });
         }

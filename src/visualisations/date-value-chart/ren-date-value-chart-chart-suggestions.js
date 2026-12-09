@@ -106,6 +106,10 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     // Distinct values are counted only up to this, which is more than any chart here draws.
     const MAX_DISTINCT_VALUES_COUNTED = 1000;
 
+    // The most rows a column is profiled from.  More are sampled, spread evenly through them, as
+    // profiling a million rows keeps the Create menu from opening for seconds.
+    const MAX_PROFILED_ROWS = 10000;
+
     // The average length of each period from a day up, in days, for counting the periods a range
     // of dates spans.
     const PERIOD_DAYS = {
@@ -949,11 +953,21 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             const dates = [];
 
-            dateTimes.forEach(time => dates.push(new Date(time)));
+            // Found in a loop, as spreading a million dates into Math.min overflows the stack.
+            let minTime = Infinity;
+            let maxTime = -Infinity;
+
+            dateTimes.forEach(time => {
+
+                dates.push(new Date(time));
+
+                if (time < minTime) minTime = time;
+                if (time > maxTime) maxTime = time;
+            });
 
             profile.datePeriod = Ren.DatePeriodDetector.detectDatePeriod(dates).datePeriod;
-            profile.minTime = Math.min(...dateTimes);
-            profile.maxTime = Math.max(...dateTimes);
+            profile.minTime = minTime;
+            profile.maxTime = maxTime;
         }
 
         if (column.kind === "measure") {
@@ -1066,6 +1080,31 @@ Ren.DateValueChart_ChartSuggestions = (() => {
     };
 
     /**
+     * Profiles a column (see profileColumn) from a sample of its rows where it has more than
+     * MAX_PROFILED_ROWS, with its counts and totals scaled up to all of them.  Its distinct values,
+     * least and greatest values and dates are the sample's.
+     */
+    const profileSampledColumn = (column, rowCount, getValue) => {
+
+        const { count, getIndex } =
+            Ren.ArrayUtils.getEvenlySpacedIndexes(rowCount, MAX_PROFILED_ROWS);
+
+        const profile = profileColumn(column, count, i => getValue(getIndex(i)));
+
+        if (count < rowCount) {
+
+            const scale = rowCount / count;
+
+            profile.valueCount = Math.round(profile.valueCount * scale);
+
+            if (profile.total !== undefined) profile.total *= scale;
+            if (profile.negativeTotal !== undefined) profile.negativeTotal *= scale;
+        }
+
+        return profile;
+    };
+
+    /**
      * Profiles a grid's selected columns (see profileColumn) from the data source's rows, which a
      * chart of whole columns is drawn from, or else from the given rows of the grid, keyed by
      * column, which a chart of selected cells is.  nonQuantityColumns are those whose numbers
@@ -1110,7 +1149,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
 
             if (gridRows) {
 
-                const profile = profileColumn(
+                const profile = profileSampledColumn(
                     column,
                     gridRows.length,
                     rowIndex => gridRows[rowIndex][key]
@@ -1130,7 +1169,7 @@ Ren.DateValueChart_ChartSuggestions = (() => {
             const isCompressed = tabularData.IsColumnCompressed[columnIndex];
             const decompressValue = tabularData.CompressionDictionary.decompressValue;
 
-            profiles.push(profileColumn(
+            profiles.push(profileSampledColumn(
                 column,
                 Math.min(tabularData.DataRowCount, rowModels.length),
                 rowIndex => {

@@ -8,6 +8,9 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
     visualisation,
     tabularData) => {
 
+    // The most rows whose dates are read for their granularity.  More are sampled.
+    const MAX_DATE_PERIOD_ROWS = 10000;
+
     const createAdHocVisualisation = (visualisationTypeName, dataGridGuid, popupReuseId) => {
 
         Ren.Messages.Requests.createAdHocVisualisation.notify(
@@ -49,12 +52,12 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
             const selectionType = dataGridCellSelection.selectionType();
 
             // Selected cells are charted from their own rows, and whole columns from every row.
+            // The rows are told apart by the selection's version rather than listed, as listing a
+            // million of them for each item asked takes a while.
             const selectionKey = JSON.stringify([
                 selectionType,
                 dataGridCellSelection.getSelectedColumnIdsOrHeadings(),
-                selectionType === "column"
-                    ? null
-                    : dataGridCellSelection.getSelectedRowIndexesInDisplayOrder()
+                selectionType === "column" ? null : dataGridCellSelection.getSelectionVersion()
             ]);
 
             if (selectionKey === memoisedSelectionKey) return;
@@ -113,7 +116,12 @@ Ren.ContextMenuItems_DataGridCreateVisualisationMenuItems = (
 
             detectedDateHeading = dateHeading;
 
-            const dates = Ren.CreateDateValueChart_PrepareData.getDates(inputData, dateHeading);
+            // The granularity is read from a sample of the rows where there are many, as reading
+            // a million dates keeps the menu from opening.
+            const dates = Ren.CreateDateValueChart_PrepareData.getDates(
+                Ren.ArrayUtils.sampleEvenly(inputData, MAX_DATE_PERIOD_ROWS),
+                dateHeading
+            );
 
             if (dates.length > 0) {
 

@@ -12,6 +12,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Show stat bars in front of filter modules.
 - Format SQL dates faster.
 - Fix selecting cells in hundreds of thousands of rows, which showed them unselected.
+- Fix and speed up right-clicking large selections.
 
 ## 2.1.1 (2026-12-04)
 

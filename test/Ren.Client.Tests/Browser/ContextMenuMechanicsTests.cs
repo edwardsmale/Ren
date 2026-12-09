@@ -140,4 +140,36 @@ public class ContextMenuMechanicsTests : BrowserTest
 
         await Expect(Ren.Root.Locator("#json-report-settings")).Not.ToHaveCountAsync(0);
     }
+
+    // An item with a submenu is shown where any of the submenu's items is.  Those always shown
+    // settle that, so that items costly to decide are only asked when their submenu is opened.
+    [TestMethod("a submenu's items that are always shown settle that it is, without asking the others")]
+    public async Task ASubmenuItemAlwaysShownSettlesThatItsSubmenuIs()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        await Page.EvaluateAsync("""
+            () => {
+
+                window.costlyItemAsked = false;
+
+                Ren.ContextMenuRenderer.open([{
+                    text: "Parent",
+                    id: "parent-item",
+                    submenu: [
+                        { text: "Costly", id: "costly-item", visible: () => (window.costlyItemAsked = true) },
+                        { text: "Plain", id: "plain-item", action: () => {} }
+                    ]
+                }], { x: 100, y: 100 });
+            }
+            """);
+
+        await Expect(Ren.Root.Locator("#parent-item")).ToBeVisibleAsync();
+        Expect(await Page.EvaluateAsync<bool>("() => window.costlyItemAsked")).ToBe(false);
+
+        await Ren.Root.MouseOverAsync("#parent-item");
+
+        await Expect(Ren.Root.Locator("#costly-item")).ToBeVisibleAsync();
+        await Expect(Ren.Root.Locator("#plain-item")).ToBeVisibleAsync();
+    }
 }

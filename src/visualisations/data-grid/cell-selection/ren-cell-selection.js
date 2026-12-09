@@ -208,6 +208,15 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
             extents.map(e => `${e.minX}-${e.maxX},${e.minY}-${e.maxY}`).join(";");
     };
 
+    // Counts the changes to the selection, or to the grid it is of, as updateUI is told of each.
+    let selectionVersion = 0;
+
+    /**
+     * Gets a number that changes whenever the selection, or the rows of the grid it is of, may
+     * have changed.
+     */
+    const getSelectionVersion = () => selectionVersion;
+
     // The stat bar values last read since the grid or its selection last changed in other ways
     // than by the mouse, with the key of the cells they were read from.
     let lastStatBarValues = null;
@@ -219,6 +228,8 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
      * million cells.
      */
     const updateUI = (options) => {
+
+        selectionVersion++;
 
         if (!options?.isEndOfDrag) lastStatBarValues = null;
 
@@ -410,6 +421,7 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         getColumnsText,
         addRowHeadingContextMenus,
         setRenderedRows: styleUpdater.setRenderedRows,
+        getSelectionVersion,
         onRowsRendered: styleUpdater.onRowsRendered,
         getSelectedColumnIndexes,
         getSelectedColumnIdsOrHeadings,
