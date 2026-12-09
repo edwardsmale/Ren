@@ -166,10 +166,11 @@ internal static class TestStep
 
         while (await process.StandardOutput.ReadLineAsync() is { } line)
         {
-            // Each project (and target framework) lists its tests, indented, after this line.
+            // Each project (and target framework) lists its tests, indented, after this line.  A
+            // test whose name has a line break in it (from a DataRow's string, say) runs on to
+            // lines that aren't indented, so those don't end the list.
             if (line.StartsWith("The following Tests are available", StringComparison.Ordinal)) listing = true;
-            else if (!line.StartsWith("    ", StringComparison.Ordinal)) listing = false;
-            else if (listing) count++;
+            else if (listing && line.StartsWith("    ", StringComparison.Ordinal)) count++;
         }
 
         await error;
@@ -224,6 +225,10 @@ internal sealed partial class TestProgress : IDisposable
     // that passed (or was skipped), but shown for one that failed.
     private bool hidingDetails;
 
+    // Whether the test's name in the last result runs on to the next line, as a name with a line
+    // break in it does, until the line that ends with the test's duration.
+    private bool continuingName;
+
     private int drawnLength;
 
     public TestProgress(int? total)
@@ -238,15 +243,29 @@ internal sealed partial class TestProgress : IDisposable
     [GeneratedRegex(@"^  (Passed|Failed|Skipped) \S")]
     private static partial Regex ResultPattern();
 
+    // The end of a result's line: the test's duration, such as [952 ms], [1 s] or [< 1 ms].
+    [GeneratedRegex(@" \[<? ?\d[\d a-z]*\]$")]
+    private static partial Regex DurationPattern();
+
     public void OnLine(string line)
     {
         lock (sync)
         {
+            if (continuingName)
+            {
+                continuingName = !DurationPattern().IsMatch(line);
+
+                if (!hidingDetails) Write(line);
+
+                return;
+            }
+
             var result = ResultPattern().Match(line);
 
             if (result.Success)
             {
                 run++;
+                continuingName = !DurationPattern().IsMatch(line);
 
                 if (result.Groups[1].Value == "Failed")
                 {
