@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.2.0 (2026-12-09)
 
 - Speed up the stat bar for large selections, and show Distinct only for one column.
 - Size the stat bar to fit its figures, and show "Rows: 1,234" when all rows are selected.
