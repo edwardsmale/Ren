@@ -310,6 +310,36 @@ public class RelativePositionTests : BrowserTest
         Expect(await EvaluateAsync<string>(Positioning)).ToBe("PositionedGrid BottomLeft 5,20");
     }
 
+    // The filter module's window's top-left on the page, as "x,y".
+    private const string WindowPosition = """
+        () => {
+            const filters = Ren.VisualisationCollection.getVisualisations()
+                .find(v => v.visualisationTypeName === "FilterModule");
+            const rect = Ren.PopupRelativePositioning.getPopupWindow(filters).getBoundingClientRect();
+            return Math.round(rect.left) + "," + Math.round(rect.top);
+        }
+        """;
+
+    [TestMethod("a popup positioned relative to a visualisation that is removed stays where it is, positioned on the page")]
+    public async Task RemovingTheAnchorLeavesThePopupWhereItIs()
+    {
+        await OpenFixtureAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        var position = await EvaluateAsync<string>(WindowPosition);
+
+        await Page.EvaluateAsync("""
+            () => Ren.VisualisationCollection.destroyVisualisation(
+                Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.settingsId === "PositionedGrid"))
+            """);
+
+        await Poll(() => EvaluateAsync<string>(Positioning)).ToMatch("^page - ");
+        Expect(await EvaluateAsync<string>(Positioning)).ToBe("page - " + position);
+        Expect(await EvaluateAsync<string>(WindowPosition)).ToBe(position);
+        await Expect(Page.Locator(".ren-report-popup-window--awaiting-anchor")).ToHaveCountAsync(0);
+    }
+
     [TestMethod("dragging over a corner shows its circle picked up and an arrow")]
     public async Task DraggingOverACornerPicksItUp()
     {

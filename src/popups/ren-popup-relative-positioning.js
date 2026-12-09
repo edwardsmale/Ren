@@ -34,6 +34,10 @@ Ren.PopupRelativePositioning = (() => {
     // their visualisations, with the minimum height each had before.
     const reservedReportContexts = new Map();
 
+    // The anchor each relatively positioned visualisation was last found beside, so that one
+    // whose anchor is removed can be told from one whose anchor is yet to be made.
+    const lastAnchors = new WeakMap();
+
     // The window being dragged, which stays where the mouse puts it rather than its anchor.
     let draggedWindow = null;
 
@@ -343,6 +347,8 @@ Ren.PopupRelativePositioning = (() => {
             return;
         }
 
+        lastAnchors.set(visualisation, anchor);
+
         if (anchor.isPopup && isRelativelyPositioned(anchor)) position(anchor, chainLength + 1);
 
         const anchorRect = moveToAnchor(visualisation, popupWindow, anchor);
@@ -610,6 +616,30 @@ Ren.PopupRelativePositioning = (() => {
     };
 
     /**
+     * Stops positioning each visualisation relative to an anchor that has been removed from the
+     * page, leaving its window where it is, unless another with the anchor's key has taken its
+     * place.  Otherwise its settings would name a visualisation that is gone, or, as the keys made
+     * for those without an ID count those of their type, one that later takes its key.
+     */
+    const forgetRemovedAnchors = () => {
+
+        const visualisations = Ren.VisualisationCollection.getVisualisations();
+
+        for (let index = 0; index < visualisations.length; index++) {
+
+            const visualisation = visualisations[index];
+
+            if (!visualisation.isPopup || visualisation.isDestroyed) continue;
+            if (!isRelativelyPositioned(visualisation)) continue;
+            if (!lastAnchors.get(visualisation)?.isDestroyed) continue;
+            if (findAnchor(visualisation)) continue;
+
+            lastAnchors.delete(visualisation);
+            stopPositioningRelatively(visualisation);
+        }
+    };
+
+    /**
      * Leaves the given window where a drag puts it until the drag ends, with null.
      */
     const setDraggedWindow = (popupWindow) => {
@@ -620,6 +650,13 @@ Ren.PopupRelativePositioning = (() => {
     Ren.Messages.Events.visualisationRendered.handle(() => {
 
         scheduleUpdate();
+    });
+
+    // Once whatever removed it has finished, as more may be removed with it, popups positioned
+    // relative to it among them, or another put in its place.
+    Ren.Messages.Events.visualisationDestroyed.handle(() => {
+
+        setTimeout(forgetRemovedAnchors, 0);
     });
 
     Ren.Messages.Events.reportAddedToDom.handle(() => {
