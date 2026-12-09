@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.2.1 (2026-12-09)
 
 - Skip counting the stat bar's distinct values for selections wider than one column, or of everything.
 - If only one cell is selected, and it is clicked, clear the selection.
