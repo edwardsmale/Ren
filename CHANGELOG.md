@@ -11,6 +11,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add `allow-save` to `<ren-report-settings>`, to save settings back to `src` from the page's menu.
 - Offer "Add to report" in a popup's Window menu, and on pages with `allow-save`.
 - Leave an anchored popup where it is, unanchored, when its anchor is removed.
+- Offer "Stop anchoring" in an anchored popup's Window menu in edit mode.
 
 ## 2.2.1 (2026-12-09)
 

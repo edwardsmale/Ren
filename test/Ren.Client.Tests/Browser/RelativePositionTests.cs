@@ -475,6 +475,89 @@ public class RelativePositionTests : BrowserTest
         await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("55,80");
     }
 
+    private async Task RightClickWindowAsync()
+    {
+        var handle = await PointAsync("handle");
+
+        await Page.Mouse.ClickAsync(handle.X, handle.Y, new() { Button = Microsoft.Playwright.MouseButton.Right });
+        await Page.Locator("#visualisation-window").HoverAsync();
+    }
+
+    [TestMethod("the Window menu's Stop anchoring leaves a popup where it is, positioned on the page")]
+    public async Task StopAnchoringLeavesThePopupWhereItIs()
+    {
+        await OpenForDraggingAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        var position = await EvaluateAsync<string>(WindowPosition);
+
+        await RightClickWindowAsync();
+        await Page.Locator("#visualisation-window-stop-anchoring").ClickAsync();
+
+        Expect(await EvaluateAsync<string>(Positioning)).ToBe("page - " + position);
+        Expect(await EvaluateAsync<string>(WindowPosition)).ToBe(position);
+    }
+
+    [TestMethod("Stop anchoring isn't offered outside edit mode")]
+    public async Task StopAnchoringIsNotOfferedOutsideEditMode()
+    {
+        await OpenFixtureAsync(Fixture);
+        await EnableEditModeAsync();
+        await Page.Locator(".js-ren-report-edit-mode-module").ClickAsync();
+        await Poll(() => Page.EvaluateAsync<bool>("() => window.Ren.ReportEditModeModule.getIsEditMode()")).ToBe(false);
+
+        var handle = await PointAsync("handle");
+
+        await Page.Mouse.ClickAsync(handle.X, handle.Y, new() { Button = Microsoft.Playwright.MouseButton.Right });
+        await Expect(Page.Locator(".ren-context-menu__item").First).ToBeVisibleAsync();
+
+        // The Window submenu, where it has anything else to offer.
+        if (await Page.Locator("#visualisation-window").IsVisibleAsync())
+        {
+            await Page.Locator("#visualisation-window").HoverAsync();
+            await Expect(Page.Locator(".ren-context-menu__item").Last).ToBeVisibleAsync();
+        }
+
+        await Expect(Page.Locator("#visualisation-window-stop-anchoring")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod("resetting a popup positioned relative to a corner puts it back at its offset from it")]
+    public async Task ResettingPutsThePopupBackAtItsOffset()
+    {
+        await OpenFixtureAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        // Moved, then positioned on the page instead, before being reset.
+        await Page.EvaluateAsync("""
+            () => {
+                const filters = Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.visualisationTypeName === "FilterModule");
+                filters.popupLeft = 60;
+                filters.popupTop = 90;
+                Ren.PopupRelativePositioning.scheduleUpdate();
+            }
+            """);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("60,90");
+
+        await Page.EvaluateAsync("""
+            () => Ren.PopupRelativePositioning.stopPositioningRelatively(
+                Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.visualisationTypeName === "FilterModule"))
+            """);
+        Expect(await EvaluateAsync<string>(Positioning)).ToMatch("^page - ");
+
+        await Page.EvaluateAsync("""
+            () => Ren.VisualisationOriginalSettings.reset(
+                Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.visualisationTypeName === "FilterModule"))
+            """);
+
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+        Expect(await EvaluateAsync<string>(Positioning)).ToBe("PositionedGrid BottomLeft 5,20");
+        await Page.WaitForTimeoutAsync(500);
+        Expect(await EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+    }
+
     [TestMethod("a popup positioned relative to a corner is saved with it")]
     public async Task PositioningIsSaved()
     {

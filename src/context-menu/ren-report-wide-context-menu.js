@@ -216,6 +216,34 @@ Ren.ReportWideContextMenu = (() => {
             },
 
             {
+
+                // Leaves the window where it is on the page, as dragging it away from every corner
+                // does.  Positioned only in edit mode, so likewise undone only then.
+                text: "Stop anchoring",
+                id: "visualisation-window-stop-anchoring",
+                visible: () => {
+
+                    const visualisation = getPopupWindowVisualisation();
+
+                    if (!visualisation) return false;
+
+                    if (!Ren.PopupRelativePositioning.isRelativelyPositioned(visualisation)) {
+                        return false;
+                    }
+
+                    return Ren.ReportEditModeModule.getIsEditableFor(getContainingPopupWindow());
+                },
+                action: () => {
+
+                    const visualisation = getPopupWindowVisualisation();
+
+                    if (!visualisation) return;
+
+                    Ren.PopupRelativePositioning.stopPositioningRelatively(visualisation);
+                }
+            },
+
+            {
                 text: "Convert to popup",
 
                 // Offered for a popped-in visualisation, and for any popup belonging to a tab: one
