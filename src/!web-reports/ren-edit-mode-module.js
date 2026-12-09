@@ -67,12 +67,27 @@ Ren.ReportEditModeModule = (() => {
 
     let isEditMode = false;
 
+    // Whether edit-only controls are hidden outside edit mode, which they are once initialised.
+    let isInitialised = false;
+
+    let toggle = null;
+    let toggleModule = null;
+
+    const setIsEditMode = (value) => {
+
+        isEditMode = value;
+        toggle?.setValue(isEditMode);
+        updateEditModeStylesheet(isEditMode);
+    };
+
     const initialise = () => {
+
+        isInitialised = true;
 
         editModeStylesheet = Ren.DynamicStylesheets
             .setupDynamicStylesheet(null, editModeStylesheetName);
 
-        const toggle = Ren.ToggleSwitch.create(false);
+        toggle = Ren.ToggleSwitch.create(false);
 
         updateEditModeStylesheet(false);
 
@@ -80,21 +95,19 @@ Ren.ReportEditModeModule = (() => {
             ._addClass("ren-report-edit-mode-module__label-text")
             ._text("Edit");
 
-        const module = Ren.HtmlUtils.create("div")
+        toggleModule = Ren.HtmlUtils.create("div")
             ._addClass(
                 "ren-report-edit-mode-module",
                 "js-ren-report-edit-mode-module"
             )
             ._append(labelText, toggle.element);
 
-        module.addEventListener("click", () => {
+        toggleModule.addEventListener("click", () => {
 
-            isEditMode = !isEditMode;
-            toggle.setValue(isEditMode);
-            updateEditModeStylesheet(isEditMode);
+            setIsEditMode(!isEditMode);
         });
 
-        Ren.ReportHeaderModule.addItem(module);
+        Ren.ReportHeaderModule.addItem(toggleModule);
     };
 
     /**
@@ -118,10 +131,28 @@ Ren.ReportEditModeModule = (() => {
 
     const getIsEditMode = () => isEditMode;
 
+    /**
+     * Gets a value indicating whether edit mode is in force but has no toggle on the page to turn
+     * it on, as where there is no report header to put one in.  The page's context menu offers it
+     * then instead.
+     */
+    const getIsToggleMissing = () => isInitialised && !toggleModule?.isConnected;
+
+    const toggleEditMode = () => {
+
+        setIsEditMode(!isEditMode);
+    };
+
     // Gets a value indicating whether an element is being edited, either because the report is in
     // edit mode or because the element sits in an always-edit-mode scope.
     const getIsEditModeFor = (element) =>
         isEditMode || !!element?.closest?.(`.${ALWAYS_EDIT_MODE_CLASS_NAME}`);
+
+    /**
+     * Gets a value indicating whether an element can be edited: where edit mode doesn't hide
+     * edit-only controls, as on the Editor, or where getIsEditModeFor says it is being edited.
+     */
+    const getIsEditableFor = (element) => !isInitialised || getIsEditModeFor(element);
 
     return {
         ALWAYS_EDIT_MODE_CLASS_NAME,
@@ -129,6 +160,9 @@ Ren.ReportEditModeModule = (() => {
         initialiseForEditorPage,
         remove,
         getIsEditMode,
-        getIsEditModeFor
+        getIsToggleMissing,
+        toggleEditMode,
+        getIsEditModeFor,
+        getIsEditableFor
     };
 })();

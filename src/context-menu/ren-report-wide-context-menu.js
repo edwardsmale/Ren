@@ -147,6 +147,27 @@ Ren.ReportWideContextMenu = (() => {
             }
         }]);
 
+        // --- Edit mode ---
+
+        // Where there's no report header to hold the Edit toggle, as on a page that only embeds
+        // visualisations.
+        contextMenu.addMenuItems(body, [{
+            section: "Other",
+            text: "Edit mode",
+            id: "report-edit-mode",
+            ticked: () => Ren.ReportEditModeModule.getIsEditMode(),
+            visible: () => {
+
+                if (!Ren.ReportEditModeModule.getIsToggleMissing()) return false;
+
+                return isPageOrTabBackgroundClick();
+            },
+            action: () => {
+
+                Ren.ReportEditModeModule.toggleEditMode();
+            }
+        }]);
+
         // How a visualisation shown in a popup window sits, gathered into one item to keep the
         // menu short, and shown while any of them is.
         const windowMenuItems = [
