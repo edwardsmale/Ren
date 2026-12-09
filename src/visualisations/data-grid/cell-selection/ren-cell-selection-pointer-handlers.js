@@ -122,7 +122,7 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
         selection.clearDragRect();
         selection.isMouseDown(false);
 
-        updateUI();
+        updateUI({ isEndOfDrag: true });
     };
 
     const dataGridColumnHeadingRightClick = function (e) {
@@ -306,7 +306,7 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
         selection.clearDragRect();
         selection.isMouseDown(false);
 
-        updateUI();
+        updateUI({ isEndOfDrag: true });
     };
 
     /**
@@ -542,7 +542,7 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
         selection.clearDragRect();
         selection.isMouseDown(false);
 
-        updateUI();
+        updateUI({ isEndOfDrag: true });
     };
 
     const dataGridRowHeadingRightClick = function (e) {

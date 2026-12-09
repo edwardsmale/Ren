@@ -154,7 +154,11 @@ Ren.Messages = (() => {
         // error details.
         reportSettingsSaved: createMessage(["success", "url", "errorDetails"]),
         reportUrlChanged: createMessage(["reportContextGuid", "reportUrl"]),
+        // Each handler reads the selection as it stands, so only the last of the changes made
+        // before the message is dispatched needs to be told: the stat bar reads every selected
+        // cell, which takes a while in a large grid.
         selectedValuesChanged: createMessage(["visualisationGuid", "getStatBarValues"], {
+            dedupeKey: (visualisationGuid) => visualisationGuid,
             removeIf: (visualisationGuid) => {
 
                 const visualisation = Ren.VisualisationCollection.getVisualisationByVisualisationGuid(visualisationGuid);

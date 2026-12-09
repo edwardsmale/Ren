@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace Ren.Client.Tests.Browser;
 
 // These tests cover the paging bar and the stat bar beneath a data grid: where each is placed once
-// the grid is paged, and the stat bar's row count.
+// the grid is paged, and the stat bar's row count and its figures for a selected column.
 [TestClass]
 public class DataGridBarsTests : BrowserTest
 {
@@ -98,5 +98,80 @@ public class DataGridBarsTests : BrowserTest
         // Less the headings and totals rows.
         var lines = Tsv(await Ren.Report.SelectedTextAsync()).Split("\n");
         Expect(rowCount).ToBe(lines.Length - 2);
+    }
+
+    [TestMethod("the stat bar sums a column, and counts its distinct values as the grid shows them")]
+    [DataRow(
+        "stat-bar.html",
+        "Id",
+        "Rows: 16 / 16; Num: 16; Avg: 29.5; Sum: 472; Distinct: 16",
+        "1 x 22\n1 x 23\n1 x 24\n1 x 26\n1 x 27\n1 x 28\n1 x 29\n1 x 30\n1 x 31\n1 x 32\n1 x 33\n1 x 34\n1 x 35\n1 x 36\n1 x 37\n1 x 25")]
+    [DataRow(
+        "stat-bar.html",
+        "CreatedOn With Null",
+        "Rows: 16 / 16; Distinct: 3",
+        "7 x 12/01/2024\n5 x <blank>\n4 x 18/01/2024")]
+    [DataRow("stat-bar.html", "Null Column", "Rows: 16 / 16; Distinct: 1", "16 x <blank>")]
+    [DataRow(
+        "stat-bar.html",
+        "Search Terms",
+        "Rows: 16 / 16; Length: 13 to 145; Distinct: 16",
+        "1 x basic gasket | basic gaskets | gasket basic | gaskets basic | basicgasket | basicgaskets | gasket | gaskets | basic gasket set | basic gasket kit\n1 x basic valve | basic valves | valve basic | val...")]
+    [DataRow(
+        Fixture,
+        "CreatedOn",
+        "Rows: 3 / 3; Distinct: 3",
+        "1 x 12/01/2024\n1 x 15/01/2024\n1 x 18/01/2024")]
+    public async Task TheStatBarSumsAndCountsAColumn(
+        string fixture,
+        string columnHeading,
+        string expectedValues,
+        string expectedDistinctTitle)
+    {
+        await Ren.OpenAsync(fixture);
+        await Ren.Report.SelectColumnsAsync(columnHeading);
+
+        var values = Ren.Report.Locator(".ren-stat-bar__value");
+        var distinct = values.Locator("span").Filter(new() { HasTextString = "Distinct:" });
+
+        await Expect(distinct).ToBeVisibleAsync();
+
+        Expect(string.Join("; ", await values.AllTextContentsAsync())).ToBe(expectedValues);
+        Expect(await distinct.GetAttributeAsync("title")).ToBe(expectedDistinctTitle);
+    }
+
+    [TestMethod("the stat bar counts the selected rows out of all of them")]
+    public async Task TheStatBarCountsTheSelectedRows()
+    {
+        await Ren.OpenAsync("stat-bar.html");
+
+        // Drags down the row headings from the first data row to the third (headed 2 to 4).
+        var (_, firstRowIndex) = await Ren.Report.CellIndexesAsync(null, 2);
+        var (_, thirdRowIndex) = await Ren.Report.CellIndexesAsync(null, 4);
+
+        var first = (await Ren.Report.Locator($".ren-data-grid__row-heading.ren-r-{firstRowIndex}").BoundingBoxAsync())!;
+        var third = (await Ren.Report.Locator($".ren-data-grid__row-heading.ren-r-{thirdRowIndex}").BoundingBoxAsync())!;
+
+        await Page.Mouse.MoveAsync(first.X + first.Width / 2, first.Y + first.Height / 2);
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(third.X + third.Width / 2, third.Y + third.Height / 2, new() { Steps = 5 });
+        await Page.Mouse.UpAsync();
+
+        var rows = Ren.Report.Locator(".ren-stat-bar__value").First;
+
+        await Expect(rows).ToHaveTextAsync("Rows: 3 / 16");
+        await Expect(rows.Locator("span")).ToHaveAttributeAsync("title", "18.8%");
+    }
+
+    [TestMethod("the stat bar shows no distinct count for cells in more than one column")]
+    public async Task TheStatBarShowsNoDistinctCountForSeveralColumns()
+    {
+        await Ren.OpenAsync("stat-bar.html");
+        await Ren.Report.SelectColumnsAsync("Id", "CreatedOn With Null");
+
+        var values = Ren.Report.Locator(".ren-stat-bar__value");
+
+        await Poll(async () => string.Join("; ", await values.AllTextContentsAsync()))
+            .ToBe("Rows: 16 / 16; Num: 16; Avg: 29.5; Sum: 472");
     }
 }

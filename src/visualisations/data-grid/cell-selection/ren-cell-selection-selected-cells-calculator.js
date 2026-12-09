@@ -67,6 +67,77 @@ Ren.DataGridCellSelection_SelectedCellsCalculator = (tabularData, dataGroupingSe
     };
 
     /**
+     * Gets the number of rows with a cell that forEachSelectedCell visits.  The rows are worked
+     * out from the rects' row ranges rather than from their cells, which for a whole column of a
+     * large grid would be millions of cells.
+     */
+    const countSelectedRows = (state, excludeTotalsRow, excludeHeaderRows) => {
+
+        const totalsRowY = excludeTotalsRow ? dataGroupingSettings.totalsRowY() : null;
+        const ranges = [];
+
+        const addRect = (rect) => {
+
+            if (!isCompleteRect(rect)) return;
+
+            const rectExtent = rectCalculator.getRectExtent(rect);
+
+            let minY = rectExtent.minY;
+
+            if (excludeHeaderRows && minY < tabularData.HeadingCount) {
+                minY = tabularData.HeadingCount;
+            }
+
+            if (minY > rectExtent.maxY) return;
+
+            for (let x = rectExtent.minX; x <= rectExtent.maxX; x++) {
+
+                if (gridState.isColumnVisible(dataGroupingSettings.getColIndex(x))) {
+
+                    ranges.push([minY, rectExtent.maxY]);
+                    return;
+                }
+            }
+        };
+
+        addRect(state.dragRect);
+        state.selectedRects.forEach(addRect);
+
+        ranges.sort((a, b) => a[0] - b[0]);
+
+        let count = 0;
+        let start = null;
+        let end = null;
+
+        const addRange = () => {
+
+            if (start === null) return;
+
+            count += end - start + 1;
+
+            if (totalsRowY !== null && totalsRowY >= start && totalsRowY <= end) count--;
+        };
+
+        for (const [minY, maxY] of ranges) {
+
+            if (start !== null && minY <= end + 1) {
+
+                end = Math.max(end, maxY);
+            }
+            else {
+
+                addRange();
+                start = minY;
+                end = maxY;
+            }
+        }
+
+        addRange();
+
+        return count;
+    };
+
+    /**
      * Gets an array containing the co-ordinates of the selected cells' x and y co-ordinates.
      */
     const getSelectedCells = (state, excludeTotalsRow, excludeHeaderRows) => {
@@ -82,6 +153,7 @@ Ren.DataGridCellSelection_SelectedCellsCalculator = (tabularData, dataGroupingSe
     };
 
     return {
+        countSelectedRows,
         forEachSelectedCell,
         getSelectedCells
     };

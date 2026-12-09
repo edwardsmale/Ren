@@ -173,9 +173,76 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
 
     const { getColumnsText } = Ren.DataGridCellSelection_QA(parts, getSelectedCellsTsv);
 
-    const updateUI = () => {
+    const rectCalculator = Ren.DataGridCellSelection_RectCalculator(dataGroupingSettings);
 
-        Ren.Messages.Events.selectedValuesChanged.notify(dataGridGuid, getStatBarValues);
+    /**
+     * Gets a key that is the same for two selections of the same cells, whether the cells are in
+     * the rect being dragged or in the rects a drag leaves once the mouse is released.
+     */
+    const getSelectedCellsKey = () => {
+
+        const extents = [];
+
+        const addRect = (rect) => {
+
+            if (!rect?.startCell || !rect.endCell) return;
+
+            const { minX, maxX, minY, maxY } = rectCalculator.getRectExtent(rect);
+            const last = extents[extents.length - 1];
+
+            // A drag across columns leaves a rect for each column.
+            if (last && last.minY === minY && last.maxY === maxY && last.maxX + 1 === minX) {
+
+                last.maxX = maxX;
+            }
+            else {
+
+                extents.push({ minX, maxX, minY, maxY });
+            }
+        };
+
+        addRect(selection.state.dragRect);
+        selection.state.selectedRects.forEach(addRect);
+
+        return selection.selectionType() + ":" +
+            extents.map(e => `${e.minX}-${e.maxX},${e.minY}-${e.maxY}`).join(";");
+    };
+
+    // The stat bar values last read since the grid or its selection last changed in other ways
+    // than by the mouse, with the key of the cells they were read from.
+    let lastStatBarValues = null;
+
+    /**
+     * Tells the stat bars that the selection has changed.  A drag ending, when the mouse is
+     * released, mostly leaves the cells it selected as they were, so the stat bar values read as
+     * the mouse moved are used again rather than read again, which takes a second or more for a
+     * million cells.
+     */
+    const updateUI = (options) => {
+
+        if (!options?.isEndOfDrag) lastStatBarValues = null;
+
+        const cellsKey = getSelectedCellsKey();
+
+        // Read every selected cell once, however many stat bars show this grid.
+        let statBarValues = null;
+
+        Ren.Messages.Events.selectedValuesChanged.notify(dataGridGuid, () => {
+
+            if (statBarValues) return statBarValues;
+
+            if (lastStatBarValues?.cellsKey === cellsKey) {
+
+                statBarValues = lastStatBarValues.values;
+            }
+            else {
+
+                statBarValues = getStatBarValues();
+                lastStatBarValues = { cellsKey, values: statBarValues };
+            }
+
+            return statBarValues;
+        });
     };
 
     Ren.Messages.Events.reportAddedToDom.handle(() => {
@@ -274,8 +341,6 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         setupDelegatedEvents(dataGridContainer);
 
         updateUI();
-
-        Ren.Messages.Events.selectedValuesChanged.notify(dataGridGuid, getStatBarValues);
     };
 
     /**

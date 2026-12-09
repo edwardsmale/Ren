@@ -26,6 +26,43 @@ Ren.DataGridCellSelection_CellValueReader = (tabularData, dataGroupingSettings) 
         return heading || "";
     };
 
+    /**
+     * Gets a value indicating whether the given column's data row cells are shaped by calc or
+     * format functions, which read the rest of the row, rather than by their own values alone.
+     */
+    const dataRowColumnHasFunctions = (x, dataRowsColumnFormats) =>
+        !!dataRowsColumnFormats.columnCalcFunctions?.[x]?.length ||
+        !!dataRowsColumnFormats.columnFormatFunctions[x]?.length;
+
+    /**
+     * Formats a data row value of the given column, which has no calc or format functions.
+     */
+    const formatValueOfColumnWithoutFunctions = (x, cellValue, overallSummaryStats, dataRowsColumnFormats) =>
+        Ren.ValueFormatter.formatValue(
+            valueToString(cellValue),
+            x,
+            dataRowsColumnFormats.columnValueFormats[x],
+            dataRowsColumnFormats.columnFormatFunctions[x],
+            null,
+            null,
+            overallSummaryStats,
+            null
+        );
+
+    /**
+     * Gets the textualised value a data row cell with the given compressed value shows in the
+     * given column, which has no calc or format functions (see dataRowColumnHasFunctions).
+     */
+    const getTextualisedDataRowValue = (x, compressedValue, overallSummaryStats, dataRowsColumnFormats) =>
+        Ren.DataGridCellSelection_CellValueTextualiser.textualise(
+            formatValueOfColumnWithoutFunctions(
+                x,
+                tabularData.CompressionDictionary.decompressValue(compressedValue, x),
+                overallSummaryStats,
+                dataRowsColumnFormats
+            )
+        );
+
     const getDataRowCellValue = (x, rowIndex, formatValues, overallSummaryStats, dataRowsColumnFormats) => {
 
         const cv = tabularData.RowModels[rowIndex].CV[x];
@@ -34,22 +71,15 @@ Ren.DataGridCellSelection_CellValueReader = (tabularData, dataGroupingSettings) 
 
         if (!formatValues) return valueToString(cellValue);
 
-        const calcFunctions = dataRowsColumnFormats.columnCalcFunctions?.[x];
-        const formatFunction = dataRowsColumnFormats.columnFormatFunctions[x];
-
         // Only functions read the row's values, and a selection is read column by column, so
         // building them for each cell of a plain column would be wasted on every row.
-        if (!calcFunctions?.length && !formatFunction?.length) {
+        if (!dataRowColumnHasFunctions(x, dataRowsColumnFormats)) {
 
-            return Ren.ValueFormatter.formatValue(
-                valueToString(cellValue),
+            return formatValueOfColumnWithoutFunctions(
                 x,
-                dataRowsColumnFormats.columnValueFormats[x],
-                formatFunction,
-                null,
-                null,
+                cellValue,
                 overallSummaryStats,
-                null
+                dataRowsColumnFormats
             );
         }
 
@@ -208,7 +238,9 @@ Ren.DataGridCellSelection_CellValueReader = (tabularData, dataGroupingSettings) 
     };
 
     return {
+        dataRowColumnHasFunctions,
         getCellValue,
-        getTextualisedCellValue
+        getTextualisedCellValue,
+        getTextualisedDataRowValue
     };
 };
