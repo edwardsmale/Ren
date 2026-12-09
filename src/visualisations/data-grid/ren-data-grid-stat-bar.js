@@ -1,9 +1,14 @@
 /**
- * Adds a StatBar visualisation to a datagrid and positions it at the bottom right of the datagrid.
+ * Adds a StatBar visualisation to a datagrid and positions it at the bottom right of the datagrid,
+ * or where the reader has moved it to.
  */
 Ren.DataGrid_StatBar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisualisation) => {
 
+    let statBarVisualisation;
+
     const onCreated = visualisation => {
+
+        statBarVisualisation = visualisation;
 
         gridSetVisualisation.statBarVisualisationGuid = visualisation.visualisationGuid;
 
@@ -11,6 +16,13 @@ Ren.DataGrid_StatBar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisuali
     };
 
     const getPlacement = context => {
+
+        // Where the reader has moved it, if they have (see Ren.StatBarMover).
+        const position = Ren.StatBarPosition.get(gridSetVisualisation);
+
+        Ren.StatBarPosition.apply(statBarVisualisation.element, position);
+
+        if (position) return { left: position.left, top: position.top };
 
         const barGap = Ren.DataGridPaging.barGap;
 

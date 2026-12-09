@@ -123,6 +123,8 @@ Ren.DataGridPaging = (() => {
         if (!dataGrid.pagingBarVisualisation) return false;
         if (!gridSetVisualisation.statBar) return false;
 
+        // A stat bar the reader has moved is wherever they put it.
+        if (Ren.StatBarPosition.get(gridSetVisualisation)) return false;
         if (getPageSize(gridSetVisualisation) === null) return false;
 
         const statBarLeftPos = getStatBarLeftPos(dataGrid, isInPopup);

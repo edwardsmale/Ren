@@ -1,42 +1,58 @@
 Ren.CreateStatBar = (_tabularData, visualisation) => {
 
+    const items = Ren.HtmlUtils.create("div")
+        ._addClass("ren-stat-bar__items");
+
+    // Made once, and only its values replaced, so that what is attached to it lasts.
+    const container = Ren.HtmlUtils.create("div")
+        ._addClass("ren-stat-bar__container")
+        ._append(Ren.HtmlUtils.create("div")
+            ._addClass("ren-stat-bar__contents")
+            ._append(items)
+        );
+
     const element = Ren.HtmlUtils.create("div")
-        ._addClass("ren-stat-bar");
+        ._addClass("ren-stat-bar")
+        ._append(container);
 
     const updateContents = (statBarValues) => {
 
-        element.innerHTML = "";
-
-        statBarValues = statBarValues
+        items.innerHTML = statBarValues
             .map((value) => `<div class="ren-stat-bar__value">${value}</div>`)
             .join("");
+    };
 
-        const container = Ren.HtmlUtils.create("div")
-            ._addClass("ren-stat-bar__container")
-            ._append(Ren.HtmlUtils.create("div")
-                ._addClass("ren-stat-bar__contents")
-                ._append(Ren.HtmlUtils.create("div")
-                    ._addClass("ren-stat-bar__items")
-                    ._html(statBarValues)
-                )
-            );
+    const gridSetVisualisation = visualisation.gridSetVisualisation;
 
-        element._append(container);
+    const mover = gridSetVisualisation
+        ? Ren.StatBarMover(visualisation, gridSetVisualisation, container)
+        : null;
+
+    Ren.AddContextMenuItems(container, () => {
 
         const statBarMenuItems = [{
             text: "Hide Stat Bar",
             action: () => {
 
-                if (visualisation.gridSetVisualisation) {
-                    visualisation.gridSetVisualisation.statBar = false;
+                if (gridSetVisualisation) {
+                    gridSetVisualisation.statBar = false;
                 }
 
                 Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
             }
         }];
 
-        Ren.AddContextMenuItems(container, statBarMenuItems);
-    };
+        if (mover?.isMoved()) {
+
+            statBarMenuItems.push({
+                text: "Reset position",
+                id: "stat-bar-reset-position",
+                action: mover.resetPosition
+            });
+        }
+
+        return statBarMenuItems;
+    });
 
     Ren.Messages.Events.selectedValuesChanged.handle((dataGridGuid, getStatBarValues) => {
 

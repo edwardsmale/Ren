@@ -109,7 +109,11 @@ Ren.VisualisationTypes_GridSet = {
         },
 
         // Left out of the settings unless the grid set's bottom edge has been dragged.
-        "resizedMaxHeight"
+        "resizedMaxHeight",
+
+        // Left out of the settings unless the stat bar has been moved or resized (see
+        // Ren.StatBarPosition).
+        "statBarPosition"
     ],
 
     applyDefaultLogic: (_visualisation, parameters) => {

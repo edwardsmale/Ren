@@ -52,6 +52,25 @@
         white-space: nowrap;
     }
 
+    // Invisible, at either end of the bar, for resizing it (see Ren.StatBarMover).
+    &__resize-handle
+    {
+        position: absolute;
+        top: 0;
+        width: 6px;
+        height: 100%;
+        cursor: ew-resize;
+
+        &--left
+        {
+            left: -3px;
+        }
+
+        &--right
+        {
+            right: -3px;
+        }
+    }
 }
 
 // The space the bar is placed in spans the grid, so it lets clicks through, and only the bar takes
@@ -59,6 +78,21 @@
 .ren-visualisation--stat-bar
 {
     pointer-events: none;
+}
+
+// Moved by the reader, and so perhaps over the grid, and placed by its left edge, which stays where
+// it was put as the bar grows and shrinks.  Resized, it is as wide as it was made, but never
+// narrower than its values.
+.ren-visualisation--stat-bar-moved
+{
+    z-index: 2000;
+
+    .ren-stat-bar__container
+    {
+        margin-left: 0;
+        width: var(--ren-stat-bar-width, max-content);
+        min-width: max-content;
+    }
 }
 
 .ren-report-editor

@@ -269,4 +269,137 @@ public class DataGridBarsTests : BrowserTest
         Expect(bar.X).ToBeGreaterThanOrEqual(0);
         Expect(bar.X + bar.Width).ToBeLessThanOrEqual(pageWidth);
     }
+
+    private const string StatBar = ".ren-stat-bar__container";
+
+    private const string ResetPositionItem = "#stat-bar-reset-position";
+
+    private async Task<LayoutBox> StatBarBoxAsync()
+    {
+        var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
+
+        return new(Math.Round(box.X), Math.Round(box.Y), Math.Round(box.Width));
+    }
+
+    // Presses the mouse down at a point, waits, then moves it by the distance given and releases it.
+    private async Task DragAsync(float x, float y, float dx, float dy, int holdMs)
+    {
+        await Page.Mouse.MoveAsync(x, y);
+        await Page.Mouse.DownAsync();
+
+        if (holdMs > 0) await Page.WaitForTimeoutAsync(holdMs);
+
+        await Page.Mouse.MoveAsync(x + dx, y + dy, new() { Steps = 5 });
+        await Page.Mouse.UpAsync();
+    }
+
+    // Holds the mouse down on the middle of the stat bar until it can be dragged, and drags it.
+    private async Task MoveStatBarAsync(float dx, float dy)
+    {
+        var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
+
+        await DragAsync(box.X + box.Width / 2, box.Y + box.Height / 2, dx, dy, 400);
+    }
+
+    [TestMethod("holding the mouse down on the stat bar, then dragging, moves it")]
+    public async Task HoldingTheMouseDownOnTheStatBarThenDraggingMovesIt()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var before = await StatBarBoxAsync();
+        var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
+
+        await Page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
+        await Page.Mouse.DownAsync();
+        await Page.WaitForTimeoutAsync(400);
+
+        Expect(await Page.EvaluateAsync<string>("() => document.body.style.cursor")).ToBe("grabbing");
+
+        await Page.Mouse.MoveAsync(box.X + box.Width / 2 - 150, box.Y + box.Height / 2 - 100, new() { Steps = 5 });
+        await Page.Mouse.UpAsync();
+
+        Expect(await Page.EvaluateAsync<string>("() => document.body.style.cursor")).ToBe("");
+        Expect(await StatBarBoxAsync()).ToEqual(before with { X = before.X - 150, Y = before.Y - 100 });
+    }
+
+    [TestMethod("dragging the stat bar without holding the mouse still first leaves it in place")]
+    public async Task DraggingTheStatBarWithoutHoldingLeavesItInPlace()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var before = await StatBarBoxAsync();
+        var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
+
+        await DragAsync(box.X + box.Width / 2, box.Y + box.Height / 2, -150, -100, 0);
+        await Page.WaitForTimeoutAsync(400);
+
+        Expect(await StatBarBoxAsync()).ToEqual(before);
+    }
+
+    [TestMethod("dragging the stat bar's ends resizes it")]
+    public async Task DraggingTheStatBarsEndsResizesIt()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var before = await StatBarBoxAsync();
+        var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
+        var middleY = box.Y + box.Height / 2;
+
+        await DragAsync(box.X + 1, middleY, -100, 0, 0);
+
+        Expect(await StatBarBoxAsync()).ToEqual(before with { X = before.X - 100, Width = before.Width + 100 });
+
+        await DragAsync(box.X + box.Width - 1, middleY, -40, 0, 0);
+
+        Expect(await StatBarBoxAsync()).ToEqual(before with { X = before.X - 100, Width = before.Width + 60 });
+
+        // Never narrower than its values.
+        await DragAsync(box.X + box.Width - 41, middleY, -400, 0, 0);
+
+        Expect(await StatBarBoxAsync()).ToEqual(before with { X = before.X - 100 });
+    }
+
+    [TestMethod("the stat bar's position and width are saved with the settings")]
+    public async Task TheStatBarsPositionAndWidthAreSaved()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
+
+        await DragAsync(box.X + 1, box.Y + box.Height / 2, -100, 0, 0);
+        await MoveStatBarAsync(-50, -80);
+
+        var moved = await StatBarBoxAsync();
+
+        await Ren.OpenWithSettingsAsync(Fixture, await Ren.SavedSettingsAsync());
+
+        Expect(await StatBarBoxAsync()).ToEqual(moved);
+    }
+
+    [TestMethod("\"Reset position\" puts a moved stat bar back in its place, at its width")]
+    public async Task ResetPositionPutsAMovedStatBarBack()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var before = await StatBarBoxAsync();
+
+        await Ren.Report.RightClickAsync(StatBar);
+        await Expect(Ren.Root.Locator(".ren-context-menu")).ToBeVisibleAsync();
+        await Expect(Ren.Root.Locator(ResetPositionItem)).ToHaveCountAsync(0);
+        await Page.Keyboard.PressAsync("Escape");
+
+        var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
+
+        await DragAsync(box.X + 1, box.Y + box.Height / 2, -100, 0, 0);
+        await MoveStatBarAsync(-50, -80);
+
+        Expect(await StatBarBoxAsync()).Not.ToEqual(before);
+
+        await Ren.Report.RightClickAsync(StatBar);
+        await Ren.Root.ClickAsync(ResetPositionItem);
+
+        await Poll(StatBarBoxAsync).ToEqual(before);
+    }
+
+    private record LayoutBox(double X, double Y, double Width);
 }
