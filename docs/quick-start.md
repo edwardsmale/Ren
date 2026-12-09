@@ -254,11 +254,44 @@ A few things to note:
   visualisation, offers "Save settings", which POSTs the settings to `src` as JSON, exactly as a
   settings file holds them, so the endpoint can just write the request's body over the file it
   gives.  A page without a report header has no Edit toggle, so the same menu turns edit mode on
-  there.
+  there, and in edit mode a floating popup can be added to the page, with its "Add to report"
+  button or its Window menu.
 - `js-ren-report-settings-file` marks the settings loaded from a saved file, as opposed to the ones the
   page was written with.  An embedded report's settings file is skipped, because the containing
   report's file already has its visualisations, and applying both would put two of each on the
   page.
+
+__Anchored popups__
+
+A popup can be anchored to a corner of another visualisation, so that it stays beside it as that
+one moves, grows or shrinks, as a filter module might sit just below its grid (its other settings
+left out here):
+
+```json
+{
+    "visualisationTypeName": "FilterModule",
+    "isPopup": true,
+    "positionedRelativeTo": "ProductGrid",
+    "positionedRelativeToCorner": "BottomLeft",
+    "popupLeft": 5,
+    "popupTop": 20
+}
+```
+
+- `positionedRelativeTo` is the other visualisation's key: its `<ren-*>` element's ID, if it has
+  one.  Giving the anchor an ID is best, as the key of one without is made from its type and a
+  count of those like it made before it, which can change.
+- `positionedRelativeToCorner` is `TopLeft`, `TopRight`, `BottomLeft` or `BottomRight`.
+- `popupLeft` and `popupTop` are then the window's offset from that corner, rather than its
+  position on the page.
+- The popup is hidden until its anchor has rendered and stopped changing size, so it isn't seen to
+  jump.  A popped-in popup makes room for itself in the page, which grows to take it in.
+
+In edit mode, dragging a popup shows a circle at each corner of the other visualisations.  Dropping
+it once the mouse has passed over one anchors it to that corner, at the offset it's dropped at;
+moving back onto that circle, having left it, lets go of it again.  An anchored popup's Window menu
+offers "Stop anchoring", which leaves it where it is on the page.  If its anchor is removed, it's
+left where it is in the same way.
 
 __Settings stores__
 
