@@ -25,17 +25,6 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 `ren-report-popup-window__resize-handle--${position}`
             );
 
-    const revertResizeHandles = () => {
-
-        document.querySelectorAll(".ren-report-popup-window__resize-handle").forEach(handle => {
-
-            handle.style.width = "";
-            handle.style.height = "";
-            handle.style.top = "";
-            handle.style.bottom = "";
-        });
-    };
-
     const setupResizeHandles = (_window, options, titleBar) => {
 
         const bottomRightResizeHandle = createResizeHandle("bottom-right");
@@ -70,31 +59,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
             _window.appendChild(bottomRightResizeHandle);
         }
 
-        const enlargeBottomRightResizeHandle = () => {
-
-            bottomRightResizeHandle.style.width = "40rem";
-            bottomRightResizeHandle.style.height = "40rem";
-        };
-        const enlargeTopResizeHandle = () => {
-
-            topResizeHandle.style.top = "-25rem";
-            topResizeHandle.style.height = "50rem";
-        };
-        const enlargeRightResizeHandle = () => {
-
-            rightResizeHandle.style.width = "40rem";
-        };
-        const enlargeBottomResizeHandle = () => {
-
-            bottomResizeHandle.style.bottom = "-25rem";
-            bottomResizeHandle.style.height = "50rem";
-        };
-        const enlargeLeftResizeHandle = () => {
-
-            leftResizeHandle.style.width = "40rem";
-        };
-
-        const setupResizeHandle = (resizeHandle, onStart, onMove, onEnlargeHandle) => {
+        const setupResizeHandle = (resizeHandle, onStart, onMove) => {
 
             resizeHandle.addEventListener("mousedown", e => {
 
@@ -146,7 +111,8 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 const effectiveScaleX = scaleOrFallback(initialRect.width, _window.offsetWidth, options.scale);
                 const effectiveScaleY = scaleOrFallback(initialRect.height, _window.offsetHeight, options.scale);
 
-                onEnlargeHandle();
+                // So the mouse stays over the drag however fast it moves.
+                Ren.PopupWindowDragCover.show(resizeHandle);
 
                 const mouseMoveHandler = moveEvent => {
 
@@ -179,7 +145,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
                         Ren.ContextMenuRegistry.suppressNextRightClickMenu();
                     }
 
-                    revertResizeHandles();
+                    Ren.PopupWindowDragCover.hide();
                     document.removeEventListener("mousemove", mouseMoveHandler);
                     document.removeEventListener("mouseup", mouseUpHandler);
                 };
@@ -211,8 +177,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 options.onResizeHeight(newHeight);
                 Ren.Messages.Events.popupResized.notify();
                 Ren.Messages.Events.popupManuallyResized.notify(_window, 'both');
-            },
-            enlargeBottomRightResizeHandle
+            }
         );
 
         setupResizeHandle(
@@ -230,8 +195,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 options.onResizeHeight(newHeight);
                 Ren.Messages.Events.popupResized.notify();
                 Ren.Messages.Events.popupManuallyResized.notify(_window, 'height');
-            },
-            enlargeTopResizeHandle
+            }
         );
 
         setupResizeHandle(
@@ -244,8 +208,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 options.onResizeWidth(newWidth);
                 Ren.Messages.Events.popupResized.notify();
                 Ren.Messages.Events.popupManuallyResized.notify(_window, 'width');
-            },
-            enlargeRightResizeHandle
+            }
         );
 
         setupResizeHandle(
@@ -258,8 +221,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 options.onResizeHeight(newHeight);
                 Ren.Messages.Events.popupResized.notify();
                 Ren.Messages.Events.popupManuallyResized.notify(_window, 'height');
-            },
-            enlargeBottomResizeHandle
+            }
         );
 
         setupResizeHandle(
@@ -276,8 +238,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 options.onResizeWidth(newWidth);
                 Ren.Messages.Events.popupResized.notify();
                 Ren.Messages.Events.popupManuallyResized.notify(_window, 'width');
-            },
-            enlargeLeftResizeHandle
+            }
         );
     };
 

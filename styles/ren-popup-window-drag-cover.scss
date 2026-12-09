@@ -1,0 +1,9 @@
+// Covers the browser window while a popup window is dragged or resized (see
+// Ren.PopupWindowDragCover): above windows raised to the drag layer, and below the corners a dragged
+// popup can be positioned relative to.
+.ren-popup-window-drag-cover
+{
+    position: fixed;
+    inset: 0;
+    z-index: 2147482000;
+}

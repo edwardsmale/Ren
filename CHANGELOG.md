@@ -13,6 +13,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Leave an anchored popup where it is, unanchored, when its anchor is removed.
 - Offer "Stop anchoring" in an anchored popup's Window menu in edit mode.
 - Offer "Edit mode" and "Save settings" on empty parts of visualisations, not only the page.
+- Stop scroll bars appearing on the page while a popup is dragged or resized.
 
 ## 2.2.1 (2026-12-09)
 

@@ -128,19 +128,6 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
         closeWindow(false);
     });
 
-    /**
-     * Enlarges the drag handle so the mouse stays over it when the user drags rapidly.
-     */
-    const enlargeTitleBarDragHandle = () => {
-
-        titleBarDragHandle.style.inset = "-25rem";
-    };
-
-    const revertTitleBarDragHandle = () => {
-
-        titleBarDragHandle.style.inset = "0 0 0 1rem"; // Don't overlap the popup icon.
-    };
-
     if (options.width) _window.style.width = options.width + "px";
     if (options.height) _window.style.height = options.height + "px";
 
@@ -190,7 +177,8 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
 
         e.preventDefault();
 
-        enlargeTitleBarDragHandle();
+        // So the mouse stays over the drag however fast it moves.
+        Ren.PopupWindowDragCover.show(titleBarDragHandle);
 
         // A window put in a tab's content or a popup report is positioned relative to it, and would
         // be clipped by a tab content's overflow: hidden, so is lifted out to the body for the drag
@@ -307,7 +295,7 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
                 }
             }
 
-            revertTitleBarDragHandle();
+            Ren.PopupWindowDragCover.hide();
 
             for (let index = 0; index < clippingAncestors.length; index++) {
                 clippingAncestors[index].element.style.overflow = clippingAncestors[index].originalOverflow;
@@ -340,7 +328,7 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
 
     // Not deferred: the handle's hit area comes entirely from this inset, so until it ran a
     // mouse-down would miss the handle and the drag would silently fail.
-    revertTitleBarDragHandle();
+    titleBarDragHandle.style.inset = "0 0 0 1rem"; // Don't overlap the popup icon.
 
     const titleBar = {
         element,
