@@ -10,6 +10,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Size the stat bar to fit its figures, and show "Rows: 1,234" when all rows are selected.
 - Let the stat bar be moved and resized, and add "Reset position" to its menu.
 - Show stat bars in front of filter modules.
+- Format SQL dates faster.
 
 ## 2.1.1 (2026-12-04)
 

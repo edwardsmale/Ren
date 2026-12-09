@@ -97,9 +97,18 @@ Ren.ValueFormatter = (() => {
 
     const dateCache = new Map();
 
+    // A date as SQL sends it, "yyyy-MM-dd" or "yyyy-MM-dd HH:mm:ss", is read by the positions of
+    // its parts. That is quicker than splitting it or looking it up in the cache, which counts in a
+    // column of a million dates.
+    const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2})?$/;
+
     const ensureTwoDigits = value => value == null ? "00" : String(value).padStart(2, "0");
 
     const parseDateParts = date => {
+
+        if (typeof date === "string" && ISO_DATE_PATTERN.test(date)) {
+            return { day: date.slice(8, 10), month: date.slice(5, 7), year: date.slice(0, 4) };
+        }
 
         if (typeof date === "string" && dateCache.has(date)) {
             return dateCache.get(date);
@@ -146,6 +155,20 @@ Ren.ValueFormatter = (() => {
     };
 
     const parseDateTimeParts = date => {
+
+        if (typeof date === "string" && ISO_DATE_PATTERN.test(date)) {
+
+            const hasTime = date.length === 19;
+
+            return {
+                day: date.slice(8, 10),
+                month: date.slice(5, 7),
+                year: date.slice(0, 4),
+                hour: hasTime ? date.slice(11, 13) : "00",
+                minute: hasTime ? date.slice(14, 16) : "00",
+                second: hasTime ? date.slice(17, 19) : "00"
+            };
+        }
 
         if (typeof date === "string" && dateCache.has(date + "_dt")) {
             return dateCache.get(date + "_dt");
@@ -320,6 +343,10 @@ Ren.ValueFormatter = (() => {
 
         if (typeof value === "object" && typeof value.getMonth === "function") {
             return formatDate(value);
+        }
+
+        if (typeof value === "string" && ISO_DATE_PATTERN.test(value)) {
+            return value.length === 19 ? formatDateTime(value) : formatDate(value);
         }
 
         if (typeof value === "string" && (value.length === 10 || value.length === 19) &&
