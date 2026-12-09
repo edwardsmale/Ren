@@ -87,4 +87,87 @@ public class ReportSettingsElementTests : BrowserTest
         Expect(errors.Count).ToBe(1);
         Expect(errors[0]).ToContain("it has no src attribute");
     }
+
+    // Answers the save fixtures' settings endpoint: a GET with no settings, and a POST with the
+    // given status.  Gets the bodies POSTed to it.
+    private async Task<List<string>> RouteSavedSettingsAsync(int postStatus = 200)
+    {
+        var posted = new List<string>();
+
+        await Page.RouteAsync("**/report-settings-element/saved-settings", async route =>
+        {
+            if (route.Request.Method != "POST")
+            {
+                await route.FulfillAsync(new() { Status = 404 });
+                return;
+            }
+
+            posted.Add(route.Request.PostData ?? "");
+            await route.FulfillAsync(new() { Status = postStatus, Body = "" });
+        });
+
+        return posted;
+    }
+
+    private async Task RightClickBackgroundAsync()
+    {
+        await Page.Locator(".js-background").ClickAsync(new() { Button = Microsoft.Playwright.MouseButton.Right });
+    }
+
+    [TestMethod("with allow-save, the root menu POSTs the settings to the endpoint, outside edit mode too")]
+    public async Task WithAllowSaveTheRootMenuPostsTheSettingsToTheEndpoint()
+    {
+        var posted = await RouteSavedSettingsAsync();
+
+        await Ren.OpenAsync(Folder + "save.html");
+
+        await RightClickBackgroundAsync();
+        await Page.Locator("#report-settings-element-save").ClickAsync();
+
+        await Expect(Page.GetByText("Report settings saved")).ToBeVisibleAsync();
+
+        Expect(posted.Count).ToBe(1);
+
+        var settings = System.Text.Json.Nodes.JsonNode.Parse(posted[0])!;
+        Expect((string?)settings["settingsVersion"]).Not.ToBeNull();
+    }
+
+    [TestMethod("with allow-save, saving is offered in the root menu, not a visualisation's")]
+    public async Task WithAllowSaveSavingIsNotOfferedInAVisualisationsMenu()
+    {
+        await RouteSavedSettingsAsync();
+
+        await Ren.OpenAsync(Folder + "save.html");
+
+        await Page.Locator(".qa-ren-visualisation--grid-set").ClickAsync(new() { Button = Microsoft.Playwright.MouseButton.Right });
+
+        await Expect(Page.Locator(".ren-context-menu__item").First).ToBeVisibleAsync();
+        await Expect(Page.Locator("#report-settings-element-save")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod("without allow-save, saving isn't offered")]
+    public async Task WithoutAllowSaveSavingIsNotOffered()
+    {
+        await RouteSavedSettingsAsync();
+
+        await Ren.OpenAsync(Folder + "save-not-allowed.html");
+
+        await RightClickBackgroundAsync();
+
+        await Expect(Page.Locator("#report-edit-mode")).ToBeVisibleAsync();
+        await Expect(Page.Locator("#report-settings-element-save")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod("a save the endpoint refuses says it failed")]
+    public async Task ASaveTheEndpointRefusesSaysItFailed()
+    {
+        await RouteSavedSettingsAsync(postStatus: 500);
+
+        await Ren.OpenAsync(Folder + "save.html");
+
+        await RightClickBackgroundAsync();
+        await Page.Locator("#report-settings-element-save").ClickAsync();
+
+        await Expect(Page.GetByText("Failed to save report settings.")).ToBeVisibleAsync();
+    }
 }

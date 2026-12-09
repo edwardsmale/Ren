@@ -8,6 +8,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 
 - Offer "Edit mode" in the page's menu where there's no Edit toggle.
 - Let a popup be anchored to a corner of another visualisation, in its settings or by dragging it there in edit mode.
+- Add `allow-save` to `<ren-report-settings>`, to save settings back to `src` from the page's menu.
 
 ## 2.2.1 (2026-12-09)
 

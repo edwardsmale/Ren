@@ -3,6 +3,8 @@
  * settings rather than writing them into a settings script itself.  Each element is replaced by a
  * ".js-ren-report-settings" script holding the JSON the endpoint returns, or just removed if the
  * endpoint has none.  The page's settings are read only once these are in place (see Scanifier).
+ * An allow-save attribute lets the settings be saved back to the endpoint (see
+ * Ren.ReportSettingsElementSaver).
  */
 Ren.ReportSettingsElementLoader = (() => {
 
@@ -60,6 +62,10 @@ Ren.ReportSettingsElementLoader = (() => {
         try {
 
             if (!src) throw new Error("it has no src attribute");
+
+            if (element.hasAttribute("allow-save")) {
+                Ren.ReportSettingsElementSaver.allowSavingTo(src);
+            }
 
             const settingsJson = await fetchSettingsJson(src);
 

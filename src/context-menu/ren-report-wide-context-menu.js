@@ -168,6 +168,25 @@ Ren.ReportWideContextMenu = (() => {
             }
         }]);
 
+        // --- Save settings ---
+
+        // To the endpoint that gave them, where <ren-report-settings allow-save> allows it.
+        contextMenu.addMenuItems(body, [{
+            section: "Other",
+            text: "Save settings",
+            id: "report-settings-element-save",
+            visible: () => {
+
+                if (!Ren.ReportSettingsElementSaver.canSave()) return false;
+
+                return isPageOrTabBackgroundClick();
+            },
+            action: () => {
+
+                Ren.ReportSettingsElementSaver.save();
+            }
+        }]);
+
         // How a visualisation shown in a popup window sits, gathered into one item to keep the
         // menu short, and shown while any of them is.
         const windowMenuItems = [

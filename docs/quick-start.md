@@ -248,6 +248,13 @@ A few things to note:
   reads the page's settings, and puts what the endpoint returns in a settings element where the
   `<ren-report-settings>` was.  An endpoint with no settings for the page answers with not found,
   nothing, or `null`, and the element is just removed.
+- With `allow-save`, as in `<ren-report-settings src="/admin/products/settings" allow-save />`, the
+  settings can be saved back to the same endpoint, which is handy for a page that has no settings
+  store, like an admin page with a grid on it.  Right-clicking the page, rather than a
+  visualisation, offers "Save settings", which POSTs the settings to `src` as JSON, exactly as a
+  settings file holds them, so the endpoint can just write the request's body over the file it
+  gives.  A page without a report header has no Edit toggle, so the same menu turns edit mode on
+  there.
 - `js-ren-report-settings-file` marks the settings loaded from a saved file, as opposed to the ones the
   page was written with.  An embedded report's settings file is skipped, because the containing
   report's file already has its visualisations, and applying both would put two of each on the
