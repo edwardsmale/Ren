@@ -11,6 +11,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Let the stat bar be moved and resized, and add "Reset position" to its menu.
 - Show stat bars in front of filter modules.
 - Format SQL dates faster.
+- Fix selecting cells in hundreds of thousands of rows, which showed them unselected.
 
 ## 2.1.1 (2026-12-04)
 

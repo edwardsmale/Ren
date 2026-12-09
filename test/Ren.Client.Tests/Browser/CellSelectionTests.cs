@@ -75,6 +75,77 @@ public class CellSelectionTests : BrowserTest
         await element.DispatchEventAsync("mouseup", init);
     }
 
+    // Scrolls the first grid by the mouse wheel, with the mouse over the middle of it.
+    private async Task ScrollGridAsync(double deltaY)
+    {
+        var viewport = (await Ren.Report.Locator(".ren-grid-set__viewport").First.BoundingBoxAsync())!;
+
+        await Page.Mouse.MoveAsync(viewport.X + viewport.Width / 2, viewport.Y + viewport.Height / 2);
+        await Page.Mouse.WheelAsync(0, (float)deltaY);
+    }
+
+    [TestMethod("selecting a thousand rows of cells styles the rows in the page, and others as they are scrolled to")]
+    public async Task ASelectionStylesTheRowsInThePage()
+    {
+        // A thousand rows, of which a few dozen fit.
+        await Ren.OpenAsync("ported/LotsOfRowsTest01.html");
+
+        var categoryIndex = (await Ren.Report.CellIndexesAsync("Category", 2)).ColumnIndex;
+
+        await ClickCellAsync("Category", 2);
+        await ScrollGridAsync(100000);
+        await Poll(async () => (await Ren.Report.CellIndexesAsync(null, 1001)).RowIndex).ToBeGreaterThan(0);
+        await ClickCellAsync("Category", 1001, shiftKey: true);
+
+        var lastCell = Page.Locator(await Ren.Report.CellSelectorAsync("Category", 1001));
+
+        await Expect(lastCell).ToHaveCSSAsync("background-color", "rgb(223, 223, 223)");
+
+        // A rule each for the cells of the rows in the page, rather than one for each of the
+        // thousand rows.
+        var cellRuleCount = await Page.EvaluateAsync<int>("""
+            () => Array.from(document.querySelectorAll("style[class$='-cell-selection']"))
+                .reduce((count, style) => count + (style.textContent.match(/\.ren-c-\d+\.ren-r-\d+ \{ background/g) || []).length, 0)
+            """);
+
+        Expect(cellRuleCount).ToBeGreaterThan(0);
+        Expect(cellRuleCount).ToBeLessThan(400);
+
+        // Halfway up, among rows rendered only now.
+        var scrollHeight = await Ren.Report.Locator(".ren-grid-set__viewport").First.EvaluateAsync<double>("viewport => viewport.scrollHeight");
+
+        await ScrollGridAsync(-scrollHeight / 2);
+
+        // How many Category cells are in view, how many of them look selected, and the lowest of
+        // their row indexes.
+        Task<int[]> InViewAsync() => Page.EvaluateAsync<int[]>("""
+            ([scope, c]) => {
+
+                const viewport = document.querySelector(scope + " .ren-grid-set__viewport").getBoundingClientRect();
+                const cells = Array.from(document.querySelectorAll(`${scope} .ren-data-grid__cell.ren-c-${c}`))
+                    .filter(cell => {
+                        const box = cell.getBoundingClientRect();
+                        return box.height > 0 && box.top >= viewport.top && box.bottom <= viewport.bottom;
+                    })
+                    .filter(cell => !/\bren-r-[01]\b/.test(cell.className));
+                const rows = cells.map(cell => +/\bren-r-(\d+)\b/.exec(cell.className)[1]);
+                const selected = cells.filter(cell => getComputedStyle(cell).backgroundColor === "rgb(223, 223, 223)");
+
+                return [cells.length, selected.length, Math.min(...rows)];
+            }
+            """, new object[] { Ren.Report.ScopeSelector, categoryIndex });
+
+        await Poll(async () => (await InViewAsync())[2] is > 300 and < 700).ToBeTruthy();
+
+        // Off the grid, as the row under the mouse has a colour of its own.
+        await Page.Mouse.MoveAsync(0, 0);
+
+        var inView = await InViewAsync();
+
+        Expect(inView[0]).ToBeGreaterThan(10);
+        Expect(inView[1]).ToBe(inView[0]);
+    }
+
     private Task ExpectSelectedTextAsync(RenContext context, string expected) =>
         Poll(async () => Tsv(await context.SelectedTextAsync())).ToBe(Tsv(expected));
 

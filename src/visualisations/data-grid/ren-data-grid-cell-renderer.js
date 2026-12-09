@@ -113,8 +113,21 @@ Ren.DataGridCellRenderer = (
         }
 
         if (fragment.childNodes.length > 0) {
+
             dataGridSections.frozenLeftSection.appendChild(fragment);
+            dataGridCellSelection.onRowsRendered();
         }
+    };
+
+    /**
+     * Visits the indexes (including headings) of the rows in the page: the heading rows, which are
+     * always rendered, and the rows with a row heading.
+     */
+    const forEachRenderedRow = (callback) => {
+
+        for (let r = 0; r < tabularData.HeadingCount; r++) callback(r);
+
+        rowHeadingsRendered.forEach(callback);
     };
 
     const renderColumnHeadings = () => {
@@ -1508,6 +1521,7 @@ Ren.DataGridCellRenderer = (
 
     return {
         clearCache,
+        forEachRenderedRow,
         getRowIndexesIncHeadingsInView,
         initialrepaint,
         recordRenderedRows,

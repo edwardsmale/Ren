@@ -422,6 +422,9 @@ Ren.CreateDataGrid = (
         dataGridColumnLeftPositions
     );
 
+    // Only the rows in the page are styled as selected.
+    dataGridCellSelection.setRenderedRows(dataGridRenderer.forEachRenderedRow);
+
     const dataGridColumnDrag = Ren.DataGridColumnDrag(
         gridState,
         dataGridSections.dataGrid,

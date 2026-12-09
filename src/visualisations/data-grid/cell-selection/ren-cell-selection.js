@@ -97,7 +97,7 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         selection
     );
 
-    Ren.DataGridCellSelection_StyleUpdater(
+    const styleUpdater = Ren.DataGridCellSelection_StyleUpdater(
         dataGroupingSettings,
         dataGridGuid,
         selection,
@@ -409,6 +409,8 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         getSelectedCellsTsv,
         getColumnsText,
         addRowHeadingContextMenus,
+        setRenderedRows: styleUpdater.setRenderedRows,
+        onRowsRendered: styleUpdater.onRowsRendered,
         getSelectedColumnIndexes,
         getSelectedColumnIdsOrHeadings,
         getSelectedColumnDisplayHeadings,

@@ -6,7 +6,8 @@ Ren.DataGridCellSelection_OutlineStyles = (
     dataGroupingSettings,
     dataGridGuid,
     gridState,
-    firstLastCell) => {
+    firstLastCell,
+    getRowIndexesToStyle) => {
 
     const TOP = 1;
     const RIGHT = 2;
@@ -176,9 +177,7 @@ Ren.DataGridCellSelection_OutlineStyles = (
             const isFullHeight = extent.minY <= firstCell.y && extent.maxY >= lastCell.y;
             const isFullWidth = extent.minX <= firstCell.x && extent.maxX >= lastCell.x;
 
-            const rowIndexesIncHeadings = isFullHeight
-                ? null
-                : rectCalculator.getRectExtentRowIndexes(extent);
+            const rowIndexesIncHeadings = isFullHeight ? null : getRowIndexesToStyle(extent);
 
             if (isFullHeight) {
 

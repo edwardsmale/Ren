@@ -24,11 +24,37 @@ Ren.DataGridCellSelection_StyleUpdater = (
 
     const rectCalculator = Ren.DataGridCellSelection_RectCalculator(dataGroupingSettings);
 
+    // Visits the indexes (including headings) of the rows the grid has in the page, once the grid
+    // has given it (see setRenderedRows).
+    let forEachRenderedRow = null;
+
+    /**
+     * Gets the indexes (including headings) of the rows in the given extent that are styled: only
+     * those in the page, as a rule for each of a million selected rows makes a stylesheet longer
+     * than a string can be.  The selection is restyled as the grid renders more rows.
+     */
+    const getRowIndexesToStyle = (extent) => {
+
+        if (!forEachRenderedRow) return rectCalculator.getRectExtentRowIndexes(extent);
+
+        const rowIndexes = [];
+
+        forEachRenderedRow(r => {
+
+            const y = dataGroupingSettings.getRowY(r);
+
+            if (y >= extent.minY && y <= extent.maxY) rowIndexes.push(r);
+        });
+
+        return rowIndexes;
+    };
+
     const outlineStyles = Ren.DataGridCellSelection_OutlineStyles(
         dataGroupingSettings,
         dataGridGuid,
         gridState,
-        firstLastCell
+        firstLastCell,
+        getRowIndexesToStyle
     );
 
     /**
@@ -40,7 +66,7 @@ Ren.DataGridCellSelection_StyleUpdater = (
 
         if (rect.selectionType === "cell" || rect.selectionType === "column-v") {
 
-            const rowIndexesIncHeadings = rectCalculator.getRectExtentRowIndexes(rectExtent);
+            const rowIndexesIncHeadings = getRowIndexesToStyle(rectExtent);
 
             for (let x = rectExtent.minX; x <= rectExtent.maxX; x++) {
 
@@ -56,7 +82,7 @@ Ren.DataGridCellSelection_StyleUpdater = (
         }
         else if (rect.selectionType === "row") {
 
-            const rowIndexesIncHeadings = rectCalculator.getRectExtentRowIndexes(rectExtent);
+            const rowIndexesIncHeadings = getRowIndexesToStyle(rectExtent);
 
             for (let i = 0; i < rowIndexesIncHeadings.length; i++) {
 
@@ -130,4 +156,23 @@ Ren.DataGridCellSelection_StyleUpdater = (
 
         updateCellSelectionStyles(state);
     });
+
+    /**
+     * Restricts the selection's styles to the rows in the page, which the given function visits
+     * (see getRowIndexesToStyle).
+     */
+    const setRenderedRows = (forEach) => {
+
+        forEachRenderedRow = forEach;
+    };
+
+    /**
+     * Styles the selected cells of rows the grid has just rendered.
+     */
+    const onRowsRendered = () => updateCellSelectionStyles(state);
+
+    return {
+        setRenderedRows,
+        onRowsRendered
+    };
 };
