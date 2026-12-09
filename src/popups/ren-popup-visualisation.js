@@ -110,9 +110,13 @@ Ren.ShowPopupVisualisation = (visualisation, container) => {
 
     // Don't show the "Add to Report" button if the visualisation is ad hoc, since ad hoc
     // visualisations cannot be saved as part of report settings (although they are included in
-    // downloaded reports) so having an "Add to Report" button is misleading.
-    const showAddToReportButton = !visualisation.isAdHoc &&
-        document.querySelector(".ren-web-report-page");
+    // downloaded reports) so having an "Add to Report" button is misleading.  Shown on a web report
+    // page, and on a page that saves its settings to its <ren-report-settings> endpoint, such as an
+    // admin page, which has no web report page.
+    const showAddToReportButton = !visualisation.isAdHoc && (
+        !!document.querySelector(".ren-web-report-page") ||
+        Ren.ReportSettingsElementSaver.canSave()
+    );
 
     const showPopoutButton = visualisation.popupShowPopoutButton ?? false;
 

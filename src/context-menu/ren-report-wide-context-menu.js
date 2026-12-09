@@ -191,6 +191,31 @@ Ren.ReportWideContextMenu = (() => {
         // menu short, and shown while any of them is.
         const windowMenuItems = [
             {
+
+                // Pops the window in, as its "Add to report" button does, which is likewise
+                // offered only in edit mode.
+                text: "Add to report",
+                id: "visualisation-window-add-to-report",
+                visible: () => {
+
+                    const popupWindow = getContainingPopupWindow();
+
+                    if (!popupWindow) return false;
+                    if (!Ren.ReportEditModeModule.getIsEditableFor(popupWindow)) return false;
+
+                    if (popupWindow.classList.contains("ren-report-popup-window--popped-in")) {
+                        return false;
+                    }
+
+                    return !!getPopupWindowVisualisation()?.popup?.addToReportButton;
+                },
+                action: () => {
+
+                    getPopupWindowVisualisation()?.popup?.popIn();
+                }
+            },
+
+            {
                 text: "Convert to popup",
 
                 // Offered for a popped-in visualisation, and for any popup belonging to a tab: one

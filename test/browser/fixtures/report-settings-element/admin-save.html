@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Admin page - Ren test fixture</title>
+    <link href="/dist/ren.css" rel="stylesheet" />
+    <script src="/dist/ren.js"></script>
+</head>
+<body>
+    <!-- Laid out as an admin page is: no report context or web report page, just the elements. -->
+    <ren-grid src="/examples/data/sales.renpack"
+              data-format="renpack"
+              show-row-and-column-headings />
+
+    <ren-report-settings src="/test/browser/fixtures/report-settings-element/saved-settings" allow-save />
+
+    <div class="js-background" style="height: 200px"></div>
+</body>
+</html>

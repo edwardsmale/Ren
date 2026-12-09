@@ -170,4 +170,73 @@ public class ReportSettingsElementTests : BrowserTest
 
         await Expect(Page.GetByText("Failed to save report settings.")).ToBeVisibleAsync();
     }
+
+    // Opens the Product column's filter in a popup.  Filters.OpenColumnFilterAsync finds cells in a
+    // report context, which an admin page doesn't have.
+    private async Task OpenProductFilterAsync()
+    {
+        var headerCell = Page.Locator(".ren-data-grid__cell.ren-r-0")
+            .Filter(new() { Has = Page.Locator(".ren-data-grid__header-cell-value", new() { HasTextString = "Product" }) })
+            .First;
+
+        await headerCell.HoverAsync();
+        await headerCell.Locator(".qa-ren-down-arrow-button").ClickAsync();
+        await Page.Locator("#more-filter-options-menu-item").HoverAsync();
+        await Page.Locator("#more-filter-options-filter-data-rows-menu-item").ClickAsync();
+
+        await Expect(Page.Locator(".ren-report-popup-window")).ToHaveCountAsync(1);
+    }
+
+    // Popups are offered to be added to the report only in edit mode, which an admin page, having
+    // no Edit toggle, turns on from the page's root menu.
+    private async Task TurnOnEditModeAsync()
+    {
+        await RightClickBackgroundAsync();
+        await Page.Locator("#report-edit-mode").ClickAsync();
+        await Poll(() => Page.EvaluateAsync<bool>("() => window.Ren.ReportEditModeModule.getIsEditMode()")).ToBe(true);
+    }
+
+    // An admin page has no web report page, where popups are otherwise offered to be added to the
+    // report, but one that saves its settings to its <ren-report-settings> endpoint can keep them.
+    [TestMethod("with allow-save, a floating popup's Add to report button pops it in")]
+    public async Task WithAllowSaveTheAddToReportButtonPopsAPopupIn()
+    {
+        await RouteSavedSettingsAsync();
+
+        await Ren.OpenAsync(Folder + "admin-save.html");
+        await TurnOnEditModeAsync();
+        await OpenProductFilterAsync();
+
+        await Page.Locator(".qa-ren-popup-report-add-to-report-button").ClickAsync();
+
+        await Expect(Page.Locator(".ren-report-popup-window--popped-in")).ToHaveCountAsync(1);
+    }
+
+    [TestMethod("with allow-save, a floating popup's Window menu pops it in")]
+    public async Task WithAllowSaveTheWindowMenuPopsAPopupIn()
+    {
+        await RouteSavedSettingsAsync();
+
+        await Ren.OpenAsync(Folder + "admin-save.html");
+        await TurnOnEditModeAsync();
+        await OpenProductFilterAsync();
+
+        await Page.Locator(".ren-report-popup-window__title-bar-drag-handle").ClickAsync(new() { Button = Microsoft.Playwright.MouseButton.Right });
+        await Page.Locator("#visualisation-window").HoverAsync();
+        await Page.Locator("#visualisation-window-add-to-report").ClickAsync();
+
+        await Expect(Page.Locator(".ren-report-popup-window--popped-in")).ToHaveCountAsync(1);
+    }
+
+    [TestMethod("without allow-save, a floating popup isn't offered to be added to the report")]
+    public async Task WithoutAllowSaveAPopupIsNotOfferedToBeAdded()
+    {
+        await RouteSavedSettingsAsync();
+
+        await Ren.OpenAsync(Folder + "admin-save-not-allowed.html");
+        await TurnOnEditModeAsync();
+        await OpenProductFilterAsync();
+
+        await Expect(Page.Locator(".qa-ren-popup-report-add-to-report-button")).ToHaveCountAsync(0);
+    }
 }
