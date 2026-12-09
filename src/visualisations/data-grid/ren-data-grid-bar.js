@@ -8,8 +8,9 @@
  * @param {Function} options.onCreated - Called with the new visualisation before it is first
  *   placed, since placing either bar can depend on where the other is.
  * @param {Function} options.getPlacement - Returns the bar's {left, top, right, bottom} in pixels,
- *   leaving out the sides it isn't placed by, which are cleared.  Receives {topPos, height,
- *   isInPopup, popupHeight, onEditorPage}, where topPos is the top of the space beneath the grid.
+ *   leaving out the sides it isn't placed by, which are cleared, and its width where that is not
+ *   options.width.  Receives {topPos, height, isInPopup, popupHeight, onEditorPage}, where topPos
+ *   is the top of the space beneath the grid.
  */
 Ren.DataGrid_Bar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisualisation, options) => {
 
@@ -104,7 +105,7 @@ Ren.DataGrid_Bar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisualisati
         const style = element.style;
 
         style.position = "absolute";
-        style.width = options.width + "px";
+        style.width = (placement.width ?? options.width) + "px";
         style.height = height + "px";
         style.left = toPixels(placement.left);
         style.top = toPixels(placement.top);

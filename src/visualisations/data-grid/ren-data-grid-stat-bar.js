@@ -38,11 +38,13 @@ Ren.DataGrid_StatBar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisuali
             topPos = context.popupHeight - context.height - 22;
         }
 
+        // The bar is as wide as its values, at the right edge of the space it is placed in, so the
+        // space spans the grid: the bar ends at the grid's right edge, or where it is wider than
+        // the grid, starts at its left edge (see ren-stat-bar.scss).
         return {
-            left: wrapsBeneathPagingBar
-                ? 0
-                : Ren.DataGridPaging.getStatBarLeftPos(dataGrid, context.isInPopup),
-            top: topPos
+            left: 0,
+            top: topPos,
+            width: Ren.DataGridPaging.getStatBarRightPos(dataGrid, context.isInPopup)
         };
     };
 

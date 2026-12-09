@@ -2,13 +2,25 @@
 
 .ren-stat-bar
 {
+    display: flex;
     height: 100%;
 
+    // As wide as its values, at the right of the space it is placed in, which spans the grid: it
+    // grows and shrinks to the left, staying at the grid's right edge.  Where it is wider than the
+    // space, as the sums of large numbers can make it, the auto margin, which is never negative,
+    // starts it at the space's left edge and it extends to the right instead.
     &__container
     {
+        position: relative;
+        flex-shrink: 0;
+        margin-left: auto;
+        width: max-content;
         height: 100%;
         background-color: #F7F7F7;
         box-shadow: 2px 2px 2px 0px #7d7d7dc7;
+
+        // The space the bar is placed in lets clicks through, as the bar can be narrower.
+        pointer-events: auto;
     }
 
     &__contents
@@ -29,8 +41,24 @@
         align-items: center;
         flex-wrap: nowrap;
         flex-grow: 0;
+        column-gap: 1rem;
         width: 100%;
     }
+
+    // Never wrapped, as the bar is one line high and would hide the second.
+    &__value
+    {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+}
+
+// The space the bar is placed in spans the grid, so it lets clicks through, and only the bar takes
+// them.
+.ren-visualisation--stat-bar
+{
+    pointer-events: none;
 }
 
 .ren-report-editor
@@ -39,5 +67,17 @@
     {
         left: unset!important;
         right: 0!important;
+    }
+
+    // Placed by its right edge, at the page's, so where the bar is wider than the space it is
+    // placed in, it grows to the left rather than off the page.
+    .ren-stat-bar
+    {
+        justify-content: flex-end;
+    }
+
+    .ren-stat-bar__container
+    {
+        margin-left: 0;
     }
 }

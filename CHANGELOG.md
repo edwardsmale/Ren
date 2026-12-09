@@ -7,6 +7,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 ## Unreleased
 
 - Speed up the stat bar for large selections, and show Distinct only for one column.
+- Size the stat bar to fit its figures, and show "Rows: 1,234" when all rows are selected.
 
 ## 2.1.1 (2026-12-04)
 

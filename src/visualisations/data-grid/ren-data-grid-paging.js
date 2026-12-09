@@ -96,21 +96,23 @@ Ren.DataGridPaging = (() => {
     };
 
     /**
-     * Gets the left position of the stat bar, which sits at the bottom right of the datagrid.
+     * Gets the right position of the stat bar, which sits at the bottom right of the datagrid.
      */
-    const getStatBarLeftPos = (dataGrid, isInPopup) => {
+    const getStatBarRightPos = (dataGrid, isInPopup) => {
 
         const rightPos = Math.min(
             dataGrid.dimensions.dataGridWidth - 2,
             dataGrid.container.clientWidth
         );
 
-        let leftPos = rightPos - statBarWidth;
-
-        if (isInPopup) leftPos -= 30;
-
-        return Math.max(0, leftPos);
+        return isInPopup ? rightPos - 30 : rightPos;
     };
+
+    /**
+     * Gets the left position of the stat bar, were it its full width.
+     */
+    const getStatBarLeftPos = (dataGrid, isInPopup) =>
+        Math.max(0, getStatBarRightPos(dataGrid, isInPopup) - statBarWidth);
 
     /**
      * Gets a value indicating whether the stat bar would overlap the paging bar, and so wraps
@@ -120,6 +122,7 @@ Ren.DataGridPaging = (() => {
 
         if (!dataGrid.pagingBarVisualisation) return false;
         if (!gridSetVisualisation.statBar) return false;
+
         if (getPageSize(gridSetVisualisation) === null) return false;
 
         const statBarLeftPos = getStatBarLeftPos(dataGrid, isInPopup);
@@ -133,6 +136,7 @@ Ren.DataGridPaging = (() => {
         pageSizes,
         pagingBarWidth,
         statBarWidth,
+        getStatBarRightPos,
         disablePaging,
         enablePaging,
         getPageSize,

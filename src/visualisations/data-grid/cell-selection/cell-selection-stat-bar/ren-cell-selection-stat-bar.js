@@ -401,12 +401,19 @@ Ren.DataGridCellSelection_StatBar = (
                 excludeHeaderRows
             );
 
-            const rowPercentage = (selectedRowCount / rowCount * 100).toFixed(1);
+            if (selectedRowCount === rowCount) {
 
-            statBarValues.push(
-                `<span title="${rowPercentage}%">` +
-                `Rows: ${format(selectedRowCount)} / ${format(rowCount)}</span>`
-            );
+                statBarValues.push(`Rows: ${format(rowCount)}`);
+            }
+            else {
+
+                const rowPercentage = (selectedRowCount / rowCount * 100).toFixed(1);
+
+                statBarValues.push(
+                    `<span title="${rowPercentage}%">` +
+                    `Rows: ${format(selectedRowCount)} / ${format(rowCount)}</span>`
+                );
+            }
 
             if (selection.selectionType() === "cell" || selection.selectionType() === "column-v") {
 

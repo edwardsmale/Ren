@@ -19,9 +19,10 @@ Ren.StatBarStyleUpdater = (statBarVisualisation) => {
         const isDataGridVisible = activeDataGridGuid === statBarVisualisation.sourceVisualisationGuid;
 
         const statBarVisibility = (statBarVisualisation.gridSetVisualisation.statBar && isDataGridVisible) ? "visible" : "hidden";
-        const statBarPointerEvents = (statBarVisualisation.gridSetVisualisation.statBar && isDataGridVisible) ? "auto" : "none";
 
-        styles.push(` { visibility: ${statBarVisibility}; pointer-events: ${statBarPointerEvents} }`);
+        // A hidden bar is not clicked, and the space around a shown one lets clicks through (see
+        // ren-stat-bar.scss).
+        styles.push(` { visibility: ${statBarVisibility} }`);
 
         statBarStylesheet.updateIfChanged(styles);
     };
