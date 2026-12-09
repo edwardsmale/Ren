@@ -375,7 +375,7 @@ Ren.DataGridCellSelection_Find = (parts, updateUI) => {
         const start = group.containedRowIndexStart;
 
         for (let i = 0; i < group.containedRowIndexCount; i++) {
-            
+
             rowIndexSet.add(buffer[start + i]);
         }
 
