@@ -396,14 +396,8 @@ public class RelativePositionTests : BrowserTest
         await OpenFixtureAsync(DragFixture);
         await Expect(Page.Locator(".js-ren-report-edit-mode-module")).ToHaveCountAsync(0);
 
-        // Not in a visualisation's menu.
-        var popupWindow = (await Page.Locator(".ren-report-popup-window").BoundingBoxAsync())!;
-
-        await Page.Mouse.ClickAsync(
-            popupWindow.X + popupWindow.Width / 2,
-            popupWindow.Y + popupWindow.Height / 2,
-            new() { Button = Microsoft.Playwright.MouseButton.Right }
-        );
+        // Not on anything in a visualisation, such as a filter option.
+        await Page.Locator(Filters.FilterModuleOption).First.ClickAsync(new() { Button = Microsoft.Playwright.MouseButton.Right });
         await Expect(Page.Locator(".ren-context-menu__item").First).ToBeVisibleAsync();
         await Expect(Page.Locator("#report-edit-mode")).ToHaveCountAsync(0);
         await Page.Keyboard.PressAsync("Escape");
@@ -420,6 +414,27 @@ public class RelativePositionTests : BrowserTest
         await Page.Mouse.UpAsync();
 
         Expect(await EvaluateAsync<string>(Positioning)).ToMatch("^PositionedGrid BottomLeft ");
+    }
+
+    // A popped-in window outside edit mode shows no frame, so its empty parts look like the page.
+    [TestMethod("on a page with no edit mode toggle, right-clicking an empty part of a popup offers edit mode")]
+    public async Task AnEmptyPartOfAPopupsMenuTurnsEditModeOn()
+    {
+        await OpenFixtureAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        // Beside the filter module's item, which leaves the right of its window empty.
+        var popupWindow = (await Page.Locator(".ren-report-popup-window").BoundingBoxAsync())!;
+        var x = popupWindow.X + popupWindow.Width - 8;
+        var y = popupWindow.Y + popupWindow.Height / 2;
+
+        Expect(await Page.EvaluateAsync<string>(FormattableString.Invariant($"() => document.elementFromPoint({x}, {y}).className")))
+            .ToMatch("^ren-filter-module ");
+
+        await Page.Mouse.ClickAsync(x, y, new() { Button = Microsoft.Playwright.MouseButton.Right });
+        await Page.Locator("#report-edit-mode").ClickAsync();
+
+        await Poll(() => Page.EvaluateAsync<bool>("() => window.Ren.ReportEditModeModule.getIsEditMode()")).ToBe(true);
     }
 
     [TestMethod("dropping a popup after picking up a corner positions it relative to that corner")]

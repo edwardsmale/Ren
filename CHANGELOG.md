@@ -12,6 +12,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Offer "Add to report" in a popup's Window menu, and on pages with `allow-save`.
 - Leave an anchored popup where it is, unanchored, when its anchor is removed.
 - Offer "Stop anchoring" in an anchored popup's Window menu in edit mode.
+- Offer "Edit mode" and "Save settings" on empty parts of visualisations, not only the page.
 
 ## 2.2.1 (2026-12-09)
 

@@ -79,6 +79,40 @@ Ren.ReportWideContextMenu = (() => {
             return visualisationElement.contains(rightClickTarget()?.closest(".ren-tabbed-module"));
         };
 
+        /**
+         * Gets a value indicating whether the right-click was on an empty part of a visualisation
+         * or its popup window, rather than on anything in it: the window, its content container,
+         * the visualisation's element, or the element it draws everything else in (a filter
+         * module's background beside its items, say).  A popped-in window outside edit mode shows
+         * no frame, so its empty parts look like the page's.
+         */
+        const isVisualisationBackgroundClick = () => {
+
+            const target = rightClickTarget();
+
+            if (!target) return false;
+
+            if (target.classList.contains("ren-report-popup-window") ||
+                target.classList.contains("ren-report-popup-window__content-container")) {
+
+                return true;
+            }
+
+            const visualisationElement = getNearestVisualisationElement();
+
+            if (!visualisationElement) return false;
+
+            return target === visualisationElement ||
+                target === visualisationElement.firstElementChild;
+        };
+
+        /**
+         * Gets a value indicating whether the right-click was somewhere settings of the page as a
+         * whole are offered: its background, a tab's, or an empty part of a visualisation.
+         */
+        const isPageWideClick = () =>
+            isPageOrTabBackgroundClick() || isVisualisationBackgroundClick();
+
         // --- Standard windows items ---
 
         contextMenu.addMenuItems(body, menuItems);
@@ -160,7 +194,7 @@ Ren.ReportWideContextMenu = (() => {
 
                 if (!Ren.ReportEditModeModule.getIsToggleMissing()) return false;
 
-                return isPageOrTabBackgroundClick();
+                return isPageWideClick();
             },
             action: () => {
 
@@ -179,7 +213,7 @@ Ren.ReportWideContextMenu = (() => {
 
                 if (!Ren.ReportSettingsElementSaver.canSave()) return false;
 
-                return isPageOrTabBackgroundClick();
+                return isPageWideClick();
             },
             action: () => {
 
