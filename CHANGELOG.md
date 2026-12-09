@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Skip counting the stat bar's distinct values for selections wider than one column, or of everything.
+
 ## 2.2.0 (2026-12-09)
 
 - Speed up the stat bar for large selections, and show Distinct only for one column.

@@ -87,9 +87,21 @@ Ren.DataGridCellSelection_StatBar = (
 
         // Distinct values are counted only where the cells are all in one column: telling whether
         // a value of one column shows the same text as a value of another means formatting every
-        // value of both, which takes seconds for a million rows.
-        let firstSqlColIndex;
-        let isOneColumn = true;
+        // value of both, which takes seconds for a million rows.  Not for whole rows, or the whole
+        // grid, either.  Settled before the cells are visited, which they are a column at a time,
+        // so that the first column of a wider selection isn't counted for nothing.
+        let isCountingDistinctValues = false;
+
+        if (selection.selectionType() !== "row" && selection.selectionType() !== "all") {
+
+            const columnCount = selectedCellsCalculator.countSelectedColumns(
+                selection.state,
+                excludeTotalsRow,
+                excludeHeaderRows
+            );
+
+            isCountingDistinctValues = columnCount === 1;
+        }
 
         // The value format shared by every number summed, or null once two differ.
         let numFormat;
@@ -268,7 +280,7 @@ Ren.DataGridCellSelection_StatBar = (
                 addNumber(Ren.TextUtils.parseFloat(value), column.valueFormat);
             }
 
-            if (!isOneColumn) return;
+            if (!isCountingDistinctValues) return;
 
             const key = value == null || value === Ren.NullSentinel || value === ""
                 ? BLANK
@@ -297,15 +309,6 @@ Ren.DataGridCellSelection_StatBar = (
 
                 count++;
 
-                if (firstSqlColIndex === undefined) {
-
-                    firstSqlColIndex = sqlColIndex;
-                }
-                else if (sqlColIndex !== firstSqlColIndex) {
-
-                    isOneColumn = false;
-                }
-
                 const rowIndex = getDataRowIndex(y);
                 const plainColumn = rowIndex >= 0 ? getPlainColumn(sqlColIndex) : null;
 
@@ -322,7 +325,7 @@ Ren.DataGridCellSelection_StatBar = (
 
                 addNumber(cell.numValue, cell.valueFormat);
 
-                if (!isOneColumn) return;
+                if (!isCountingDistinctValues) return;
 
                 const cellTextWithBlank = (!textValue && textValue !== 0) ? "<blank>" : textValue;
 
@@ -444,8 +447,7 @@ Ren.DataGridCellSelection_StatBar = (
                 }
             }
 
-            if (selection.selectionType() !== "row" && selection.selectionType() !== "all" &&
-                isOneColumn) {
+            if (isCountingDistinctValues) {
 
                 const distinct = getDistinctValues();
 

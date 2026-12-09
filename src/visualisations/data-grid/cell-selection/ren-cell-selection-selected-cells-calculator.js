@@ -67,6 +67,46 @@ Ren.DataGridCellSelection_SelectedCellsCalculator = (tabularData, dataGroupingSe
     };
 
     /**
+     * Gets the number of columns with a cell that forEachSelectedCell visits, worked out from the
+     * rects' column ranges rather than from their cells, so it can be known before they're visited.
+     */
+    const countSelectedColumns = (state, excludeTotalsRow, excludeHeaderRows) => {
+
+        const totalsRowY = excludeTotalsRow ? dataGroupingSettings.totalsRowY() : null;
+        const columns = new Set();
+
+        const addRect = (rect) => {
+
+            if (!isCompleteRect(rect)) return;
+
+            const rectExtent = rectCalculator.getRectExtent(rect);
+
+            let minY = rectExtent.minY;
+
+            if (excludeHeaderRows && minY < tabularData.HeadingCount) {
+                minY = tabularData.HeadingCount;
+            }
+
+            if (minY > rectExtent.maxY) return;
+
+            // A rect of just the totals row has no cells to visit.
+            if (minY === rectExtent.maxY && minY === totalsRowY) return;
+
+            for (let x = rectExtent.minX; x <= rectExtent.maxX; x++) {
+
+                const sqlColIndex = dataGroupingSettings.getColIndex(x);
+
+                if (gridState.isColumnVisible(sqlColIndex)) columns.add(sqlColIndex);
+            }
+        };
+
+        addRect(state.dragRect);
+        state.selectedRects.forEach(addRect);
+
+        return columns.size;
+    };
+
+    /**
      * Gets the number of rows with a cell that forEachSelectedCell visits.  The rows are worked
      * out from the rects' row ranges rather than from their cells, which for a whole column of a
      * large grid would be millions of cells.
@@ -153,6 +193,7 @@ Ren.DataGridCellSelection_SelectedCellsCalculator = (tabularData, dataGroupingSe
     };
 
     return {
+        countSelectedColumns,
         countSelectedRows,
         forEachSelectedCell,
         getSelectedCells

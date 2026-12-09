@@ -140,6 +140,32 @@ public class DataGridBarsTests : BrowserTest
         Expect(await distinct.GetAttributeAsync("title")).ToBe(expectedDistinctTitle);
     }
 
+    // Distinct values are only counted for a selection within one column, as counting the first
+    // column of a wider one, before the second is reached, would be for nothing.
+    [TestMethod("the stat bar doesn't count distinct values across several columns")]
+    public async Task TheStatBarDoesNotCountDistinctValuesAcrossSeveralColumns()
+    {
+        await Ren.OpenAsync("stat-bar.html");
+        await Ren.Report.SelectColumnsAsync("Id", "CreatedOn With Null");
+
+        var values = Ren.Report.Locator(".ren-stat-bar__value");
+
+        await Expect(values.Filter(new() { HasTextString = "Sum:" })).ToBeVisibleAsync();
+        await Expect(values.Filter(new() { HasTextString = "Distinct:" })).ToHaveCountAsync(0);
+    }
+
+    [TestMethod("the stat bar doesn't count distinct values when everything is selected")]
+    public async Task TheStatBarDoesNotCountDistinctValuesWhenEverythingIsSelected()
+    {
+        await Ren.OpenAsync("stat-bar.html");
+        await Ren.Report.SelectAllAsync();
+
+        var values = Ren.Report.Locator(".ren-stat-bar__value");
+
+        await Expect(values.Filter(new() { HasTextString = "Rows:" })).ToBeVisibleAsync();
+        await Expect(values.Filter(new() { HasTextString = "Distinct:" })).ToHaveCountAsync(0);
+    }
+
     [TestMethod("the stat bar counts the selected rows out of all of them")]
     public async Task TheStatBarCountsTheSelectedRows()
     {
