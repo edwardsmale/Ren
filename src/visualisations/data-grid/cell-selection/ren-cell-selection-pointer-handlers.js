@@ -24,6 +24,32 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
     const isHeaderCell = (elem) =>
         elem.closest(".ren-data-grid__cell")?.classList?.contains("ren-h");
 
+    // Whether the cell the mouse was pressed on was the only one selected, so that releasing it
+    // there deselects it, rather than selecting it again.  A drag from it still selects.
+    let isPressOnOnlySelectedCell = false;
+
+    /**
+     * Gets a value indicating whether a rect's start and end are both the given cell.
+     */
+    const isRectOfCell = (rect, cell) => {
+
+        if (rect.startCell.x !== cell.x || rect.startCell.y !== cell.y) return false;
+
+        return rect.endCell.x === cell.x && rect.endCell.y === cell.y;
+    };
+
+    /**
+     * Gets a value indicating whether the given cell is selected, and nothing else is.
+     */
+    const isOnlySelectedCell = (cell) => {
+
+        const selectedRects = selection.selectedRects();
+
+        if (selectedRects.length !== 1) return false;
+
+        return isRectOfCell(selectedRects[0], cell);
+    };
+
     const dataGridColumnHeadingOnMouseDown = function (e) {
 
         if (e.button !== 0) return; // Left mouse button only.
@@ -167,6 +193,8 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
 
         const clickedCell = cellParser.toCell(this);
 
+        isPressOnOnlySelectedCell = false;
+
         if (e.shiftKey && !e.ctrlKey) {
 
             if (!isHeaderCell(e.target)) {
@@ -219,6 +247,10 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
             }
         }
         else {
+
+            if (!isHeaderCell(e.target)) {
+                isPressOnOnlySelectedCell = isOnlySelectedCell(clickedCell);
+            }
 
             selection.clearSelectedRects();
 
@@ -278,6 +310,22 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
 
         if (!selection.dragRect()) return;
         if (!selection.dragRectExtent()) return;
+
+        const dragRect = selection.dragRect();
+
+        // Clicking the only selected cell deselects it, leaving nothing selected.
+        if (isPressOnOnlySelectedCell && isRectOfCell(dragRect, dragRect.startCell)) {
+
+            isPressOnOnlySelectedCell = false;
+
+            selection.clearDragRect();
+            selection.isMouseDown(false);
+
+            updateUI({ isEndOfDrag: true });
+            return;
+        }
+
+        isPressOnOnlySelectedCell = false;
 
         const dragRectExtent = selection.dragRectExtent();
 

@@ -255,8 +255,9 @@ public class CellSelectionTests : BrowserTest
     {
         await OpenSortedAsync();
 
-        await ClickCellAsync("Name", 2);
-        await ExpectSelectedTextAsync(Ren.Report, "Alice");
+        // Sorting right-clicked Name 2, which selected it, so this starts from another cell.
+        await ClickCellAsync("Name", 3);
+        await ExpectSelectedTextAsync(Ren.Report, "Bob");
 
         await DragCellsAsync("Name", 5, "Name", 5);
         await ExpectSelectedTextAsync(Ren.Report, "David");
@@ -267,6 +268,44 @@ public class CellSelectionTests : BrowserTest
         // The column between the two is copied blank.
         await ClickCellAsync("Age", 2, ctrlKey: true);
         await ExpectSelectedTextAsync(Ren.Report, "03/01/2024 13:34:23||23");
+    }
+
+    [TestMethod("cells: clicking the only selected cell deselects it")]
+    public async Task ClickingTheOnlySelectedCellDeselectsIt()
+    {
+        await OpenSortedAsync();
+
+        await ClickCellAsync("Name", 3);
+        await ExpectSelectedTextAsync(Ren.Report, "Bob");
+
+        await ClickCellAsync("Name", 3);
+        await ExpectSelectedTextAsync(Ren.Report, "");
+
+        // And clicking it again selects it.
+        await ClickCellAsync("Name", 3);
+        await ExpectSelectedTextAsync(Ren.Report, "Bob");
+    }
+
+    [TestMethod("cells: dragging from the only selected cell selects the rectangle between")]
+    public async Task DraggingFromTheOnlySelectedCellSelectsTheRectangleBetween()
+    {
+        await OpenSortedAsync();
+
+        await ClickCellAsync("Name", 3);
+        await DragCellsAsync("Name", 3, "Name", 2);
+
+        await ExpectSelectedTextAsync(Ren.Report, "Alice\nBob");
+    }
+
+    [TestMethod("cells: clicking a cell of a larger selection selects just that cell")]
+    public async Task ClickingACellOfALargerSelectionSelectsJustThatCell()
+    {
+        await OpenSortedAsync();
+
+        await DragCellsAsync("Name", 2, "Name", 3);
+        await ClickCellAsync("Name", 2);
+
+        await ExpectSelectedTextAsync(Ren.Report, "Alice");
     }
 
     [TestMethod("cells: Shift-clicking selects the rectangle from the last cell")]

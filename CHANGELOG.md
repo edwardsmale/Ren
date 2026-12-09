@@ -7,6 +7,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 ## Unreleased
 
 - Skip counting the stat bar's distinct values for selections wider than one column, or of everything.
+- If only one cell is selected, and it is clicked, clear the selection.
 
 ## 2.2.0 (2026-12-09)
 
