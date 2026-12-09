@@ -9,7 +9,7 @@ Ren.PopupWindowOrder = (() => {
     // Popped-in popups ("on the page") occupy a lower band so they can never obscure a floating
     // popup.  This lets a floating window (e.g. the Load/Save report settings window) stay in front
     // of on-page modules that get recreated beneath it (e.g. filter modules rebuilt when settings
-    // load).
+    // load).  Stat bars sit between the two bands (see ren-stat-bar.scss).
     const PAGE_LAYER_BASE_Z_INDEX = 5000000;
 
     let nextZIndex = FLOATING_BASE_Z_INDEX;

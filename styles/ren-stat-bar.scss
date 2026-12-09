@@ -73,20 +73,19 @@
     }
 }
 
-// The space the bar is placed in spans the grid, so it lets clicks through, and only the bar takes
-// them.
+// In front of the grid, which a moved bar can be over, and of the filter modules and other popups
+// added to the report, which are numbered upwards from 5,000,000.  Behind the popups floating above
+// the page, numbered upwards from 5,555,555 (see ren-popup-window-order.js).
 .ren-visualisation--stat-bar
 {
     pointer-events: none;
+    z-index: 5550000;
 }
 
-// Moved by the reader, and so perhaps over the grid, and placed by its left edge, which stays where
-// it was put as the bar grows and shrinks.  Resized, it is as wide as it was made, but never
-// narrower than its values.
+// Moved by the reader, and placed by its left edge, which stays where it was put as the bar grows
+// and shrinks.  Resized, it is as wide as it was made, but never narrower than its values.
 .ren-visualisation--stat-bar-moved
 {
-    z-index: 2000;
-
     .ren-stat-bar__container
     {
         margin-left: 0;

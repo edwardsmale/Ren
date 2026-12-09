@@ -401,5 +401,44 @@ public class DataGridBarsTests : BrowserTest
         await Poll(StatBarBoxAsync).ToEqual(before);
     }
 
+    // Moves the popup window holding the filter module over the middle of the stat bar, and gets
+    // whether the stat bar is what is shown there.
+    private Task<bool> StatBarIsInFrontOfFilterModuleAsync(string window) =>
+        Page.EvaluateAsync<bool>("""
+            (windowSelector) => {
+
+                const window = document.querySelector(windowSelector);
+                const container = document.querySelector(".ren-stat-bar__container");
+
+                const statBarRect = container.getBoundingClientRect();
+                const windowRect = window.getBoundingClientRect();
+
+                const x = statBarRect.left + statBarRect.width / 2;
+                const y = statBarRect.top + statBarRect.height / 2;
+
+                window.style.left = (parseFloat(getComputedStyle(window).left) + x - windowRect.left - 10) + "px";
+                window.style.top = (parseFloat(getComputedStyle(window).top) + y - windowRect.top - 10) + "px";
+
+                return container.contains(document.elementFromPoint(x, y));
+            }
+            """, window);
+
+    [TestMethod("the stat bar is in front of a filter module added to the report, and behind a floating one")]
+    public async Task TheStatBarIsInFrontOfAFilterModuleAddedToTheReport()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Filters.OpenColumnFilterAsync(Ren, "Product Code");
+
+        Expect(await StatBarIsInFrontOfFilterModuleAsync(".ren-report-popup-window")).ToBe(false);
+
+        await Ren.Root.ClickAsync(".qa-ren-popup-report-add-to-report-button");
+
+        var poppedIn = ".ren-report-popup-window--popped-in";
+
+        await Expect(Ren.Root.Locator(poppedIn)).ToHaveCountAsync(1);
+
+        Expect(await StatBarIsInFrontOfFilterModuleAsync(poppedIn)).ToBe(true);
+    }
+
     private record LayoutBox(double X, double Y, double Width);
 }
