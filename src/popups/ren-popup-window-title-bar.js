@@ -225,6 +225,11 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
 
         const rect = _window.getBoundingClientRect();
 
+        // Started after the window is lifted out, so that its corners are measured where they
+        // are on screen.
+        const relativePositioningDrag =
+            Ren.PopupRelativePositioningDrag.begin(_window, e.clientX, e.clientY);
+
         const mouseOffsetX = e.clientX - rect.left;
         const mouseOffsetY = e.clientY - rect.top;
 
@@ -255,8 +260,29 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
             popup.hasBeenMoved = true;
             hasMovedDuringThisDrag = true;
 
-            // Highlights the tab content that dropping the popup would scope its visualisation to.
-            Ren.TabbedModulePopupDrop.updateDropTargetHighlight(_window);
+            if (relativePositioningDrag) {
+
+                relativePositioningDrag.move(
+                    e.clientX,
+                    e.clientY,
+                    newLeft - bodyScrollPos.left,
+                    newTop - bodyScrollPos.top
+                );
+            }
+
+            // Highlights the tab content that dropping the popup would scope its visualisation to,
+            // unless it is to be positioned relative to a corner instead.
+            if (relativePositioningDrag?.isPicked()) {
+
+                Ren.TabbedModulePopupDrop.clearDropTargetHighlight();
+            }
+            else {
+
+                Ren.TabbedModulePopupDrop.updateDropTargetHighlight(_window);
+            }
+
+            // Popups positioned relative to this one follow it.
+            Ren.PopupRelativePositioning.scheduleUpdate();
         };
 
         const mouseUpHandler = (e) => {
@@ -287,7 +313,18 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
                 clippingAncestors[index].element.style.overflow = clippingAncestors[index].originalOverflow;
             }
 
-            Ren.TabbedModulePopupDrop.dropPopup(_window);
+            const isPositionedRelatively = relativePositioningDrag
+                ? relativePositioningDrag.end()
+                : false;
+
+            if (isPositionedRelatively) {
+
+                Ren.TabbedModulePopupDrop.clearDropTargetHighlight();
+            }
+            else {
+
+                Ren.TabbedModulePopupDrop.dropPopup(_window);
+            }
 
             // Put where it now belongs straight away, as dropPopup's re-placing is asynchronous,
             // and meanwhile a move or resize of an outer popup would raise it above this one.

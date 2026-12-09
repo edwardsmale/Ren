@@ -252,6 +252,7 @@ Ren.TabbedModulePopupDrop = (() => {
 
     return {
         applyTabScoping,
+        clearDropTargetHighlight,
         updateDropTargetHighlight,
         dropPopup,
         getPagePopupsScopedToModule

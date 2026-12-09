@@ -1,0 +1,460 @@
+using System.Text.RegularExpressions;
+
+namespace Ren.Client.Tests.Browser;
+
+[TestClass]
+public class RelativePositionTests : BrowserTest
+{
+    private const string Fixture = "relative-position.html";
+    private const string DragFixture = "relative-position-drag.html";
+
+    // The filter module's window's top-left, as an offset from the grid's bottom-left.
+    private const string OffsetFromGridBottomLeft = """
+        () => {
+            const visualisations = Ren.VisualisationCollection.getVisualisations();
+            const grid = visualisations.find(v => v.settingsId === "PositionedGrid");
+            const filters = visualisations.find(v => v.visualisationTypeName === "FilterModule");
+            const gridRect = Ren.PopupRelativePositioning.getBoxRect(
+                Ren.PopupRelativePositioning.getBox(grid));;
+            const windowRect =
+                Ren.PopupRelativePositioning.getPopupWindow(filters).getBoundingClientRect();
+            return Math.round(windowRect.left - gridRect.left) + "," +
+                Math.round(windowRect.top - gridRect.bottom);
+        }
+        """;
+
+    // How the filter module is positioned, as its settings say.
+    private const string Positioning = """
+        () => {
+            const filters = Ren.VisualisationCollection.getVisualisations()
+                .find(v => v.visualisationTypeName === "FilterModule");
+            return (filters.positionedRelativeTo ?? "page") + " " +
+                (filters.positionedRelativeToCorner ?? "-") + " " +
+                Math.round(parseFloat(filters.popupLeft)) + "," +
+                Math.round(parseFloat(filters.popupTop));
+        }
+        """;
+
+    // A point on screen, as "x,y": a corner of the grid, or the middle of the filter module's
+    // window's drag handle.
+    private const string Point = """
+        (what) => {
+            const visualisations = Ren.VisualisationCollection.getVisualisations();
+            if (what === "handle") {
+                const filters = visualisations.find(v => v.visualisationTypeName === "FilterModule");
+                const handle = Ren.PopupRelativePositioning.getPopupWindow(filters)
+                    .querySelector(".ren-report-popup-window__title-bar-drag-handle");
+                const rect = handle.getBoundingClientRect();
+                return (rect.left + rect.width / 2) + "," + (rect.top + rect.height / 2);
+            }
+            const grid = visualisations.find(v => v.settingsId === "PositionedGrid");
+            const rect = Ren.PopupRelativePositioning.getBoxRect(
+                Ren.PopupRelativePositioning.getBox(grid));;
+            const point = Ren.PopupRelativePositioning.getCornerPoint(rect, what);
+            return point.x + "," + point.y;
+        }
+        """;
+
+    private async Task<(float X, float Y)> PointAsync(string what)
+    {
+        var parts = (await EvaluateAsync<string>(Point, what)).Split(',');
+
+        return (float.Parse(parts[0]), float.Parse(parts[1]));
+    }
+
+    private async Task OpenFixtureAsync(string fixture)
+    {
+        await Ren.OpenAsync(fixture);
+        await Expect(Page.Locator(".ren-filter-module")).ToHaveCountAsync(1);
+    }
+
+    // Corners are offered only in the report's edit mode, and only then can a popped-in window be
+    // dragged, so this puts the report header and its Edit toggle on the page, which a fixture
+    // page doesn't have, and clicks it.
+    private async Task EnableEditModeAsync()
+    {
+        await Page.EvaluateAsync("() => window.Ren.ReportHeaderModule.initialise('body')");
+        await Page.Locator(".ren-report-header-module").WaitForAsync(new() { State = Microsoft.Playwright.WaitForSelectorState.Attached });
+        await Page.EvaluateAsync("() => window.Ren.ReportEditModeModule.initialise()");
+
+        await Page.Locator(".js-ren-report-edit-mode-module").ClickAsync();
+        await Poll(() => Page.EvaluateAsync<bool>("() => window.Ren.ReportEditModeModule.getIsEditMode()")).ToBe(true);
+    }
+
+    // Pops the filter module's window out, as only a floating window has the buttons to maximise
+    // and minimise it.
+    private async Task PopOutAsync()
+    {
+        await Page.EvaluateAsync("""
+            () => Ren.VisualisationCollection.getVisualisations()
+                .find(v => v.visualisationTypeName === "FilterModule").popup.revertPopIn()
+            """);
+        await Expect(Page.Locator(".ren-report-popup-window--popped-in")).ToHaveCountAsync(0);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+    }
+
+    private async Task OpenForDraggingAsync(string fixture)
+    {
+        await OpenFixtureAsync(fixture);
+        await EnableEditModeAsync();
+    }
+
+    private async Task StartDragAsync()
+    {
+        var handle = await PointAsync("handle");
+
+        await Page.Mouse.MoveAsync(handle.X, handle.Y);
+        await Page.Mouse.DownAsync();
+    }
+
+    // Drags the mouse onto a corner of the grid, then away from it to the given offset.
+    private async Task DragOverCornerAsync(string corner, float awayX, float awayY)
+    {
+        var point = await PointAsync(corner);
+
+        await Page.Mouse.MoveAsync(point.X, point.Y, new() { Steps = 10 });
+        await Page.Mouse.MoveAsync(point.X + awayX, point.Y + awayY, new() { Steps = 5 });
+    }
+
+    [TestMethod("a popup positioned relative to a corner opens at its offset from it")]
+    public async Task PopupOpensAtItsOffsetFromTheCorner()
+    {
+        await OpenFixtureAsync(Fixture);
+
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+    }
+
+    [TestMethod("a popup positioned relative to a corner is hidden until the other has rendered")]
+    public async Task PopupIsHiddenUntilTheOtherHasRendered()
+    {
+        // The data is held back, so the grid can't render, while the filter module's window opens.
+        var releaseData = new TaskCompletionSource();
+
+        await Page.RouteAsync(url => url.EndsWith("/data/StackedFilters"), async route =>
+        {
+            await releaseData.Task;
+            await route.ContinueAsync();
+        });
+
+        await Page.GotoAsync("/test/browser/fixtures/" + Fixture);
+
+        var popupWindow = Page.Locator(".ren-report-popup-window");
+
+        await Expect(popupWindow).ToHaveCountAsync(1);
+        await Expect(popupWindow).ToHaveClassAsync(new Regex("ren-report-popup-window--awaiting-anchor"));
+        await Expect(popupWindow).ToBeHiddenAsync();
+
+        releaseData.SetResult();
+
+        await Expect(Page.Locator(".ren-filter-module")).ToBeVisibleAsync();
+        await Expect(popupWindow).Not.ToHaveClassAsync(new Regex("ren-report-popup-window--awaiting-anchor"));
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+    }
+
+    [TestMethod("a popup positioned relative to a corner isn't seen to move as the other settles")]
+    public async Task PopupIsNotSeenToMoveAsTheOtherSettles()
+    {
+        // Records where the window is in each frame in which it can be seen, for the first two
+        // seconds, over which the grid's stat bar renders after the grid, making it taller.
+        await Page.AddInitScriptAsync("""
+            window.relativePositionTops = [];
+            const start = performance.now();
+            const record = () => {
+                const popupWindow = document.querySelector(".ren-report-popup-window");
+                if (popupWindow &&
+                    !popupWindow.classList.contains("ren-report-popup-window--awaiting-anchor")) {
+                    const top = Math.round(popupWindow.getBoundingClientRect().top);
+                    if (!window.relativePositionTops.includes(top)) {
+                        window.relativePositionTops.push(top);
+                    }
+                }
+                if (performance.now() - start < 2000) requestAnimationFrame(record);
+            };
+            requestAnimationFrame(record);
+            """);
+
+        await OpenFixtureAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+        await Page.WaitForTimeoutAsync(2000);
+
+        Expect(await EvaluateAsync<int[]>("() => window.relativePositionTops")).ToHaveLength(1);
+    }
+
+    // How far, in whole pixels, the report context's bottom is below the filter module's window's.
+    private const string ReportContextBelowWindow = """
+        () => {
+            const filters = Ren.VisualisationCollection.getVisualisations()
+                .find(v => v.visualisationTypeName === "FilterModule");
+            const windowRect =
+                Ren.PopupRelativePositioning.getPopupWindow(filters).getBoundingClientRect();
+            const reportContextRect =
+                document.querySelector(".js-ren-report-context").getBoundingClientRect();
+            return Math.round(reportContextRect.bottom - windowRect.bottom);
+        }
+        """;
+
+    [TestMethod("a popped-in popup positioned relative to a corner has room made for it, and a gap below it")]
+    public async Task PoppedInPopupHasRoomMadeForIt()
+    {
+        await OpenFixtureAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        await Poll(() => EvaluateAsync<int>(ReportContextBelowWindow)).ToBe(16);
+    }
+
+    [TestMethod("the room made for a popup positioned relative to a corner is given back as it moves up")]
+    public async Task RoomIsGivenBackAsThePopupMovesUp()
+    {
+        await OpenFixtureAsync(Fixture);
+        await Poll(() => EvaluateAsync<int>(ReportContextBelowWindow)).ToBe(16);
+
+        await Page.EvaluateAsync("""
+            () => {
+                const filters = Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.visualisationTypeName === "FilterModule");
+                filters.popupTop = -150;
+                Ren.PopupRelativePositioning.scheduleUpdate();
+            }
+            """);
+
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,-150");
+        await Poll(() => EvaluateAsync<int>(ReportContextBelowWindow)).ToBeGreaterThan(16);
+    }
+
+    [TestMethod("a popup positioned relative to a corner follows it as the other grows")]
+    public async Task PopupFollowsTheCornerAsTheOtherGrows()
+    {
+        await OpenFixtureAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        await Page.EvaluateAsync("""
+            () => {
+                const grid = Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.settingsId === "PositionedGrid");
+                const box = Ren.PopupRelativePositioning.getBox(grid);
+                box.style.height = (box.getBoundingClientRect().height + 80) + "px";
+            }
+            """);
+
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+    }
+
+    [TestMethod("resizing a popup positioned relative to a corner by its left edge keeps it where it is")]
+    public async Task ResizingByTheLeftEdgeKeepsTheNewOffset()
+    {
+        await OpenForDraggingAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        var handle = (await Page.Locator(".ren-report-popup-window__resize-handle--left").First.BoundingBoxAsync())!;
+        var x = handle.X + handle.Width / 2;
+        var y = handle.Y + handle.Height / 2;
+
+        await Page.Mouse.MoveAsync(x, y);
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(x + 40, y, new() { Steps = 5 });
+        await Page.Mouse.UpAsync();
+
+        // As far as the window's least width lets it go, and kept there rather than put back.
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).Not.ToBe("5,20");
+        var offset = await EvaluateAsync<string>(OffsetFromGridBottomLeft);
+        await Page.WaitForTimeoutAsync(500);
+        Expect(await EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe(offset);
+        Expect(await EvaluateAsync<string>(Positioning)).ToBe("PositionedGrid BottomLeft " + offset);
+    }
+
+    [TestMethod("a maximised popup positioned relative to a corner stays maximised, and is put back by it when restored")]
+    public async Task MaximisingLeavesTheWindowMaximised()
+    {
+        await OpenForDraggingAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        await PopOutAsync();
+
+        var maximiseButton = Page.Locator(".ren-report-popup-window__maximise-button").First;
+
+        await maximiseButton.ClickAsync();
+        await Expect(Page.Locator(".ren-report-popup-window--maximised")).ToHaveCountAsync(1);
+
+        var maximised = await EvaluateAsync<string>(OffsetFromGridBottomLeft);
+        Expect(maximised).Not.ToBe("5,20");
+        await Page.WaitForTimeoutAsync(500);
+        Expect(await EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe(maximised);
+
+        await maximiseButton.ClickAsync();
+
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+        Expect(await EvaluateAsync<string>(Positioning)).ToBe("PositionedGrid BottomLeft 5,20");
+    }
+
+    [TestMethod("a minimised popup positioned relative to a corner stays minimised, and is put back by it when restored")]
+    public async Task MinimisingLeavesTheWindowMinimised()
+    {
+        await OpenForDraggingAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        await PopOutAsync();
+
+        var minimiseButton = Page.Locator(".ren-report-popup-window__minimise-button").First;
+
+        await minimiseButton.ClickAsync();
+        await Expect(Page.Locator(".ren-report-popup-window--minimised")).ToHaveCountAsync(1);
+
+        var minimised = await EvaluateAsync<string>(OffsetFromGridBottomLeft);
+        Expect(minimised).Not.ToBe("5,20");
+        await Page.WaitForTimeoutAsync(500);
+        Expect(await EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe(minimised);
+
+        await minimiseButton.ClickAsync();
+
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+        Expect(await EvaluateAsync<string>(Positioning)).ToBe("PositionedGrid BottomLeft 5,20");
+    }
+
+    [TestMethod("dragging over a corner shows its circle picked up and an arrow")]
+    public async Task DraggingOverACornerPicksItUp()
+    {
+        await OpenForDraggingAsync(DragFixture);
+
+        await StartDragAsync();
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle")).Not.ToHaveCountAsync(0);
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle--picked")).ToHaveCountAsync(0);
+
+        await DragOverCornerAsync("BottomRight", 40, 30);
+
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle--picked")).ToHaveCountAsync(1);
+        await Expect(Page.Locator(".ren-relative-position-overlay__arrow-line")).ToBeVisibleAsync();
+
+        await Page.Mouse.UpAsync();
+
+        await Expect(Page.Locator(".ren-relative-position-overlay")).ToHaveCountAsync(0);
+    }
+
+    // A grid's element is as wide as the page, however narrow the grid.
+    [TestMethod("the circles at a grid's right corners are at the right of the grid, not of the page")]
+    public async Task RightCornerCirclesAreAtTheGridsRight()
+    {
+        await OpenForDraggingAsync(DragFixture);
+
+        var gridRight = await Page.EvaluateAsync<int>("""
+            () => {
+                const grid = Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.settingsId === "PositionedGrid");
+                const box = Ren.PopupRelativePositioning.getBox(grid);
+                return Math.round(box.querySelector(".ren-visualisation__viewport").getBoundingClientRect().right);
+            }
+            """);
+        var pageWidth = await Page.EvaluateAsync<int>("() => document.documentElement.clientWidth");
+        Expect(gridRight).ToBeLessThan(pageWidth - 100);
+
+        await StartDragAsync();
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle")).Not.ToHaveCountAsync(0);
+
+        var rightmost = await Page.EvaluateAsync<int>("""
+            () => Math.round(Math.max(...[...document.querySelectorAll(".ren-relative-position-overlay__circle")]
+                .map(circle => parseFloat(circle.style.left))))
+            """);
+
+        await Page.Mouse.UpAsync();
+
+        Expect(rightmost).ToBe(gridRight);
+    }
+
+    [TestMethod("on a page with no edit mode toggle, the page's root menu turns edit mode on")]
+    public async Task OnAPageWithNoEditModeToggleTheRootMenuTurnsEditModeOn()
+    {
+        // A fixture page has no report header, so nowhere for the toggle.
+        await OpenFixtureAsync(DragFixture);
+        await Expect(Page.Locator(".js-ren-report-edit-mode-module")).ToHaveCountAsync(0);
+
+        // Not in a visualisation's menu.
+        var popupWindow = (await Page.Locator(".ren-report-popup-window").BoundingBoxAsync())!;
+
+        await Page.Mouse.ClickAsync(
+            popupWindow.X + popupWindow.Width / 2,
+            popupWindow.Y + popupWindow.Height / 2,
+            new() { Button = Microsoft.Playwright.MouseButton.Right }
+        );
+        await Expect(Page.Locator(".ren-context-menu__item").First).ToBeVisibleAsync();
+        await Expect(Page.Locator("#report-edit-mode")).ToHaveCountAsync(0);
+        await Page.Keyboard.PressAsync("Escape");
+
+        await Page.Locator(".js-background").ClickAsync(new() { Button = Microsoft.Playwright.MouseButton.Right });
+        await Page.Locator("#report-edit-mode").ClickAsync();
+
+        await Poll(() => Page.EvaluateAsync<bool>("() => window.Ren.ReportEditModeModule.getIsEditMode()")).ToBe(true);
+
+        await StartDragAsync();
+        await DragOverCornerAsync("BottomLeft", 30, 40);
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle--picked")).ToHaveCountAsync(1);
+
+        await Page.Mouse.UpAsync();
+
+        Expect(await EvaluateAsync<string>(Positioning)).ToMatch("^PositionedGrid BottomLeft ");
+    }
+
+    [TestMethod("dropping a popup after picking up a corner positions it relative to that corner")]
+    public async Task DroppingPositionsRelativeToTheCorner()
+    {
+        await OpenForDraggingAsync(DragFixture);
+
+        await StartDragAsync();
+        await DragOverCornerAsync("BottomLeft", 30, 40);
+        await Page.Mouse.UpAsync();
+
+        var positioning = await EvaluateAsync<string>(Positioning);
+        Expect(positioning).ToMatch("^PositionedGrid BottomLeft ");
+
+        // The offset saved is where the window is from the corner.
+        var offset = await EvaluateAsync<string>(OffsetFromGridBottomLeft);
+        Expect(positioning).ToBe("PositionedGrid BottomLeft " + offset);
+    }
+
+    [TestMethod("returning to a picked-up corner's circle puts it down again")]
+    public async Task ReturningToThePickedCornerPutsItDown()
+    {
+        await OpenForDraggingAsync(DragFixture);
+
+        await StartDragAsync();
+        await DragOverCornerAsync("BottomLeft", 60, 60);
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle--picked")).ToHaveCountAsync(1);
+
+        await DragOverCornerAsync("BottomLeft", 60, 60);
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle--picked")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".ren-relative-position-overlay__arrow-line")).Not.ToBeVisibleAsync();
+
+        await Page.Mouse.UpAsync();
+
+        Expect(await EvaluateAsync<string>(Positioning)).ToMatch("^page - ");
+    }
+
+    [TestMethod("dragging a positioned popup without changing corner keeps it there at its new offset")]
+    public async Task DraggingAPositionedPopupKeepsItsCorner()
+    {
+        await OpenForDraggingAsync(Fixture);
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("5,20");
+
+        var handle = await PointAsync("handle");
+
+        await StartDragAsync();
+        await Expect(Page.Locator(".ren-relative-position-overlay__circle--picked")).ToHaveCountAsync(1);
+
+        await Page.Mouse.MoveAsync(handle.X + 50, handle.Y + 60, new() { Steps = 10 });
+        await Page.Mouse.UpAsync();
+
+        Expect(await EvaluateAsync<string>(Positioning)).ToBe("PositionedGrid BottomLeft 55,80");
+        await Poll(() => EvaluateAsync<string>(OffsetFromGridBottomLeft)).ToBe("55,80");
+    }
+
+    [TestMethod("a popup positioned relative to a corner is saved with it")]
+    public async Task PositioningIsSaved()
+    {
+        await OpenFixtureAsync(Fixture);
+
+        var visualisation = (await Ren.SavedSettingsAsync())!["visualisations"]![0]!;
+
+        Expect((string?)visualisation["positionedRelativeTo"]).ToBe("PositionedGrid");
+        Expect((string?)visualisation["positionedRelativeToCorner"]).ToBe("BottomLeft");
+        Expect((int?)visualisation["popupLeft"]).ToBe(5);
+        Expect((int?)visualisation["popupTop"]).ToBe(20);
+    }
+}

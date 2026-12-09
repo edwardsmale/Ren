@@ -103,6 +103,16 @@ Ren.VisualisationTypes_CommonOptions = [{
     isVirtual: "Boolean",
 
     /**
+     * The key of the visualisation a popup is positioned relative to: its <ren-*> element's ID,
+     * or one made as the visualisationProperties keys are.  With positionedRelativeToCorner, the
+     * popup's popupLeft and popupTop are its top-left's offset from that corner of it.
+     */
+    positionedRelativeTo: "String",
+
+    // TopLeft, TopRight, BottomLeft or BottomRight.  See positionedRelativeTo.
+    positionedRelativeToCorner: "String",
+
+    /**
      * When true, a popup fitted to its content exactly that opens too near the bottom of the
      * viewport to show all of it is moved up, rather than shortened.
      */

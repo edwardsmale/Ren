@@ -13,6 +13,22 @@ Ren.PopupWindow_TitleBarResizeButtons = (() => {
         let isMinimised = false;
         let storedDimensions = null;
 
+        // The window is marked as maximised or minimised too, for what positions it, which
+        // leaves it where these put it (see Ren.PopupRelativePositioning).
+        const setIsMaximised = (value) => {
+
+            isMaximised = value;
+            titleBar.maximiseButton.classList.toggle("ren-maximised", value);
+            _window.classList.toggle("ren-report-popup-window--maximised", value);
+        };
+
+        const setIsMinimised = (value) => {
+
+            isMinimised = value;
+            titleBar.minimiseButton.classList.toggle("ren-minimised", value);
+            _window.classList.toggle("ren-report-popup-window--minimised", value);
+        };
+
         const storeRestoreDimensions = () => {
 
             storedDimensions = _window.getBoundingClientRect();
@@ -67,19 +83,15 @@ Ren.PopupWindow_TitleBarResizeButtons = (() => {
 
                     Ren.Messages.Events.popupResized.notify();
 
-                    isMaximised = true;
-                    titleBar.maximiseButton.classList.add("ren-maximised");
-
-                    isMinimised = false;
-                    titleBar.minimiseButton.classList.remove("ren-minimised");
+                    setIsMaximised(true);
+                    setIsMinimised(false);
 
                     if (isLeftMouseButton) Ren.PopupWindowOrder.bringToFront(_window);
                 }
                 else {
 
                     restoreDimensions();
-                    isMaximised = false;
-                    titleBar.maximiseButton.classList.remove("ren-maximised");
+                    setIsMaximised(false);
                 }
             };
 
@@ -104,17 +116,13 @@ Ren.PopupWindow_TitleBarResizeButtons = (() => {
                     _window.style.width = "150px";
                     _window.style.height = "25px";
 
-                    isMinimised = true;
-                    titleBar.minimiseButton.classList.add("ren-minimised");
-
-                    isMaximised = false;
-                    titleBar.maximiseButton.classList.remove("ren-maximised");
+                    setIsMinimised(true);
+                    setIsMaximised(false);
                 }
                 else {
 
                     restoreDimensions();
-                    isMinimised = false;
-                    titleBar.minimiseButton.classList.remove("ren-minimised");
+                    setIsMinimised(false);
                 }
 
                 const rect = _window.getBoundingClientRect();

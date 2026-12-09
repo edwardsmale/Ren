@@ -330,6 +330,15 @@ $title-bar-height-thin: 0.5rem;
         visibility: hidden; /* Hide the convert to popup button when the window is popped in. */
     }
 
+    // Positioned relative to a visualisation still to render (see Ren.PopupRelativePositioning).
+    // Hidden rather than taken out of the layout, so it can still be measured, and its descendants
+    // too, as some are made visible below.
+    &--awaiting-anchor,
+    &--awaiting-anchor *
+    {
+        visibility: hidden !important;
+    }
+
     &--popped-in
     {
         border-color: $window-popped-in-border-colour;

@@ -42,13 +42,19 @@ Ren.ShowPopupVisualisation = (visualisation, container) => {
         notifyVisualisationContainerResize();
     }, 200);
 
+    // A popup positioned relative to another visualisation stores its offset from that, which a
+    // drag's end sets, rather than where it is on the page.
     const onMoveLeft = (left) => {
+
+        if (Ren.PopupRelativePositioning.isRelativelyPositioned(visualisation)) return;
 
         visualisation.visualisationLeft = Math.round(left);
         visualisation.popupLeft = Math.round(left);
     };
 
     const onMoveTop = (top) => {
+
+        if (Ren.PopupRelativePositioning.isRelativelyPositioned(visualisation)) return;
 
         visualisation.visualisationTop = Math.round(top);
         visualisation.popupTop = Math.round(top);
@@ -186,6 +192,10 @@ Ren.ShowPopupVisualisation = (visualisation, container) => {
     );
 
     visualisation.popup = popup;
+
+    if (Ren.PopupRelativePositioning.isRelativelyPositioned(visualisation)) {
+        Ren.PopupRelativePositioning.hideUntilPositioned(visualisation);
+    }
 
     // Expose a method to notify about container resize without updating the visualisation
     // dimensions.  This is used when loading from saved settings to ensure charts scale to fill the

@@ -1,0 +1,59 @@
+{
+    "settingsVersion": "Elk",
+    "dataGroupingSettings": {
+        "StackedFilters": {
+            "groupings": {
+                "entries": [
+                    {
+                        "groupByColumns": []
+                    }
+                ]
+            }
+        }
+    },
+    "gridState": {
+        "StackedFilters": {
+            "showRowAndColumnHeadings": true
+        }
+    },
+    "visualisations": [
+        {
+            "visualisationTypeName": "FilterModule",
+            "sqlFilename": "StackedFilters",
+            "dataSourceUri": "/test/browser/fixtures/ported/data/StackedFilters",
+            "reportContext": {
+                "reportContextGuid": "report-context-RelativePositionDrag",
+                "reportName": "RelativePositionDrag"
+            },
+            "dataGroupingSettingsGroup": "report-context-RelativePositionDrag StackedFilters 1[1]",
+            "gridStateGroup": "report-context-RelativePositionDrag StackedFilters 1[1]",
+            "visualisationSettingsGroup": "FilterModule-RelativePositionDrag",
+            "filterGroup": "report-context-RelativePositionDrag StackedFilters 1[1]",
+            "sourceDataGroupingSettingsGroup": "StackedFilters",
+            "clientSide": true,
+            "dataTabIndex": 1,
+            "columnOverrides": {
+                "Brand": {
+                    "included": true
+                }
+            },
+            "fillAvailableSpace": true,
+            "fitPopupToContentExactly": true,
+            "isInsidePopup": true,
+            "isPopup": true,
+            "popupIsPoppedIn": true,
+            "popupTitle": "Filters",
+            "popupLeft": "700px",
+            "popupTop": "450px",
+            "popupWidth": "300px",
+            "popupHeight": "250px",
+            "showRightClickHint": false,
+            "verticalScrollbar": true,
+            "visualisationLeft": "700px",
+            "visualisationTop": "450px",
+            "visualisationWidth": "300px",
+            "visualisationHeight": "234px",
+            "tabularDataTransformers": []
+        }
+    ]
+}
