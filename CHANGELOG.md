@@ -8,6 +8,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 
 - Add "Expand initially if only row" to the grouping menu, to expand a group that is the only row in its parent group.
 - Add more task statuses to task tiles, such as "Decision", "Next phase" and "Out of scope".
+- Let task board lanes be collapsed and expanded, with a summary to show while collapsed.
 
 ## 2.3.0 (2026-12-10)
 

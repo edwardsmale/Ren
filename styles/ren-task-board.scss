@@ -187,9 +187,22 @@
     grid-template-columns: var(--ren-task-board-grid-columns);
     column-gap: 1rem;
 
+    // The heading, and the [-] or [+] that collapses or expands the lane after it, level with
+    // the heading's text however a report pads it.  On the row's baseline, which the summary
+    // shares.
+    &__heading-row
+    {
+        display: flex;
+        align-items: baseline;
+        align-self: baseline;
+        gap: 0.375rem;
+        min-width: 0;
+    }
+
     &__heading
     {
-        align-self: start;
+        flex: 1 1 auto;
+        min-width: 0;
         min-height: 1.2em;
         margin-top: 0.75rem;
         padding: 0.3rem 0.6rem;
@@ -200,12 +213,29 @@
         font-weight: bold;
         text-align: center;
 
-        &[contenteditable]
+        &:has(> [contenteditable])
         {
             outline: 2px solid var(--ren-task-lane-colour, #3046b8);
             outline-offset: 2px;
-            cursor: text;
         }
+    }
+
+    &__heading-text[contenteditable]
+    {
+        outline: none;
+        cursor: text;
+    }
+
+    // A [-] while the lane is expanded, and a [+] while it is collapsed, drawn as an expandable
+    // module's is (see .ren-expandable-module__expand-icon).
+    &__toggle
+    {
+        flex: none;
+    }
+
+    .ren-task-lane__toggle::before
+    {
+        content: '-';
     }
 
     &__cell
@@ -220,5 +250,38 @@
     &__cell--dragging
     {
         opacity: 0.6;
+    }
+
+    // Shown across the columns in place of the cells while the lane is collapsed, its text on the
+    // same baseline as the heading's.
+    &__summary
+    {
+        display: none;
+        grid-column: 2 / -1;
+        grid-row: 1;
+        align-self: baseline;
+        min-width: 0;
+        color: #444444;
+        font-size: 0.8125rem;
+        line-height: 1.35;
+    }
+
+    // Its cells hidden, and the summary in their place.
+    &--collapsed
+    {
+        .ren-task-lane__toggle::before
+        {
+            content: '+';
+        }
+
+        .ren-task-lane__cell
+        {
+            display: none;
+        }
+
+        .ren-task-lane__summary
+        {
+            display: block;
+        }
     }
 }

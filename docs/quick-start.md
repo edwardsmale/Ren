@@ -390,7 +390,10 @@ __The container types__
   tiles.  The slots are the column IDs, so a tile's `containerSlot` says which column it's in.
   Tiles can be dragged between cells and into other lanes.  The lane's colour, on its heading and
   along the top of its cells, is the `--ren-task-lane-colour` CSS variable, which you can set
-  through the lane's `moduleCssClass`.
+  through the lane's `moduleCssClass`.  The [-] after the lane's heading collapses the lane,
+  setting `"collapsed": true` and hiding its cells, and the [+] it then shows expands it again.
+  "Set lane summary text..." in the heading's menu sets `summaryHtml`, HTML shown across the
+  columns while the lane is collapsed.
 
 A task board looks like this (with a tile's text cut short):
 

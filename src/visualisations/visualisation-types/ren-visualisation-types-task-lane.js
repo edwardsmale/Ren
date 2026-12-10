@@ -9,6 +9,17 @@ Ren.VisualisationTypes_TaskLane = {
     renderImmediately: true,
     availableOptions: {
         heading: "String",
+
+        /**
+         * Whether the lane is collapsed, hiding its tasks. Set by the [-] or [+] after its heading.
+         */
+        collapsed: "Boolean",
+
+        /**
+         * HTML shown in place of the lane's tasks while it is collapsed.
+         */
+        summaryHtml: "String",
+
         moduleCssClass: "String"
     },
     synchronisedOptions: {},

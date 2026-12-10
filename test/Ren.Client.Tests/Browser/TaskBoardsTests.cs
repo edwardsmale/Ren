@@ -519,6 +519,137 @@ public class TaskBoardsTests : BrowserTest
         Expect(saved).ToBe(status);
     }
 
+    // Gets what a lane's toggle shows, "-" or "+".
+    private static Task<string> GetToggleTextAsync(ILocator lane) =>
+        lane.Locator(".qa-ren-task-lane-toggle").EvaluateAsync<string>(
+            "toggle => getComputedStyle(toggle, '::before').content.replaceAll('\"', '')"
+        );
+
+    [TestMethod("a lane collapsed by the [-] after its heading hides its tasks, and its [+] expands it")]
+    public async Task ALaneCollapsedByTheMinusAfterItsHeadingHidesItsTasksAndItsPlusExpandsIt()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Poll(GetBoardAsync).ToEqual(StartingBoard);
+
+        var lane = Page.Locator(".ren-task-lane").Nth(0);
+
+        var heading = (await lane.Locator(".ren-task-lane__heading").BoundingBoxAsync())!;
+        var toggle = (await lane.Locator(".qa-ren-task-lane-toggle").BoundingBoxAsync())!;
+        var start = (await Page.Locator(".ren-task-board__column-heading").Nth(0).BoundingBoxAsync())!;
+
+        Expect(toggle.X).ToBeGreaterThan(heading.X + heading.Width);
+        Expect(toggle.X + toggle.Width).ToBeLessThan(start.X);
+        Expect(await GetToggleTextAsync(lane)).ToBe("-");
+
+        await lane.Locator(".qa-ren-task-lane-toggle").ClickAsync();
+
+        await Expect(lane).ToHaveClassAsync(new Regex("ren-task-lane--collapsed"));
+        await Expect(GetTile("A")).ToBeHiddenAsync();
+        await Expect(GetTile("B")).ToBeHiddenAsync();
+        await Expect(GetTile("C")).ToBeVisibleAsync();
+        Expect(await GetToggleTextAsync(lane)).ToBe("+");
+
+        await lane.Locator(".qa-ren-task-lane-toggle").ClickAsync();
+
+        await Expect(lane).Not.ToHaveClassAsync(new Regex("ren-task-lane--collapsed"));
+        await Expect(GetTile("A")).ToBeVisibleAsync();
+        Expect(await GetToggleTextAsync(lane)).ToBe("-");
+    }
+
+    [TestMethod("a lane's summary text is shown in place of its tasks while it is collapsed, and saved")]
+    public async Task ALanesSummaryTextIsShownInPlaceOfItsTasksWhileItIsCollapsedAndSaved()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Poll(GetBoardAsync).ToEqual(StartingBoard);
+
+        var lane = Page.Locator(".ren-task-lane").Nth(0);
+        var summary = lane.Locator(".qa-ren-task-lane-summary");
+
+        await lane.Locator(".ren-task-lane__heading").ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#task-lane-set-summary").ClickAsync();
+
+        var editorWindow = ".ren-report-popup-window:has-text('Lane summary text')";
+
+        await Page.Locator(editorWindow + " textarea").FillAsync("Two tasks, <b>both started</b>");
+        await Page.Locator(editorWindow + " button:text-is('OK')").ClickAsync();
+
+        await Expect(summary).ToBeHiddenAsync();
+
+        await lane.Locator(".qa-ren-task-lane-toggle").ClickAsync();
+
+        await Expect(summary).ToBeVisibleAsync();
+        await Expect(summary.Locator("b")).ToHaveTextAsync("both started");
+
+        var start = (await Page.Locator(".ren-task-board__column-heading").Nth(0).BoundingBoxAsync())!;
+        var text = (await summary.BoundingBoxAsync())!;
+
+        Expect(text.X).ToBe(start.X);
+
+        var settings = await Ren.SavedSettingsAsync();
+
+        await Ren.OpenWithSettingsAsync(Fixture, settings);
+        await Poll(GetBoardAsync).ToEqual(StartingBoard);
+
+        await Expect(Page.Locator(".ren-task-lane").Nth(0).Locator(".qa-ren-task-lane-summary"))
+            .ToHaveTextAsync("Two tasks, both started");
+    }
+
+    [TestMethod("a lane is collapsed and expanded from its heading's menu")]
+    public async Task ALaneIsCollapsedAndExpandedFromItsHeadingsMenu()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Poll(GetBoardAsync).ToEqual(StartingBoard);
+
+        var heading = Page.Locator(".ren-task-lane__heading").Nth(1);
+
+        await heading.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#task-lane-collapse").ClickAsync();
+        await Expect(GetTile("C")).ToBeHiddenAsync();
+
+        await heading.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#task-lane-expand").ClickAsync();
+        await Expect(GetTile("C")).ToBeVisibleAsync();
+    }
+
+    [TestMethod("a collapsed lane stays collapsed once saved and reloaded")]
+    public async Task ACollapsedLaneStaysCollapsedOnceSavedAndReloaded()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Poll(GetBoardAsync).ToEqual(StartingBoard);
+
+        await Page.Locator(".qa-ren-task-lane-toggle").Nth(1).ClickAsync();
+
+        var settings = await Ren.SavedSettingsAsync();
+
+        await Ren.OpenWithSettingsAsync(Fixture, settings);
+
+        await Poll(GetBoardAsync).ToEqual(StartingBoard);
+        await Expect(Page.Locator(".ren-task-lane").Nth(0)).Not.ToHaveClassAsync(new Regex("ren-task-lane--collapsed"));
+        await Expect(Page.Locator(".ren-task-lane").Nth(1)).ToHaveClassAsync(new Regex("ren-task-lane--collapsed"));
+        await Expect(GetTile("C")).ToBeHiddenAsync();
+    }
+
+    [TestMethod("an expanded lane leaves collapsed out of its saved settings")]
+    public async Task AnExpandedLaneLeavesCollapsedOutOfItsSavedSettings()
+    {
+        await Ren.OpenAsync(Fixture);
+        await Poll(GetBoardAsync).ToEqual(StartingBoard);
+
+        var toggle = Page.Locator(".qa-ren-task-lane-toggle").Nth(0);
+
+        await toggle.ClickAsync();
+        await toggle.ClickAsync();
+
+        var hasCollapsed = await Page.EvaluateAsync<bool>("""
+            () => window.Ren.ReportSerializer
+                .getReportSettingsObject(false)
+                .visualisations
+                .some(visualisation => "collapsed" in visualisation)
+            """);
+
+        Expect(hasCollapsed).ToBe(false);
+    }
+
     [TestMethod("tiles keep their lanes and columns once saved and reloaded")]
     public async Task TilesKeepTheirLanesAndColumnsOnceSavedAndReloaded()
     {
