@@ -509,6 +509,18 @@ Ren.ContextMenuItems_Grouping = (tabularData, dataGroupingSettings, expandedGrou
         });
 
         groupingSubmenu.push({
+            text: "Expand initially if only row",
+            id: "expand-initially-if-only-row",
+            ticked: () => !!(grouping?.expandInitiallyIfOnlyRow),
+            visible: () => !!(grouping && !grouping.isOutermostGrouping),
+            action: () => {
+
+                grouping.expandInitiallyIfOnlyRow = !grouping.expandInitiallyIfOnlyRow;
+                dataGroupingSettings.fireChangedEvent();
+            }
+        });
+
+        groupingSubmenu.push({
             text: "Prevent expansion",
             id: "prevent-expansion",
             ticked: isExpansionPrevented,

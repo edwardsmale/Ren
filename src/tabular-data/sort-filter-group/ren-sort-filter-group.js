@@ -1066,12 +1066,27 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
 
             const grouping = sortedEntries[i];
 
-            if (!grouping.expandInitially || grouping.isOutermostGrouping) continue;
+            if (grouping.isOutermostGrouping) continue;
 
-            grouping.groups().forEach(group => {
+            if (grouping.expandInitially) {
 
-                Ren.DataGrid_ExpandCollapse.expandGroup(tabularData, expandedGroups, grouping, group);
-            });
+                grouping.groups().forEach(group => {
+
+                    Ren.DataGrid_ExpandCollapse.expandGroup(tabularData, expandedGroups, grouping, group);
+                });
+            }
+            else if (grouping.expandInitiallyIfOnlyRow) {
+
+                // The groups that are the only row in the group containing them.
+                sortedEntries[i + 1].groups().forEach(parentGroup => {
+
+                    if (parentGroup.containedGroups.size !== 1) return;
+
+                    const [group] = parentGroup.containedGroups.values();
+
+                    Ren.DataGrid_ExpandCollapse.expandGroup(tabularData, expandedGroups, grouping, group);
+                });
+            }
         }
 
         applyer.applySettings();

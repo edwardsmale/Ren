@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Add "Expand initially if only row" to the grouping menu, to expand a group that is the only row in its parent group.
+
 ## 2.3.0 (2026-12-10)
 
 - Offer "Edit mode" in the page's menu where there's no Edit toggle.

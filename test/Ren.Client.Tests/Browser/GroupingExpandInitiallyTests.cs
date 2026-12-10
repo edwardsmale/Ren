@@ -1,7 +1,8 @@
 namespace Ren.Client.Tests.Browser;
 
 // These tests cover the "Expand initially" grouping option, which expands a grouping's groups
-// when its settings are applied, and stays ticked when the groupings are rebuilt.
+// when its settings are applied, and stays ticked when the groupings are rebuilt, and the "Expand
+// initially if only row" option, which expands only the groups that are the only row in theirs.
 [TestClass]
 public class GroupingExpandInitiallyTests : BrowserTest
 {
@@ -10,6 +11,10 @@ public class GroupingExpandInitiallyTests : BrowserTest
 
     // As above, with the CreatedOn grouping expanding initially.
     private const string ExpandedInJsonFixture = "ported/DataGroupingSettingsTest32.html";
+
+    // As above, with the ID grouping also expanding initially, and within it a Product Code
+    // grouping expanding the groups that are the only row in their ID group (IDs 28, 29 and 34).
+    private const string ExpandedIfOnlyRowFixture = "ported/DataGroupingSettingsTest33.html";
 
     private const string TickedSelector = "#expand-initially.ren-is-checked";
 
@@ -41,6 +46,36 @@ public class GroupingExpandInitiallyTests : BrowserTest
         await Ren.OpenAsync(ExpandedInJsonFixture);
 
         await ExpectTickedAsync("CreatedOn");
+    }
+
+    [TestMethod("set to expand only rows, a group that is the only row in its group starts expanded")]
+    public async Task SetToExpandOnlyRowsAGroupThatIsTheOnlyRowInItsGroupStartsExpanded()
+    {
+        await Ren.OpenAsync(ExpandedIfOnlyRowFixture);
+
+        // ID 28's one product code group is expanded, so its data row follows it.
+        await Poll(() => Ren.Report.CellTextAsync("Id", 20)).ToBe("28");
+        await Poll(() => Ren.Report.CellTextAsync("Product Code", 20)).ToBe("UC61416");
+    }
+
+    [TestMethod("set to expand only rows, a group with others beside it stays collapsed")]
+    public async Task SetToExpandOnlyRowsAGroupWithOthersBesideItStaysCollapsed()
+    {
+        await Ren.OpenAsync(ExpandedIfOnlyRowFixture);
+
+        // ID 22 has two product code groups, so ID 23 follows them directly.
+        await Poll(() => Ren.Report.CellTextAsync("Id", 6)).ToBe("23");
+    }
+
+    [TestMethod("set to expand only rows, the option is ticked")]
+    public async Task SetToExpandOnlyRowsTheOptionIsTicked()
+    {
+        await Ren.OpenAsync(ExpandedIfOnlyRowFixture);
+
+        await Ren.Report.RightClickCellAsync("Product Code", 4);
+        await Ren.Root.MouseOverAsync("#grouping-menu");
+
+        await Expect(Ren.Root.Locator("#expand-initially-if-only-row.ren-is-checked")).ToHaveCountAsync(1);
     }
 
     [TestMethod("the option stays ticked when the date grouping's period changes")]
