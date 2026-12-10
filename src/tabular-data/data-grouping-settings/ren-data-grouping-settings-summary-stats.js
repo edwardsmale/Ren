@@ -93,6 +93,9 @@ Ren.SummaryStats = (tabularData, dataGroupingSettings) => {
 
     /**
      * Adds the numeric values in the specified column of group rows to the values to aggregate.
+     * Values that are not finite numbers, such as a calc function's 0 / 0, are left out, as they
+     * are from data rows (see Ren.Aggregation's getRowNumberReader): min and max start from the
+     * first value, so a NaN there would make them NaN.
      */
     const addGroupRowValues = (valuesToAggregate, groups, columnIndex) => {
 
@@ -107,7 +110,7 @@ Ren.SummaryStats = (tabularData, dataGroupingSettings) => {
                 )
             );
 
-            if (value !== null) valuesToAggregate.push(value);
+            if (Number.isFinite(value)) valuesToAggregate.push(value);
         });
     };
 

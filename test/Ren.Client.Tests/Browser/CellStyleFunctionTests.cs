@@ -187,4 +187,15 @@ public class CellStyleFunctionTests : BrowserTest
         await ExpectCellStyleAsync("Product", 5, "background-color", HoveredRowBackground);
         await ExpectCellStyleAsync("Product", 5, "color", Green);
     }
+
+    // The fixture's calc function makes group A's Sales 0 / 0, and its cell style function colours
+    // a group's Sales yellow where the largest of the groups' is over zero.  Group A comes first,
+    // and min and max start from the first value, so a NaN read in made them NaN.
+    [TestMethod("A group row style function: reads group stats that leave out a group's NaN")]
+    public async Task AGroupRowStyleFunctionReadsGroupStatsThatLeaveOutAGroupsNaN()
+    {
+        await Ren.OpenAsync("ported/StyleFunctionTest02.html");
+
+        await ExpectCellStyleAsync("Sales", GroupBRow, "background-color", Yellow);
+    }
 }

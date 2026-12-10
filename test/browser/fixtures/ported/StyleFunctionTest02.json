@@ -1,0 +1,35 @@
+{
+    "settingsVersion": "Fox",
+    "dataGroupingSettings": {
+        "style-function-test-02": {
+            "groupings": {
+                "entries": [
+                    {
+                        "columns": {
+                            "Product": {
+                                "aggregationType": "NoTotal"
+                            },
+                            "Sales": {
+                                "calcFunction": [
+                                    "return rowVals[\"Category\"] === \"A\" ? 0 / 0 : value;"
+                                ],
+                                "cellStyleFunction": [
+                                    "return groupSummaryStats.max > 0 ? { \"background-color\": \"rgb(255, 255, 0)\" } : null;"
+                                ]
+                            }
+                        },
+                        "sortOrder": {
+                            "column": "Category"
+                        },
+                        "groupByColumns": [
+                            "Category"
+                        ]
+                    },
+                    {
+                        "groupByColumns": []
+                    }
+                ]
+            }
+        }
+    }
+}

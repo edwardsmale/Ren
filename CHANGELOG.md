@@ -14,6 +14,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Offer "Stop anchoring" in an anchored popup's Window menu in edit mode.
 - Offer "Edit mode" and "Save settings" on empty parts of visualisations, not only the page.
 - Stop scroll bars appearing on the page while a popup is dragged or resized.
+- Fix group row style functions getting NaN group stats when a group's value isn't a number.
 
 ## 2.2.1 (2026-12-09)
 
