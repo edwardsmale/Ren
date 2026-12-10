@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.3.0 (2026-12-10)
 
 - Offer "Edit mode" in the page's menu where there's no Edit toggle.
 - Let a popup be anchored to a corner of another visualisation, in its settings or by dragging it there in edit mode.
