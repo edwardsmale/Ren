@@ -27,8 +27,10 @@ Ren.VisualisationTypes_TaskTile = {
         taskPrerequisites: "String",
 
         /**
-         * "NotStarted" (the default), "Tentative", "InProgress", "AwaitingInput", "OnHold",
-         * "InReview", "Complete" or "NotDoing".
+         * "NotStarted" (the default), "Tentative", "Proposal", "Maybe", "TBD", "DoIfTime",
+         * "InProgress", "AwaitingInput", "OnHold", "InReview", "Complete", "Decision", "Decided",
+         * "Info", "Goal", "Aspiration", "Deferred", "NextPhase", "NotDoing", "Unnecessary",
+         * "NotFeasible" or "OutOfScope".
          */
         taskStatus: "String",
 

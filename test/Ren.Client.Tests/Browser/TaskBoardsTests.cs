@@ -491,6 +491,10 @@ public class TaskBoardsTests : BrowserTest
     [DataRow("AwaitingInput", "awaiting-input", "Awaiting input")]
     [DataRow("OnHold", "on-hold", "On hold")]
     [DataRow("NotDoing", "not-doing", "Not doing")]
+    [DataRow("TBD", "tbd", "TBD")]
+    [DataRow("Decision", "decision", "Decision")]
+    [DataRow("NextPhase", "next-phase", "Next phase")]
+    [DataRow("OutOfScope", "out-of-scope", "Out of scope")]
     public async Task AStatusIsSetFromTheTilesStatusMenu(string status, string modifier, string text)
     {
         await Ren.OpenAsync(Fixture);

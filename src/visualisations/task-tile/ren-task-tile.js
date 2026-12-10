@@ -7,16 +7,43 @@
  */
 Ren.CreateTaskTile = (_tabularData, visualisation) => {
 
-    const statuses = [
-        { name: "NotStarted", text: "Not started" },
-        { name: "Tentative", text: "Tentative" },
-        { name: "InProgress", text: "In progress" },
-        { name: "AwaitingInput", text: "Awaiting input" },
-        { name: "OnHold", text: "On hold" },
-        { name: "InReview", text: "In review" },
-        { name: "Complete", text: "Complete" },
-        { name: "NotDoing", text: "Not doing" }
+    // The statuses in the groups the status menu separates them into.
+    const statusGroups = [
+        [
+            { name: "NotStarted", text: "Not started" },
+            { name: "Tentative", text: "Tentative" },
+            { name: "Proposal", text: "Proposal" },
+            { name: "Maybe", text: "Maybe" },
+            { name: "TBD", text: "TBD" },
+            { name: "DoIfTime", text: "Do if time" }
+        ],
+        [
+            { name: "InProgress", text: "In progress" },
+            { name: "AwaitingInput", text: "Awaiting input" },
+            { name: "OnHold", text: "On hold" },
+            { name: "InReview", text: "In review" },
+            { name: "Complete", text: "Complete" }
+        ],
+        [
+            { name: "Decision", text: "Decision" },
+            { name: "Decided", text: "Decided" },
+            { name: "Info", text: "Info" },
+            { name: "Goal", text: "Goal" },
+            { name: "Aspiration", text: "Aspiration" }
+        ],
+        [
+            { name: "Deferred", text: "Deferred" },
+            { name: "NextPhase", text: "Next phase" }
+        ],
+        [
+            { name: "NotDoing", text: "Not doing" },
+            { name: "Unnecessary", text: "Unnecessary" },
+            { name: "NotFeasible", text: "Not feasible" },
+            { name: "OutOfScope", text: "Out of scope" }
+        ]
     ];
+
+    const statuses = statusGroups.flat();
 
     const sizes = ["XS", "S", "M", "L", "XL"];
 
@@ -550,7 +577,10 @@ Ren.CreateTaskTile = (_tabularData, visualisation) => {
             action: () => openTextEditor()
         }]);
 
-        Ren.AddButtonMenuItems(statusButton, () => statuses.map(createStatusMenuItem));
+        Ren.AddButtonMenuItems(statusButton, () => statusGroups.flatMap((group, i) => [
+            ...(i > 0 ? [{ text: "-" }] : []),
+            ...group.map(createStatusMenuItem)
+        ]));
 
         // In a container, the container's own "Remove task..." takes this one's place.
         if (!visualisation.containerVisualisationId) {

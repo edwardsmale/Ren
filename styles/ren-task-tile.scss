@@ -214,13 +214,6 @@
         }
     }
 
-    // A decision to make rather than code to write.
-    &--decision
-    {
-        border-style: dashed;
-        background-color: #fffbe6;
-    }
-
     // Not yet agreed to.
     &--tentative
     {
@@ -239,6 +232,68 @@
             border: 1px dashed #9aa5b5;
             background-color: #f7f8fa;
             color: #4a5463;
+        }
+    }
+
+    // Put forward for agreement.
+    &--proposal
+    {
+        border-style: dashed;
+        border-color: #5c6bc0;
+        background-color: #f3f4fb;
+
+        .ren-task-tile__status
+        {
+            background-color: #dfe2f6;
+            color: #2f3a8a;
+        }
+    }
+
+    &--maybe
+    {
+        border-style: dashed;
+        border-color: #c48bb5;
+        background-color: #fbf5fa;
+
+        .ren-task-tile__title
+        {
+            font-style: italic;
+        }
+
+        .ren-task-tile__status
+        {
+            background-color: #f5e1ef;
+            color: #7a3b6a;
+        }
+    }
+
+    // Yet to be worked out.
+    &--tbd
+    {
+        border-style: dashed;
+        border-color: #a3a3a3;
+        background-color: #fafafa;
+
+        // 1px less padding all round keeps it the size of the borderless statuses.
+        .ren-task-tile__status
+        {
+            padding: 0 0.4375rem;
+            border: 1px dashed #8a8a8a;
+            background-color: white;
+            color: #525252;
+        }
+    }
+
+    &--do-if-time
+    {
+        border-style: dashed;
+        border-color: #9bbf91;
+        background-color: #f6faf5;
+
+        .ren-task-tile__status
+        {
+            background-color: #e2efde;
+            color: #3d5a35;
         }
     }
 
@@ -303,6 +358,99 @@
         }
     }
 
+    // A decision to make rather than code to write.
+    &--decision
+    {
+        border-style: dashed;
+        border-color: #c9a227;
+        background-color: #fffbe6;
+
+        .ren-task-tile__status
+        {
+            background-color: #fbe9a6;
+            color: #5c4500;
+        }
+    }
+
+    &--decided
+    {
+        border-color: #4f7a1c;
+        background-color: #f2f8ea;
+
+        .ren-task-tile__status
+        {
+            background-color: #4f7a1c;
+            color: white;
+        }
+    }
+
+    // Something to know rather than to do.
+    &--info
+    {
+        border-color: #4a90d9;
+        background-color: #eef6fd;
+
+        .ren-task-tile__status
+        {
+            background-color: #d6e9fb;
+            color: #1f4f80;
+        }
+    }
+
+    &--goal
+    {
+        border-color: #c2185b;
+        box-shadow: inset 0 3px 0 #c2185b;
+
+        .ren-task-tile__status
+        {
+            background-color: #c2185b;
+            color: white;
+        }
+    }
+
+    &--aspiration
+    {
+        border-color: #5bb4d6;
+        background-color: #f0f9fc;
+
+        .ren-task-tile__title
+        {
+            font-style: italic;
+        }
+
+        .ren-task-tile__status
+        {
+            background-color: #d7eef7;
+            color: #1c5a72;
+        }
+    }
+
+    &--deferred
+    {
+        border-color: #6f8bb0;
+        background-color: #eef2f8;
+        color: #4e5b6e;
+
+        .ren-task-tile__status
+        {
+            background-color: #dce4f0;
+            color: #2f4a6e;
+        }
+    }
+
+    &--next-phase
+    {
+        border-color: #2a9d8f;
+        box-shadow: inset 0 3px 0 #2a9d8f;
+
+        .ren-task-tile__status
+        {
+            background-color: #d8f1ee;
+            color: #1d6b62;
+        }
+    }
+
     &--not-doing
     {
         border-style: dotted;
@@ -319,6 +467,59 @@
         {
             background-color: #e5e5e5;
             color: #525252;
+        }
+    }
+
+    &--unnecessary
+    {
+        border-style: dotted;
+        border-color: #b3a68f;
+        color: #8a8170;
+        opacity: 0.65;
+
+        .ren-task-tile__title
+        {
+            text-decoration: line-through;
+        }
+
+        .ren-task-tile__status
+        {
+            background-color: #ece6dc;
+            color: #5c5040;
+        }
+    }
+
+    &--not-feasible
+    {
+        border-style: dotted;
+        border-color: #c98b8b;
+        color: #8a6a6a;
+        opacity: 0.7;
+
+        .ren-task-tile__title
+        {
+            text-decoration: line-through;
+        }
+
+        .ren-task-tile__status
+        {
+            background-color: #f6dede;
+            color: #8a2b2b;
+        }
+    }
+
+    // Faded but not struck through, as it may yet be done elsewhere.
+    &--out-of-scope
+    {
+        border-style: dashed;
+        border-color: #a8a3b8;
+        color: #7d788c;
+        opacity: 0.7;
+
+        .ren-task-tile__status
+        {
+            background-color: #e8e5ef;
+            color: #4d4560;
         }
     }
 
