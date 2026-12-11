@@ -276,8 +276,12 @@ Ren.DataGridDimensionManager = (
         }
         else if (visualisation?.isInsidePopup && dims.maxHeight) {
 
+            // Not kept to the popup's width while the popup is fitting its width to its content,
+            // which would then fit to its own width.
+            const maxWidth = dims.popupIsFittingWidth ? null : dims.maxWidth + "px";
+
             visualisationStyles.setMaxWidthAndHeight(
-                dims.maxWidth + "px",
+                maxWidth,
                 dims.maxHeight + "px",
                 false
             );

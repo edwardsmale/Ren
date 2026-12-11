@@ -38,6 +38,31 @@ public class PopupTests : BrowserTest
         Expect(await secondPopup.DataGridIndexAsync()).Not.ToBe(await firstPopup.DataGridIndexAsync());
     }
 
+    [TestMethod("a popup report widens to show the whole of its grid")]
+    public async Task PopupReportWidensToShowTheWholeOfItsGrid()
+    {
+        await Ren.OpenAsync("popup-host.html");
+        await ShowPopupReportAsync("First");
+
+        var popup = await Ren.PopupAsync();
+
+        // Tall enough to keep its grid to a maximum height, which mustn't keep it to the popup's
+        // width while the popup is still widening to fit it.
+        await Poll(() => IsWholeGridShownAsync(popup)).ToBe(true);
+    }
+
+    // Whether the popup has been shown, with its grid its whole width, without scrolling sideways.
+    // The window is hidden, and the grid has no width, until the popup has been fitted.
+    private static Task<bool> IsWholeGridShownAsync(RenContext popup) =>
+        popup.Locator(".ren-grid-set__viewport").First.EvaluateAsync<bool>("""
+            viewport => {
+                const window = viewport.closest(".ren-report-popup-window");
+                if (window.style.visibility !== "visible") return false;
+                if (viewport.clientWidth === 0) return false;
+                return viewport.scrollWidth <= viewport.clientWidth;
+            }
+            """);
+
     // The page's scrollable width and height, as "width,height".
     private const string PageScrollSize = """
         () => document.documentElement.scrollWidth + "," + document.documentElement.scrollHeight
@@ -100,13 +125,17 @@ public class PopupTests : BrowserTest
     {
         await Ren.OpenAsync("popup-host.html");
         await ShowPopupReportAsync("First");
-        await Ren.PopupAsync();
+        var popup = await Ren.PopupAsync();
 
-        // Nearer the page's right edge than a handle grown in place would reach past, leaving room
-        // for the window to widen to its content.
-        var viewportWidth = await Page.EvaluateAsync<int>("() => window.innerWidth");
-        var window = (await Page.Locator(".ren-report-popup-window").First.BoundingBoxAsync())!;
-        await MoveWindowRightAsync((int)(viewportWidth - window.X - 300));
+        // Widened to its content first, so that it stays inside the page once moved.
+        await Poll(() => IsWholeGridShownAsync(popup)).ToBe(true);
+
+        // Its right edge nearer the page's right edge than a handle grown in place would reach past.
+        // Measured by its layout, as it may still be scaled as it opens.
+        var spaceToTheRight = await Page.Locator(".ren-report-popup-window").First.EvaluateAsync<int>(
+            "window => document.documentElement.clientWidth - window.offsetLeft - window.offsetWidth"
+        );
+        await MoveWindowRightAsync(spaceToTheRight - 100);
 
         var size = await EvaluateAsync<string>(PageScrollSize);
 

@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Let tall popup reports widen to fit their grids.
+
 ## 2.3.1 (2026-12-10)
 
 - Add "Expand initially if only row" to the grouping menu, to expand a group that is the only row in its parent group.
