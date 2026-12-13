@@ -70,9 +70,6 @@ Ren.VisualisationCreator = (() => {
             }
         }
 
-        visualisation.showRowAndColumnHeadings = visualisation.showRowAndColumnHeadings ?? true;
-        visualisation.showTabTitles = visualisation.showTabTitles ?? true;
-
         if (visualisation.isChildVisualisation) {
             visualisation.isAlreadyCreated = true;
         }
