@@ -42,22 +42,7 @@ Ren.Excel = (() => {
 
         if (isUnreadable) outputValue = rowValue;
 
-        if (typeof outputValue === "string" && outputValue.indexOf("<") === 0) {
-
-            const elems = Ren.HtmlUtils.parseHTML(outputValue).body.children;
-
-            if (elems.length === 1 && elems[0].tagName === "A") {
-
-                outputValue = getHyperlinkFormula(
-                    elems[0].getAttribute("href"),
-                    elems[0].textContent
-                );
-            }
-            else {
-
-                outputValue = Array.from(elems).map(elem => elem.textContent).join("");
-            }
-        }
+        outputValue = readHtml(outputValue);
 
         // The dates are parsed as UTC, as Ren.XlsxWriter reads them.
         if (columnTypeAndFormat.type === Date && rowValue === "") {
@@ -66,6 +51,169 @@ Ren.Excel = (() => {
         }
 
         return outputValue;
+    };
+
+    /**
+     * Gets a value that is HTML as what it shows: a lone link as a link to the same place, and
+     * anything else as its text.  Any other value is returned as it stands.
+     */
+    const readHtml = (value) => {
+
+        if (typeof value !== "string" || value.indexOf("<") !== 0) return value;
+
+        const elems = Ren.HtmlUtils.parseHTML(value).body.children;
+
+        if (elems.length === 1 && elems[0].tagName === "A") {
+
+            return getHyperlinkFormula(elems[0].getAttribute("href"), elems[0].textContent);
+        }
+
+        return Array.from(elems).map(elem => elem.textContent).join("");
+    };
+
+    // A number as a format function might give it unformatted, such as "-12.5", but not one with
+    // a leading zero, such as a reference "00123", which would lose its zeroes as a number.
+    const PLAIN_NUMBER_PATTERN = /^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/;
+
+    /**
+     * Gets the value written to a cell for what the grid shows in it, which a format function
+     * gave: a plain number as a number, and anything else as the text or link it shows.
+     */
+    const getShownOutputValue = (shownValue) => {
+
+        if (shownValue == null || shownValue === Ren.NullSentinel) return "";
+
+        if (typeof shownValue === "number") return Number.isFinite(shownValue) ? shownValue : "";
+
+        const outputValue = readHtml(shownValue.toString());
+
+        return typeof outputValue === "string" && PLAIN_NUMBER_PATTERN.test(outputValue)
+            ? Number(outputValue)
+            : outputValue;
+    };
+
+    /**
+     * Gets the built-in format functions that show numbers or dates in a format of their own
+     * without changing what they are, each with the type and Excel format to write the values in
+     * (as getColumnTypeAndFormat gives).  A thousands or abbreviated format is written as the
+     * whole number, which Excel can then add up.
+     */
+    const getPresentationFormats = (excelFormats) => {
+
+        const number = (format, divisor) => ({
+            type: Number,
+            format,
+            getValue: v => divisor ? parseFloat(v) / divisor : parseFloat(v)
+        });
+
+        const date = format => ({
+            type: Date,
+            format,
+            getValue: v => v.length > 10
+                ? Ren.DateUtils.parseYYYYMMDD_HHmmss(v)
+                : Ren.DateUtils.parseYYYYMMDD(v)
+        });
+
+        const currency = digits => excelFormats.currency.replace("0.00", digits);
+        const thousands = "#,##0,\"k\"";
+
+        return {
+            "currency": number(excelFormats.currency),
+            "currency-no-dp": number(currency("0")),
+            "currency-thousands": number(currency(thousands)),
+            "currency-abbreviated-no-dp": number(currency("0")),
+            "currency-abbreviated-1-dp": number(currency("0.0")),
+            "currency-abbreviated-auto-dp": number(currency("0.0")),
+            "number-no-dp": number("0"),
+            "number-1-dp": number("0.0"),
+            "number-2-dp": number("0.00"),
+            "number-3-dp": number("0.000"),
+            "number-all-dp": number(null),
+            "number-thousands": number(thousands),
+            "number-abbreviated-no-dp": number("0"),
+            "number-abbreviated-1-dp": number("0.0"),
+            "number-abbreviated-auto-dp": number("0.0"),
+            "percentage-no-dp": number("0%"),
+            "percentage-1-dp": number("0.0%"),
+            "percentage-2-dp": number("0.00%"),
+            "percentage-3-dp": number("0.000%"),
+            "percentage-div-100-no-dp": number("0%", 100),
+            "percentage-div-100-1-dp": number("0.0%", 100),
+            "percentage-div-100-2-dp": number("0.00%", 100),
+            "percentage-div-100-3-dp": number("0.000%", 100),
+            "date": date(excelFormats.date),
+            "date-time": date(excelFormats.dateTime),
+            "date-with-day-name": date("ddd " + excelFormats.date),
+            "date-time-with-day-name": date("ddd " + excelFormats.dateTime),
+            "time": date("hh:mm:ss")
+        };
+    };
+
+    /**
+     * Gets the format function specs set on each column in the given columns settings (the data
+     * rows' or a grouping's), by column index.
+     */
+    const getFormatFunctionSpecs = (tabularData, columns) => {
+
+        const specsByColumnIndex = [];
+
+        for (const columnIdOrHeading in columns) {
+
+            const specs = columns[columnIdOrHeading]?.valueFormatFunction;
+
+            if (!specs) continue;
+
+            const columnIndex = tabularData.columnResolver.getColumnIndex(columnIdOrHeading);
+
+            if (columnIndex !== null) specsByColumnIndex[columnIndex] = Ren.ArrayUtils.ensureArray(specs);
+        }
+
+        return specsByColumnIndex;
+    };
+
+    /**
+     * Gets how each column is written, by column index: { typeAndFormat, writesShownValue }.  A
+     * column with no format function is written in its own type and format.  One whose only
+     * format function just shows its values in a format of its own (see getPresentationFormats)
+     * is written as its values, in the matching type and format.  One with any other format
+     * function is written as what the grid shows (see getShownOutputValue).
+     */
+    const getColumnWriters = (tabularData, columns, columnFormats, getColumnTypeAndFormat, presentationFormats) => {
+
+        const specsByColumnIndex = getFormatFunctionSpecs(tabularData, columns);
+
+        return columnFormats.columnValueFormats.map((valueFormat, columnIndex) => {
+
+            const typeAndFormat = getColumnTypeAndFormat(valueFormat);
+
+            if (!columnFormats.columnFormatFunctions[columnIndex]?.length) {
+                return { typeAndFormat, writesShownValue: false };
+            }
+
+            const specs = specsByColumnIndex[columnIndex] ?? [];
+            const spec = specs.length === 1 ? specs[0] : null;
+            const isPresentation = Ren.ObjectUtils.isObject(spec) && !spec.parameters &&
+                Object.prototype.hasOwnProperty.call(presentationFormats, spec.name);
+
+            return isPresentation
+                ? { typeAndFormat: presentationFormats[spec.name], writesShownValue: false }
+                : { typeAndFormat, writesShownValue: true };
+        });
+    };
+
+    /**
+     * Gets the value written to a cell, for a value as the grid holds it, as the column's writer
+     * says (see getColumnWriters).  formatShownValue gives what the grid shows for the value.
+     */
+    const getCellOutputValue = (value, columnWriter, formatShownValue) => {
+
+        if (!columnWriter.writesShownValue) return getOutputValue(value, columnWriter.typeAndFormat);
+
+        // A NULL reaches the format functions as the sentinel, as in the grid, so that the "Show
+        // NULL as" functions can recognise it.
+        return getShownOutputValue(formatShownValue(
+            value == null || value === Ren.NullSentinel ? Ren.NullSentinel : value
+        ));
     };
 
     /**
@@ -87,27 +235,38 @@ Ren.Excel = (() => {
      * Gets the rows of a sheet holding the given data grid's data rows that the filters let
      * through, in the order the data rows are sorted in, leaving out the groups.
      */
-    const getDataRows = (dataGrid, visibleColumnIndices, columnTypesAndFormats, dataRowsColumnFormats) => {
+    const getDataRows = (dataGrid, visibleColumnIndices, columnWriters, dataRowsColumnFormats) => {
 
         const tabularData = dataGrid.tabularData;
         const dataGroupingSettings = dataGrid.dataGroupingSettings;
         const columnCalcFunctions = dataRowsColumnFormats.columnCalcFunctions;
         const overallSummaryStats = dataGroupingSettings.getOverallSummaryStats();
 
-        // The calc functions are given the stats they read, as when the grid shows their cells.
+        // The calc and format functions are given the stats they read, as when the grid shows
+        // their cells.
         const dataRowsGrouping = dataGroupingSettings.groupings.entries[0];
 
         for (let i = 0; i < visibleColumnIndices.length; i++) {
 
             const columnIndex = visibleColumnIndices[i];
 
-            if (!columnCalcFunctions[columnIndex]?.length) continue;
+            if (columnCalcFunctions[columnIndex]?.length) {
 
-            dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                columnCalcFunctions[columnIndex],
-                columnIndex,
-                dataRowsGrouping
-            );
+                dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
+                    columnCalcFunctions[columnIndex],
+                    columnIndex,
+                    dataRowsGrouping
+                );
+            }
+
+            if (columnWriters[columnIndex].writesShownValue) {
+
+                dataGroupingSettings.summaryStats.lazyPopulateSummaryStats(
+                    dataRowsColumnFormats,
+                    columnIndex,
+                    dataRowsGrouping
+                );
+            }
         }
 
         const rows = [];
@@ -134,11 +293,22 @@ Ren.Excel = (() => {
 
             const row = [];
 
-            // Built lazily: only allocated for rows where at least one visible column has
-            // a calc function that needs to reference other column values via rowVals.
+            // Built lazily: only allocated for rows where at least one visible column has a calc
+            // or format function that needs to reference other column values via rowVals.
             let rowVals = null;
             let compressedRowVals = null;
             let groupSummaryStats = null;
+
+            const formatShownValue = x => value => Ren.ValueFormatter.formatValue(
+                value,
+                x,
+                dataRowsColumnFormats.columnValueFormats[x],
+                dataRowsColumnFormats.columnFormatFunctions[x],
+                rowVals,
+                groupSummaryStats,
+                overallSummaryStats,
+                compressedRowVals
+            );
 
             for (let visibleIndex = 0; visibleIndex < visibleColumnIndices.length; visibleIndex++) {
 
@@ -146,7 +316,7 @@ Ren.Excel = (() => {
 
                 let rv = dataGrid.getRowValue(rowModel, x);
 
-                if (columnCalcFunctions[x]?.length) {
+                if (columnCalcFunctions[x]?.length || columnWriters[x].writesShownValue) {
 
                     if (!rowVals) {
 
@@ -165,7 +335,7 @@ Ren.Excel = (() => {
                             dataGroupingSettings.groupings.getGroupContainingRow(rowIndex)?.summaryStats;
                     }
 
-                    const fns = columnCalcFunctions[x];
+                    const fns = columnCalcFunctions[x] ?? [];
 
                     for (let k = 0; k < fns.length; k++) {
 
@@ -189,7 +359,7 @@ Ren.Excel = (() => {
                     }
                 }
 
-                row.push(getOutputValue(rv, columnTypesAndFormats[x]));
+                row.push(getCellOutputValue(rv, columnWriters[x], formatShownValue(x)));
             }
 
             rows.push(row);
@@ -204,15 +374,61 @@ Ren.Excel = (() => {
      * sorted in, with the values they are aggregated to.  Those on every page are included, and
      * the totals row is left out.
      */
-    const getGroupRows = (dataGrid, visibleColumnIndices, columnTypesAndFormats) => {
+    const getGroupRows = (dataGrid, visibleColumnIndices, columnWriters, groupingColumnFormats) => {
 
-        const decompressValue = dataGrid.tabularData.CompressionDictionary.decompressValue;
-        const groups = dataGrid.dataGroupingSettings.sortFilterGroup.getShownSecondToLastGroups();
+        const tabularData = dataGrid.tabularData;
+        const dataGroupingSettings = dataGrid.dataGroupingSettings;
+        const decompressValue = tabularData.CompressionDictionary.decompressValue;
+        const overallSummaryStats = dataGroupingSettings.getOverallSummaryStats();
+        const grouping = dataGroupingSettings.groupings.secondToLastGrouping();
+        const parentGrouping = dataGroupingSettings.groupings.entries[grouping.parentGroupingIndex];
 
-        return groups.map(group => visibleColumnIndices.map(x => getOutputValue(
-            decompressValue(group.groupValues.get(group.position, x), x),
-            columnTypesAndFormats[x]
-        )));
+        // The format functions are given the stats they read, as when the grid shows their cells.
+        for (let i = 0; i < visibleColumnIndices.length; i++) {
+
+            const columnIndex = visibleColumnIndices[i];
+
+            if (!columnWriters[columnIndex].writesShownValue) continue;
+
+            dataGroupingSettings.summaryStats.lazyPopulateSummaryStats(
+                groupingColumnFormats,
+                columnIndex,
+                parentGrouping
+            );
+        }
+
+        const groups = dataGroupingSettings.sortFilterGroup.getShownSecondToLastGroups();
+
+        return groups.map((group) => {
+
+            const groupRow = group.groupValues.getRow(group.position);
+            const rowVals = Ren.RowValues.getRowValuesForFormatFunction(tabularData, groupRow, true);
+
+            const compressedRowVals =
+                Ren.RowValues.getCompressedRowValuesForFormatFunction(tabularData, groupRow);
+
+            // The outermost grouping has no parent, and its one group spans the whole grid.
+            const groupSummaryStats = parentGrouping
+                ? parentGrouping.getGroupContainingGroup(
+                    group.groupRowIndex - tabularData.DataRowCount
+                )?.summaryStats
+                : overallSummaryStats;
+
+            return visibleColumnIndices.map(x => getCellOutputValue(
+                decompressValue(group.groupValues.get(group.position, x), x),
+                columnWriters[x],
+                value => Ren.ValueFormatter.formatValue(
+                    value,
+                    x,
+                    groupingColumnFormats.columnValueFormats[x],
+                    groupingColumnFormats.columnFormatFunctions[x],
+                    rowVals,
+                    groupSummaryStats,
+                    overallSummaryStats,
+                    compressedRowVals
+                )
+            ));
+        });
     };
 
     /**
@@ -246,6 +462,8 @@ Ren.Excel = (() => {
             }
         };
 
+        const presentationFormats = getPresentationFormats(excelFormats);
+
         return dataGrids.map((dataGrid) => {
 
             const tabularData = dataGrid.tabularData;
@@ -254,25 +472,30 @@ Ren.Excel = (() => {
 
             // A grouping's value formats allow for its aggregations, and the data rows' for their
             // calc functions, so each column is written as the grid shows it.
-            const columnFormats = exportsGroupRows
-                ? dataGroupingSettings.getColumnValueFormats(
-                    dataGroupingSettings.groupings.secondToLastGrouping().columns
-                )
-                : dataGroupingSettings.getDataRowsColumnFormats();
+            const columnsSettings = exportsGroupRows
+                ? dataGroupingSettings.groupings.secondToLastGrouping().columns
+                : dataGroupingSettings.dataRows.columns;
 
-            const columnTypesAndFormats =
-                columnFormats.columnValueFormats.map(getColumnTypeAndFormat);
+            const columnFormats = dataGroupingSettings.getColumnValueFormats(columnsSettings);
+
+            const columnWriters = getColumnWriters(
+                tabularData,
+                columnsSettings,
+                columnFormats,
+                getColumnTypeAndFormat,
+                presentationFormats
+            );
 
             const visibleColumnIndices = getVisibleColumnIndices(dataGrid);
 
             const columns = visibleColumnIndices.map(columnIndex => ({
                 heading: tabularData.ColumnModels[columnIndex].Heading,
-                format: columnTypesAndFormats[columnIndex].format
+                format: columnWriters[columnIndex].typeAndFormat.format
             }));
 
             const rows = exportsGroupRows
-                ? getGroupRows(dataGrid, visibleColumnIndices, columnTypesAndFormats)
-                : getDataRows(dataGrid, visibleColumnIndices, columnTypesAndFormats, columnFormats);
+                ? getGroupRows(dataGrid, visibleColumnIndices, columnWriters, columnFormats)
+                : getDataRows(dataGrid, visibleColumnIndices, columnWriters, columnFormats);
 
             return {
                 name: tabularData.Title.replace(/&/g, "+"),

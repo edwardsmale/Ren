@@ -94,6 +94,86 @@ describe("Excel export", () => {
         ]);
     });
 
+    // A format function that only shows the numbers its own way leaves them numbers, in the
+    // matching Excel format.
+    test("buildSheets_ACurrencyFormatFunction_ExportsNumbersInACurrencyFormat", () => {
+
+        settings.setDataRowsFormatFunction("Sales", { name: "currency" });
+
+        const sheet = exportSheet();
+
+        expect(readColumn(sheet, SALES_COLUMN_INDEX)).toEqual([10, 5, 7, "", 20]);
+        expect(sheet.columns[SALES_COLUMN_INDEX].format)
+            .toBe(Ren.ValueFormatter.getExcelFormats().currency);
+    });
+
+    test("buildSheets_APercentageOf100FormatFunction_ExportsFractionsInAPercentageFormat", () => {
+
+        settings.setDataRowsFormatFunction("Sales", { name: "percentage-div-100-2-dp" });
+
+        const sheet = exportSheet();
+
+        expect(readColumn(sheet, SALES_COLUMN_INDEX)).toEqual([0.1, 0.05, 0.07, "", 0.2]);
+        expect(sheet.columns[SALES_COLUMN_INDEX].format).toBe("0.00%");
+    });
+
+    // Any other format function is exported as what it shows.
+    test("buildSheets_AFormatFunctionGivingText_ExportsTheText", () => {
+
+        settings.setDataRowsFormatFunction("Sales", "return value + ' units';");
+
+        expect(readColumn(exportSheet(), SALES_COLUMN_INDEX).slice(0, 2))
+            .toEqual(["10 units", "5 units"]);
+    });
+
+    test("buildSheets_AFormatFunctionShowingNulls_ExportsTheNumbersAndWhatNullsShow", () => {
+
+        settings.setDataRowsFormatFunction("Sales", { name: "show-null-as-dash" });
+
+        expect(readColumn(exportSheet(), SALES_COLUMN_INDEX)).toEqual([10, 5, 7, "-", 20]);
+    });
+
+    test("buildSheets_AFormatFunctionGivingALink_ExportsAHyperlink", () => {
+
+        settings.setDataRowsFormatFunction(
+            "Product",
+            "return '<a href=\"https://example.com/' + value + '\">' + value + '</a>';"
+        );
+
+        expect(readColumn(exportSheet(), PRODUCT_COLUMN_INDEX)[0]).toEqual({
+            formula: "HYPERLINK(\"https://example.com/Pens\", \"Pens\")",
+            value: "Pens"
+        });
+    });
+
+    test("buildSheets_AFormatFunctionAfterACalcFunction_FormatsTheCalculatedValues", () => {
+
+        settings.setDataRowsCalcFunction("Product", { name: "string-length" });
+        settings.setDataRowsFormatFunction("Product", "return value + ' letters';");
+
+        expect(readColumn(exportSheet(), PRODUCT_COLUMN_INDEX).slice(0, 3))
+            .toEqual(["4 letters", "4 letters", "5 letters"]);
+    });
+
+    test("buildSheets_GroupedDataWithAFormatFunction_ExportsWhatTheGroupRowsShow", () => {
+
+        settings.sortFilterGroup.applyGroupings({
+            entries: [{
+                groupByColumns: ["Region"],
+                columns: {
+                    Sales: {
+                        aggregationType: "Sum",
+                        valueFormatFunction: ["return 'Total ' + value;"]
+                    }
+                },
+                sortOrder: { column: "Sales", isDescending: true }
+            }]
+        });
+
+        expect(readColumn(exportSheet(true), SALES_COLUMN_INDEX).slice(0, 2))
+            .toEqual(["Total 25", "Total 17"]);
+    });
+
     test("buildSheets_DataRowsSorted_ExportsTheRowsInThatOrder", () => {
 
         settings.sortFilterGroup.sort(SALES_COLUMN_INDEX, -1, true);
