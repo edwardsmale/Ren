@@ -1,4 +1,4 @@
-const { createSalesTabularData } = require("./helpers/tabular-data");
+const { createTabularData, createSalesTabularData } = require("./helpers/tabular-data");
 
 const REGION_COLUMN_INDEX = 1;
 const PRODUCT_COLUMN_INDEX = 2;
@@ -61,7 +61,31 @@ describe("Excel export", () => {
         const sheet = exportSheet();
 
         expect(readColumn(sheet, PRODUCT_COLUMN_INDEX)).toEqual([4, 4, 5, 5, 3]);
-        expect(sheet.columns[PRODUCT_COLUMN_INDEX].format).toBe("0");
+        expect(sheet.columns[PRODUCT_COLUMN_INDEX].format).toBe("#,##0");
+    });
+
+    test("buildSheets_WholeNumbers_ExportsThemWithThousandSeparators", () => {
+
+        expect(exportSheet().columns[SALES_COLUMN_INDEX].format).toBe("#,##0");
+    });
+
+    test("buildSheets_NumbersWithFractions_ExportsThemWithSeparatorsAndTwoDecimalPlaces", () => {
+
+        tabularData = createTabularData(["Weight"], [[1234.5], [2]]);
+
+        settings = Ren.DataGroupingSettingsFactory.createDataGroupingSettings(
+            tabularData,
+            { dataGroupingSettingsGroup: "test" },
+            new Set(),
+            true
+        );
+
+        settings.sortFilterGroup.applyGroupings({ entries: [] });
+
+        const sheet = exportSheet();
+
+        expect(readColumn(sheet, 1)).toEqual([1234.5, 2]);
+        expect(sheet.columns[1].format).toBe("#,##0.00");
     });
 
     // A function of the user's own says nothing of what it gives, so its column keeps its number

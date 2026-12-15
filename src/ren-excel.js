@@ -114,25 +114,26 @@ Ren.Excel = (() => {
                 : Ren.DateUtils.parseYYYYMMDD(v)
         });
 
-        const currency = digits => excelFormats.currency.replace("0.00", digits);
+        // The currency format's number part is "#,##0.00", with thousand separators.
+        const currency = digits => excelFormats.currency.replace("#,##0.00", digits);
         const thousands = "#,##0,\"k\"";
 
         return {
             "currency": number(excelFormats.currency),
-            "currency-no-dp": number(currency("0")),
+            "currency-no-dp": number(currency("#,##0")),
             "currency-thousands": number(currency(thousands)),
-            "currency-abbreviated-no-dp": number(currency("0")),
-            "currency-abbreviated-1-dp": number(currency("0.0")),
-            "currency-abbreviated-auto-dp": number(currency("0.0")),
-            "number-no-dp": number("0"),
-            "number-1-dp": number("0.0"),
-            "number-2-dp": number("0.00"),
-            "number-3-dp": number("0.000"),
+            "currency-abbreviated-no-dp": number(currency("#,##0")),
+            "currency-abbreviated-1-dp": number(currency("#,##0.0")),
+            "currency-abbreviated-auto-dp": number(currency("#,##0.0")),
+            "number-no-dp": number("#,##0"),
+            "number-1-dp": number("#,##0.0"),
+            "number-2-dp": number("#,##0.00"),
+            "number-3-dp": number("#,##0.000"),
             "number-all-dp": number(null),
             "number-thousands": number(thousands),
-            "number-abbreviated-no-dp": number("0"),
-            "number-abbreviated-1-dp": number("0.0"),
-            "number-abbreviated-auto-dp": number("0.0"),
+            "number-abbreviated-no-dp": number("#,##0"),
+            "number-abbreviated-1-dp": number("#,##0.0"),
+            "number-abbreviated-auto-dp": number("#,##0.0"),
             "percentage-no-dp": number("0%"),
             "percentage-1-dp": number("0.0%"),
             "percentage-2-dp": number("0.00%"),
@@ -432,6 +433,23 @@ Ren.Excel = (() => {
     };
 
     /**
+     * Gets the Excel format for a column of plain numbers, which the grid shows to up to two
+     * decimal places: with thousand separators, and two decimal places where any of the column's
+     * numbers has a fraction, since Excel's General format can't show separators.
+     */
+    const getSeparatedNumberFormat = (rows, columnPosition) => {
+
+        for (let i = 0; i < rows.length; i++) {
+
+            const value = rows[i][columnPosition];
+
+            if (typeof value === "number" && !Number.isInteger(value)) return "#,##0.00";
+        }
+
+        return "#,##0";
+    };
+
+    /**
      * Gets the sheets (see Ren.XlsxWriter) for the given data grids, one each.  Where
      * exportsGroups is true, a grouped grid's sheet holds its second-to-last grouping's group
      * rows rather than its data rows.
@@ -449,8 +467,8 @@ Ren.Excel = (() => {
             switch (columnFormat) {
 
                 case Ren.SpreadsheetColumnFormatEnum.General: return { type: String, format: null, getValue: v => v?.toString() };
-                case Ren.SpreadsheetColumnFormatEnum.Number: return { type: Number, format: null, getValue: v => parseFloat(v) };
-                case Ren.SpreadsheetColumnFormatEnum.Integer: return { type: Number, format: "0", getValue: v => parseFloat(v) };
+                case Ren.SpreadsheetColumnFormatEnum.Number: return { type: Number, format: null, fitsDecimalPlaces: true, getValue: v => parseFloat(v) };
+                case Ren.SpreadsheetColumnFormatEnum.Integer: return { type: Number, format: "#,##0", getValue: v => parseFloat(v) };
                 case Ren.SpreadsheetColumnFormatEnum.Currency: return { type: Number, format: excelFormats.currency, getValue: v => parseFloat(v) };
                 case Ren.SpreadsheetColumnFormatEnum.Percentage: return { type: Number, format: "0.00%", getValue: v => parseFloat(v) };
                 case Ren.SpreadsheetColumnFormatEnum.Date: return { type: Date, format: excelFormats.date, getValue: v => Ren.DateUtils.parseYYYYMMDD(v) };
@@ -488,14 +506,21 @@ Ren.Excel = (() => {
 
             const visibleColumnIndices = getVisibleColumnIndices(dataGrid);
 
-            const columns = visibleColumnIndices.map(columnIndex => ({
-                heading: tabularData.ColumnModels[columnIndex].Heading,
-                format: columnWriters[columnIndex].typeAndFormat.format
-            }));
-
             const rows = exportsGroupRows
                 ? getGroupRows(dataGrid, visibleColumnIndices, columnWriters, columnFormats)
                 : getDataRows(dataGrid, visibleColumnIndices, columnWriters, columnFormats);
+
+            const columns = visibleColumnIndices.map((columnIndex, i) => {
+
+                const typeAndFormat = columnWriters[columnIndex].typeAndFormat;
+
+                return {
+                    heading: tabularData.ColumnModels[columnIndex].Heading,
+                    format: typeAndFormat.fitsDecimalPlaces
+                        ? getSeparatedNumberFormat(rows, i)
+                        : typeAndFormat.format
+                };
+            });
 
             return {
                 name: tabularData.Title.replace(/&/g, "+"),

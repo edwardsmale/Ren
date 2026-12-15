@@ -80,7 +80,7 @@ Ren.ValueFormatter = (() => {
         const quote = text => text ? "\"" + text.replace(/"/g, "") + "\"" : "";
 
         return {
-            currency: quote(settings.currencyPrefix) + "0.00" + quote(settings.currencySuffix),
+            currency: quote(settings.currencyPrefix) + "#,##0.00" + quote(settings.currencySuffix),
             date: Ren.DatePattern.toExcelFormat(settings.dateFormat),
             dateTime: Ren.DatePattern.toExcelFormat(settings.dateTimeFormat)
         };

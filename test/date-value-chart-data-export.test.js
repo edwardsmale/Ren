@@ -184,7 +184,7 @@ describe("Ren.DateValueChart_DataExport", () => {
         const sheet = DataExport.buildExcelSheet(props, createRows(), EXCEL_FORMATS);
 
         expect(sheet.columns.slice(1).map(column => column.format))
-            .toEqual(["\"£\"0.00", "0", "0.00%"]);
+            .toEqual(["\"£\"0.00", "#,##0", "0.00%"]);
     });
 
     test("buildExcelSheet_PlainNumberSeries_NoFormat", () => {

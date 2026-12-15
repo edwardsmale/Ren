@@ -13,6 +13,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Offer "Export data rows" and "Export grouped data" when "Export data" is chosen on a grouped grid.
 - Fix group totals of a calc function's text values, such as "High", joining them or showing their sort keys.
 - Export data with its format functions applied, keeping numbers and dates as such in formats like currency.
+- Show thousand separators in exported numbers.
 
 ## 2.3.1 (2026-12-10)
 

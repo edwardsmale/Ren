@@ -54,7 +54,7 @@ describe("ValueFormatter with configured formatting", () => {
     test("getExcelFormats_ConfiguredFormatting_MatchesIt", () => {
 
         expect(ValueFormatter.getExcelFormats()).toEqual({
-            currency: "0.00\"€\"",
+            currency: "#,##0.00\"€\"",
             date: "mm/dd/yyyy",
             dateTime: "yyyy-mm-dd hh:mm"
         });

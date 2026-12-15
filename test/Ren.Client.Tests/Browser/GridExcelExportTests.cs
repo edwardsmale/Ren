@@ -170,9 +170,9 @@ public class GridExcelExportTests : BrowserTest
         Expect(sheet["A2"]!.NumberFormat).ToBe("dd/mm/yyyy");
         Expect(sheet["B2"]!.Value).ToBe("Stapler");
         Expect(sheet["D2"]!.Number).ToBe(4.0);
-        Expect(sheet["D2"]!.NumberFormat).ToBe("0");
+        Expect(sheet["D2"]!.NumberFormat).ToBe("#,##0");
         Expect(sheet["E2"]!.Number).ToBe(14.0);
-        Expect(sheet["E2"]!.NumberFormat).ToMatch(@"0\.00");
+        Expect(sheet["E2"]!.NumberFormat).ToMatch(@"#,##0\.00");
     }
 
     [TestMethod("writes a Boolean column's values as the numbers 1 and 0")]

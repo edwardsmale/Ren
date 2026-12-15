@@ -228,7 +228,7 @@ Ren.DateValueChart_DataExport = (() => {
 
         switch (format) {
 
-            case Ren.SpreadsheetColumnFormatEnum.Integer: return "0";
+            case Ren.SpreadsheetColumnFormatEnum.Integer: return "#,##0";
             case Ren.SpreadsheetColumnFormatEnum.Currency: return excelFormats.currency;
             case Ren.SpreadsheetColumnFormatEnum.Percentage: return "0.00%";
             default: return null;
