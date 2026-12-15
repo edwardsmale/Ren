@@ -142,6 +142,60 @@ describe("Calc functions that change a column's kind of value", () => {
         expect(String(lengths.get("South"))).toBe("4");
     });
 
+    // Sales is a column of numbers, which isn't compressed, so its calc function's results are kept
+    // as they are.
+    const sumSalesByRegionCalculating = (calcFunction) => Grouping.readAggregatedValuesByGroupValue(
+        Grouping.create({
+            tabularData,
+            namePrefix: "test",
+            prepare: (settings) => settings.setDataRowsCalcFunction("Sales", calcFunction),
+            entries: [{ groupByColumns: ["Region"], columns: { Sales: { aggregationType: "Sum" } } }],
+            totalColumns: {}
+        }),
+        tabularData,
+        REGION_COLUMN_INDEX,
+        SALES_COLUMN_INDEX
+    );
+
+    test("create_SumOfBinnedValuesByRegion_GivesNoTotal", () => {
+
+        const sales = sumSalesByRegionCalculating("return value >= 10 ? '2¬High' : '1¬Low';");
+
+        expect(sales.get("North")).toBe(Ren.NullSentinel);
+        expect(sales.get("South")).toBe(Ren.NullSentinel);
+    });
+
+    test("create_DistinctBinnedValuesByRegion_ListsTheirText", () => {
+
+        const settings = Grouping.create({
+            tabularData,
+            namePrefix: "test",
+            prepare: (settings) => settings.setDataRowsCalcFunction(
+                "Sales",
+                "return value >= 10 ? '2¬High' : '1¬Low';"
+            ),
+            entries: [{
+                groupByColumns: ["Region"],
+                columns: { Sales: { aggregationType: "DistinctValues" } }
+            }],
+            totalColumns: {}
+        });
+
+        const sales = Grouping.readAggregatedValuesByGroupValue(
+            settings, tabularData, REGION_COLUMN_INDEX, SALES_COLUMN_INDEX
+        );
+
+        expect(sales.get("North")).toBe("High，Low");
+    });
+
+    test("create_SumOfNumbersGivenAsTextByRegion_AddsTheNumbers", () => {
+
+        const sales = sumSalesByRegionCalculating("return value == null ? null : String(value * 2);");
+
+        expect(sales.get("North")).toBe("34");
+        expect(sales.get("South")).toBe("50");
+    });
+
     test("create_SumOfStringLengths_GivesTheGroupingAnIntegerFormat", () => {
 
         const settings = groupProductLengthsByRegion("Sum");

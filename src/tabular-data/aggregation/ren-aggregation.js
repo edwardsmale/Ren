@@ -123,6 +123,17 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
     };
 
     /**
+     * Gets a value indicating whether the aggregation adds up a column's values where its data
+     * rows' calc function gives them.  The function may give anything, such as a binning
+     * function's "2¬High", which would otherwise be joined together as strings, or added up as the
+     * dictionary indexes standing for them.  So the values are read as numbers, and anything
+     * that is not one is left out.
+     */
+    const addsUpCalculatedValues = (columnIndex, aggType) =>
+        (aggType === Ren.AggregationTypeEnum.Sum || aggType === Ren.AggregationTypeEnum.Average) &&
+        !!getTransformedColumn(columnIndex);
+
+    /**
      * Gets a value indicating whether the aggregation type does arithmetic on the values or
      * compares them with each other, and so has to read numbers as numbers.
      */
@@ -476,7 +487,15 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
             orderKeys
         );
 
-        return Array.isArray(value) ? value.join("，") : value;
+        if (!Array.isArray(value)) return value;
+
+        // A list of sortable values, such as a binning calc function gives ("2¬High"), shows each
+        // value's text: once joined, only the first value's sort key would be taken off.
+        for (let i = 0; i < value.length; i++) {
+            value[i] = Ren.TextUtils.stripSortPrefix(value[i]);
+        }
+
+        return value.join("，");
     };
 
     /**
@@ -1043,7 +1062,8 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
         const orderKeys = gatheredOrderKeys;
 
         if (calcFunctions ||
-            (isNumericAggregation(aggType) && aggregatesCalculatedNumbers(columnIndex))) {
+            (isNumericAggregation(aggType) && aggregatesCalculatedNumbers(columnIndex)) ||
+            addsUpCalculatedValues(columnIndex, aggType)) {
 
             uncompressedAggFuncs ??= Ren.AggregationFns(null);
 
