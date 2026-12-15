@@ -1266,6 +1266,7 @@ Ren.FilterModule_View = (s) => {
         compareControlRefs.length = 0;
 
         element.classList.toggle("ren-filter-module--column-flow", itemSettings.isColumnFlow());
+        element.classList.toggle("ren-filter-module--unpadded", !itemSettings.showPadding());
 
         const includedColumns = getIncludedColumns();
 

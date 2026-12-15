@@ -438,6 +438,9 @@ Ren.FilterModule_SettingsWindow = (() => {
         Ren.MenuSettingsWindow.open({
             owner: visualisation,
             title: "Filter Settings",
+            // Wide enough for an item's tabs to sit on one row, and its longest settings on one
+            // line.
+            width: 540,
             popupReuseId: "ren-filter-module-settings-" + visualisation.visualisationGuid,
             tabs: [
                 {

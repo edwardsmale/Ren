@@ -11,6 +11,12 @@ $optionRowHeight: 20px;
 $busySpinnerSize: 10px;
 $busySpinnerGap: 2px;
 
+/* The popup's own padding goes along with the module's (see &--unpadded). */
+.ren-report-popup-window__content:has(> .ren-filter-module--unpadded)
+{
+    padding: 0;
+}
+
 .ren-filter-module
 {
     /* Fills the popup or inline target it lives in.  Items flow horizontally and wrap; a popup's
@@ -37,6 +43,21 @@ $busySpinnerGap: 2px;
        that the two forms an included filter can be saved in are told apart at a glance. */
     --ren-filter-module-mark-colour: #000000;
     --ren-filter-module-mark-negative-colour: #CC0000;
+
+    /* "Show padding" turned off: the module, its items and their panels drop their padding, so the
+       popup can be sized down to the items themselves (see showPadding). */
+    &--unpadded,
+    &--unpadded &__item,
+    &--unpadded &__panel
+    {
+        padding: 0;
+    }
+
+    &--unpadded &__item-strip
+    {
+        margin: 0;
+        padding: 0;
+    }
 
     /* Items stacked top to bottom, each only as tall as its content, wrapping into a further column
        once the panel's height is used up (see itemFlow).  A scrolling item, capped at the panel's

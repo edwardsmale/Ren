@@ -8,6 +8,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 
 - Add "Compare filter aggregation" to grouping-level filter module items, so a compare filter such as "contains" can test the values behind a group's expand icon.
 - Add filter module settings for compare filters: the operator they start on, the heading shown inline with them, whether their "and" and "or" links and operator dropdown show, and each one's own placeholder and value box width.
+- Add "Show padding" to the filter module, so its popup can be sized down to the filters themselves, and open its Filter Settings window wider.
 
 ## 2.4.0 (2026-12-15)
 

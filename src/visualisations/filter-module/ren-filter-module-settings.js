@@ -624,6 +624,26 @@ Ren.FilterModule_Settings = (s) => {
 
     const toggleShowRightClickHint = () => setShowRightClickHint(!showRightClickHint());
 
+    // Gets a value indicating whether the module and its items are padded.  Unpadded, a popup can
+    // be sized down to the items themselves.  A module-level setting, so stored on the
+    // visualisation itself.
+    const showPadding = () => s.visualisation.showPadding !== false;
+
+    const setShowPadding = (isShown) => {
+
+        if (isShown) {
+            delete s.visualisation.showPadding;
+        }
+        else {
+
+            s.visualisation.showPadding = false;
+        }
+
+        view.render();
+    };
+
+    const toggleShowPadding = () => setShowPadding(!showPadding());
+
     // Gets a value indicating whether the items are stacked top to bottom, wrapping into further
     // columns, rather than laid side by side and wrapping into further rows.  A module-level
     // setting, so stored on the visualisation itself.
@@ -994,6 +1014,9 @@ Ren.FilterModule_Settings = (s) => {
         showRightClickHint,
         setShowRightClickHint,
         toggleShowRightClickHint,
+        showPadding,
+        setShowPadding,
+        toggleShowPadding,
         isColumnFlow,
         setColumnFlow,
         toggleColumnFlow,

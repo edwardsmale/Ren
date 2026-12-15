@@ -21,9 +21,9 @@ Ren.VisualisationTypes_FilterModule = {
 
     // The properties saved with the report settings (see Ren.VisualisationPropertiesTransformer):
     // the per-column heading and value caption overrides, the user's drag-chosen item order, the
-    // right-click hint's visibility, the item flow, and the filter the module drives where that
-    // isn't the default (the data rows).  Each is omitted while empty or default so an untouched
-    // module adds nothing to the saved settings.
+    // right-click hint's visibility, the padding, the item flow, and the filter the module drives
+    // where that isn't the default (the data rows).  Each is omitted while empty or default so an
+    // untouched module adds nothing to the saved settings.
     persistedProperties: [
         {
 
@@ -47,6 +47,13 @@ Ren.VisualisationTypes_FilterModule = {
             name: "showRightClickHint",
             transform: (showRightClickHint) =>
                 showRightClickHint === false ? false : undefined
+        },
+        {
+
+            // Whether the module and its items are padded.  Padded unless explicitly turned off,
+            // so only the false is worth saving.
+            name: "showPadding",
+            transform: (showPadding) => showPadding === false ? false : undefined
         },
         {
             name: "followChartDates",

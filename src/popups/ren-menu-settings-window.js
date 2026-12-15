@@ -19,6 +19,8 @@
  *                  runAction of its own.
  *   onReset      - optional: puts the owner's settings back, from a Reset link at the right of the
  *                  tabs, whose tooltip is resetTitle.
+ *   width        - optional: the width the window opens at, in pixels, for settings that would
+ *                  wrap at DEFAULT_WIDTH_PX.
  *
  * refresh(owner) builds an open window's settings afresh, as when its owner has redrawn after a
  * change made elsewhere.
@@ -26,6 +28,9 @@
 Ren.MenuSettingsWindow = (() => {
 
     const CLASS_NAME = "ren-menu-settings-window";
+
+    // The width the window opens at, unless given one.
+    const DEFAULT_WIDTH_PX = 400;
 
     // The tallest the window is opened at, beyond which its settings scroll.
     const MAX_HEIGHT_PX = 640;
@@ -267,7 +272,7 @@ Ren.MenuSettingsWindow = (() => {
 
         Ren.PopupWindow(CLASS_NAME, renderContent, options.title, {
             popupReuseId: options.popupReuseId,
-            width: 400,
+            width: options.width ?? DEFAULT_WIDTH_PX,
             // Fitted to the settings once they are shown (see fitHeight).
             height: MIN_HEIGHT_PX,
             centred: true,

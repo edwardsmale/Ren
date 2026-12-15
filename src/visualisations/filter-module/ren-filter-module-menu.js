@@ -230,6 +230,15 @@ Ren.FilterModule_Menu = (s) => {
         action: () => itemSettings.toggleShowRightClickHint()
     });
 
+    const getShowPaddingMenuItem = () => ({
+        text: "Show padding",
+        id: "filter-module-show-padding",
+        title: "Pads the filters and the space around them.  Without it, the window can be made "
+            + "as small as the filters themselves",
+        ticked: () => itemSettings.showPadding(),
+        action: () => itemSettings.toggleShowPadding()
+    });
+
     const getStackInColumnsMenuItem = () => ({
         section: "Other",
         text: "Stack filters in columns",
@@ -426,8 +435,9 @@ Ren.FilterModule_Menu = (s) => {
             items.push(getShowAsCheckboxMenuItem(columnIdOrHeading));
         }
 
-        // The hint belongs to the module rather than the item, so is set apart from the rest.
+        // These belong to the module rather than the item, so are set apart from the rest.
         items.push(Ren.MENU_SEPARATOR);
+        items.push(getShowPaddingMenuItem());
         items.push(getShowRightClickHintMenuItem());
 
         return items;
@@ -447,7 +457,7 @@ Ren.FilterModule_Menu = (s) => {
         section: "View settings",
         text: "View settings",
         id: "filter-module-view",
-        submenu: [getShowRightClickHintMenuItem()]
+        submenu: [getShowPaddingMenuItem(), getShowRightClickHintMenuItem()]
     });
 
     // Gets a value indicating whether an aggregation orders by its "with respect to" column rather
