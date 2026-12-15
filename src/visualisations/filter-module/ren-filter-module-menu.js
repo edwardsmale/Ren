@@ -90,6 +90,22 @@ Ren.FilterModule_Menu = (s) => {
         });
     };
 
+    // A compare filter's own, held under its slot.  Named by its position where the item has more
+    // than one.
+    const openCompareFilterPlaceholderEditor = (columnIdOrHeading, slot, name) => {
+
+        openOverrideTextEditor({
+            title: name + " placeholder",
+            label: "Text shown in the empty value box",
+            columnIdOrHeading,
+            getHolder: (entry) => entry.compareFilterPlaceholders ??= {},
+            propertyName: String(slot),
+            defaultText: "",
+            initialText: itemSettings.getCompareFilterPlaceholder(columnIdOrHeading, slot),
+            onChanged: () => view.render()
+        });
+    };
+
     const openAllLabelEditor = (item, allTextElement, optionCount) => {
 
         const defaultLabel = columnInfo.getDefaultAllLabel(optionCount);
@@ -309,6 +325,36 @@ Ren.FilterModule_Menu = (s) => {
                     Ren.CompareFilterControl.isEnabled() && filterTarget.supportsCompareFilters,
                 ticked: () => itemSettings.showCompareFilter(columnIdOrHeading),
                 action: () => itemSettings.toggleShowCompareFilter(columnIdOrHeading)
+            },
+            {
+
+                // Offered only while there is a compare filter to show them on.
+                text: "Show compare filter AND OR options",
+                id: "filter-module-show-compare-filter-join-links",
+                title: "Shows the \"and\" and \"or\" links that add a further compare filter",
+                visible: () => itemSettings.showCompareFilter(leafColumnIdOrHeading),
+                ticked: () => itemSettings.showCompareFilterJoinLinks(leafColumnIdOrHeading),
+                action: () => itemSettings.toggleShowCompareFilterJoinLinks(leafColumnIdOrHeading)
+            },
+            {
+                text: "Show compare filter operator selector",
+                id: "filter-module-show-compare-filter-operator",
+                title: "Shows the dropdown the compare filter's operator is chosen from.  Hidden, "
+                    + "the filter uses the operator set by \"Compare filter operator\"",
+                visible: () => itemSettings.showCompareFilter(leafColumnIdOrHeading),
+                ticked: () => itemSettings.showCompareFilterOperator(leafColumnIdOrHeading),
+                action: () => itemSettings.toggleShowCompareFilterOperator(leafColumnIdOrHeading)
+            },
+            {
+
+                // Offered only while there is a compare filter to draw the heading in.
+                text: "Show heading inline with compare filter",
+                id: "filter-module-show-heading-inline",
+                title: "Draws the heading at the start of the first compare filter, so it reads "
+                    + "as, for example, \"Product Code equals ...\"",
+                visible: () => itemSettings.showCompareFilter(leafColumnIdOrHeading),
+                ticked: () => itemSettings.showHeadingInline(leafColumnIdOrHeading),
+                action: () => itemSettings.toggleShowHeadingInline(leafColumnIdOrHeading)
             },
             {
 
@@ -560,6 +606,72 @@ Ren.FilterModule_Menu = (s) => {
                 itemSettings.setCompareAggregationType(item.columnIdOrHeading, aggregationType)
         })))
     });
+
+    // Gets the value kind an item's compare filters take, as the view gives their controls.
+    const getCompareColumnKind = (item, settingsKey) =>
+        s.binning.hasBinning(settingsKey)
+            ? s.binning.getCompareColumnKind(settingsKey)
+            : filtering.getColumnKindForColumnIndex(item.compareColumnIndex ?? item.columnIndex);
+
+    // Gets the compare filter operator menu item, which sets the operator an item's compare
+    // filters start on.  Only the operators the column's value kind is offered are listed.
+    const getCompareFilterOperatorMenuItem = (item) => {
+
+        const CompareOperators = Ren.FilterCompareOperators;
+        const settingsKey = columnInfo.getLeafColumnIdOrHeading(item);
+        const columnKind = getCompareColumnKind(item, settingsKey);
+        const defaultLabel = CompareOperators.getDefaultOperatorForColumnKind(columnKind).label;
+
+        const createItem = (text, operatorId) => ({
+            text,
+            ticked: () => itemSettings.isCompareFilterOperator(settingsKey, operatorId),
+            action: () => itemSettings.setCompareFilterOperator(settingsKey, operatorId)
+        });
+
+        const submenu = [createItem("Default (" + defaultLabel + ")", null)];
+        const groups = CompareOperators.getGroupsForColumnKind(columnKind);
+
+        for (let g = 0; g < groups.length; g++) {
+
+            submenu.push(Ren.MENU_OPTION_GROUP_SEPARATOR);
+
+            const operators = CompareOperators.getOperatorsInGroupForColumnKind(groups[g], columnKind);
+
+            for (let i = 0; i < operators.length; i++) {
+                submenu.push(createItem(operators[i].label, operators[i].id));
+            }
+        }
+
+        return {
+            section: "Filter",
+            text: "Compare filter operator",
+            id: "filter-module-compare-filter-operator",
+            title: "Sets the operator the compare filter starts on, before one is chosen",
+            isChoice: true,
+            submenu
+        };
+    };
+
+    // Gets a placeholder menu item for each of an item's compare filters, as each has its own.
+    const getCompareFilterPlaceholderMenuItems = (item) => {
+
+        const settingsKey = columnInfo.getLeafColumnIdOrHeading(item);
+        const slots = itemSettings.getCompareFilterSlots(settingsKey);
+
+        return slots.map((slot, index) => {
+
+            const name = slots.length > 1 ? "Compare filter " + (index + 1) : "Compare filter";
+
+            return {
+                section: "Filter",
+                text: name + " placeholder...",
+                id: "filter-module-compare-filter-placeholder-" + slot,
+                title: "Sets the text shown in the compare filter's value box while it is empty",
+                ticked: () => itemSettings.getCompareFilterPlaceholder(settingsKey, slot) !== "",
+                action: () => openCompareFilterPlaceholderEditor(settingsKey, slot, name)
+            };
+        });
+    };
 
     // Gets the totals-row aggregation menu item, independent of the value aggregation so options
     // can average while the total sums.  Keyed on a hierarchy's leaf, so any node can configure it.
@@ -838,6 +950,12 @@ Ren.FilterModule_Menu = (s) => {
             getFormatMenuItem(item),
             ...grouping.getGroupingMenuItems(item)
         ];
+
+        if (itemSettings.compareFiltersAvailable()) {
+
+            items.push(getCompareFilterOperatorMenuItem(item));
+            items.push(...getCompareFilterPlaceholderMenuItems(item));
+        }
 
         // Only a grouping level's groups are aggregated, so only there can a compare filter be.
         if (filterTarget.isGroupingTarget && itemSettings.compareFiltersAvailable()) {

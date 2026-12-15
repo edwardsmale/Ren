@@ -63,6 +63,12 @@ Ren.CompareFilterControl = (() => {
      * @param {string} [options.columnKind] - The target column's value kind ("text" / "number" /
      *     "date"), which decides the operators offered and what the value box accepts.  Omitted
      *     means "unknown", in which case every operator is offered.
+     * @param {string} [options.defaultOperator] - The ID of the operator chosen while nothing has
+     *     been, in place of the column kind's own default.  Ignored where it isn't offered for the
+     *     column kind.
+     * @param {boolean} [options.showOperatorPicker] - False to hide the operator picker, leaving
+     *     the filter on its default operator (see defaultOperator), or on the operator of the
+     *     predicate in effect.  Shown by default.
      * @param {boolean} [options.useContextMenuOperatorPicker] - Pick the operator from a Ren
      *     context menu opened by the down arrow, rather than from a native select.
      * @param {function} [options.onRemove] - Removes this compare filter from the column: given
@@ -77,6 +83,9 @@ Ren.CompareFilterControl = (() => {
      *     one: given one, an "or" link is drawn beside the "and".
      * @param {string} [options.joinWord] - The word joining this filter to the one drawn beneath
      *     it, shown as plain text in the links' place.  Omitted where nothing is drawn beneath.
+     * @param {string} [options.placeholder] - The placeholder text of a single value box.  Omitted,
+     *     a single value has none, or "N" where it is a count, and a "between" filter's pair are
+     *     always "from" and "to".
      * @param {number} [options.valueWidth] - How wide to draw the value box, in pixels.  Omitted
      *     leaves it at the stylesheet's own width.
      * @param {function} [options.onValueWidthChanged] - Records a new value box width: given one,
@@ -316,9 +325,9 @@ Ren.CompareFilterControl = (() => {
             valueInput2.style.width = widthPx + "px";
         };
 
-        // The grip on the right edge of the value box, dragged to widen or narrow it.  Drawn only
-        // where the host keeps the width it is left at, since a width that isn't kept would be lost
-        // to the next rebuild of the control.
+        // A grip on the right edge of a value box, dragged to widen or narrow the boxes.  Drawn
+        // only where the host keeps the width they are left at, since a width that isn't kept would
+        // be lost to the next rebuild of the control.
         const buildValueResizeHandle = () => {
 
             const handle = Ren.HtmlUtils.create("div")
@@ -381,7 +390,9 @@ Ren.CompareFilterControl = (() => {
             return handle;
         };
 
-        const valueResizeHandle = options.onValueWidthChanged ? buildValueResizeHandle() : null;
+        // One on each box, so a "between" filter's first box can be dragged as its second can.
+        const valueResizeHandle1 = options.onValueWidthChanged ? buildValueResizeHandle() : null;
+        const valueResizeHandle2 = options.onValueWidthChanged ? buildValueResizeHandle() : null;
 
         if (options.valueWidth) setValueWidth(options.valueWidth);
 
@@ -391,9 +402,13 @@ Ren.CompareFilterControl = (() => {
 
         const valueAndButtonsWrapper = Ren.HtmlUtils.create("div")
             ._addClass("ren-compare-filter__value-and-buttons-wrapper")
-            ._append(valueInput1, valueInput2);
+            ._append(valueInput1);
 
-        if (valueResizeHandle) valueAndButtonsWrapper._append(valueResizeHandle);
+        if (valueResizeHandle1) valueAndButtonsWrapper._append(valueResizeHandle1);
+
+        valueAndButtonsWrapper._append(valueInput2);
+
+        if (valueResizeHandle2) valueAndButtonsWrapper._append(valueResizeHandle2);
 
         valueAndButtonsWrapper._append(editFunctionButton, applyButton, clearButton);
 
@@ -403,9 +418,16 @@ Ren.CompareFilterControl = (() => {
 
         element._append(operatorWrapper, valueAndButtonsWrapper);
 
+        const isOperatorPickerShown = options.showOperatorPicker !== false;
+
+        if (!isOperatorPickerShown) operatorWrapper.style.display = "none";
+
         // True when the value box and buttons have wrapped below the operator picker onto a second
         // row, that is when their row starts at or below the operator row's bottom edge.
         const valueAndButtonsHaveWrapped = () => {
+
+            // With no picker shown, there is no operator row to wrap below.
+            if (!isOperatorPickerShown) return false;
 
             const operatorRect = operatorWrapper.getBoundingClientRect();
             const valueRect = valueAndButtonsWrapper.getBoundingClientRect();
@@ -478,8 +500,10 @@ Ren.CompareFilterControl = (() => {
 
             // Nothing to size while the operator takes no value (is blank, this month, ...), nor
             // while the value is a function rather than something in a box.
-            if (valueResizeHandle) {
-                valueResizeHandle.style.display = arity >= 1 && !isFunctionInput ? "" : "none";
+            if (valueResizeHandle1) {
+
+                valueResizeHandle1.style.display = arity >= 1 && !isFunctionInput ? "" : "none";
+                valueResizeHandle2.style.display = arity >= 2 && !isFunctionInput ? "" : "none";
             }
 
             if (arity >= 2) {
@@ -487,6 +511,10 @@ Ren.CompareFilterControl = (() => {
                 // A date range runs up to its second date, as a calendar picks one.
                 valueInput1.placeholder = "from";
                 valueInput2.placeholder = isDateInputType(descriptor) ? "before" : "to";
+            }
+            else if (options.placeholder) {
+
+                valueInput1.placeholder = options.placeholder;
             }
             else if (descriptor && descriptor.inputType === "int") {
 
@@ -882,6 +910,12 @@ Ren.CompareFilterControl = (() => {
             clearFilterKeepingInputs();
         };
 
+        // Gets the operator chosen while nothing has been: the host's, where it is offered.
+        const getDefaultOperatorId = () =>
+            options.defaultOperator && isOperatorOffered(options.defaultOperator)
+                ? options.defaultOperator
+                : CompareOperators.getDefaultOperatorForColumnKind(columnKind).id;
+
         // Refills the control's inputs from the column's current predicate: its operator and
         // value(s) when one is set, or the default operator with empty inputs when none is.
         const refresh = () => {
@@ -903,8 +937,7 @@ Ren.CompareFilterControl = (() => {
                 if (!selectedOperatorId) {
 
                     setSelectedOperator(
-                        (pendingInputs && pendingInputs.operator)
-                            || CompareOperators.getDefaultOperatorForColumnKind(columnKind).id
+                        (pendingInputs && pendingInputs.operator) || getDefaultOperatorId()
                     );
                 }
 

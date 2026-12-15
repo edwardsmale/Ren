@@ -1,0 +1,59 @@
+{
+    "settingsVersion": "Elk",
+    "dataGroupingSettings": {
+        "StackedFilters": {
+            "groupings": {
+                "entries": [
+                    {
+                        "groupByColumns": []
+                    }
+                ]
+            }
+        }
+    },
+    "gridState": {
+        "StackedFilters": {
+            "showRowAndColumnHeadings": true
+        }
+    },
+    "visualisations": [
+        {
+            "visualisationTypeName": "FilterModule",
+            "sqlFilename": "StackedFilters",
+            "dataSourceUri": "/test/browser/fixtures/ported/data/StackedFilters",
+            "reportContext": {
+                "reportContextGuid": "report-context-FilterModuleEmbedded",
+                "reportName": "FilterModuleEmbedded"
+            },
+            "dataGroupingSettingsGroup": "report-context-FilterModuleEmbedded StackedFilters 1[1]",
+            "gridStateGroup": "report-context-FilterModuleEmbedded StackedFilters 1[1]",
+            "visualisationSettingsGroup": "FilterModule-Embedded",
+            "filterGroup": "report-context-FilterModuleEmbedded StackedFilters 1[1]",
+            "sourceDataGroupingSettingsGroup": "StackedFilters",
+            "clientSide": true,
+            "dataTabIndex": 1,
+            "columnOrder": [
+                "Brand"
+            ],
+            "columnOverrides": {
+                "Brand": {
+                    "included": true,
+                    "compareFilterSlots": [
+                        [
+                            0
+                        ]
+                    ]
+                }
+            },
+            "fillAvailableSpace": true,
+            "itemFlow": "Columns",
+            "showRightClickHint": false,
+            "verticalScrollbar": true,
+            "visualisationLeft": "16px",
+            "visualisationTop": "16px",
+            "visualisationWidth": "300px",
+            "visualisationHeight": "200px",
+            "tabularDataTransformers": []
+        }
+    ]
+}

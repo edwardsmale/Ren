@@ -10,6 +10,10 @@ Ren.FilterModule_Settings = (s) => {
     // Held as whole facets because a facet is only filled in once its module is wired in.
     const { columnInfo, counts, filterTarget, filtering, reorder, view } = s;
 
+    // The settings each of a column's compare filters has its own of, held as objects keyed by the
+    // filter's slot.
+    const PER_COMPARE_FILTER_SETTINGS = ["compareFilterValueWidths", "compareFilterPlaceholders"];
+
     const getOrCreateColumnOverride = (columnIdOrHeading) =>
         columnOverrides[columnIdOrHeading] ?? (columnOverrides[columnIdOrHeading] = {});
 
@@ -24,6 +28,11 @@ Ren.FilterModule_Settings = (s) => {
 
         if (Array.isArray(entry.parentGroupings) && entry.parentGroupings.length === 0) {
             delete entry.parentGroupings;
+        }
+
+        for (const name of PER_COMPARE_FILTER_SETTINGS) {
+
+            if (entry[name] && Ren.ObjectUtils.isEmptyObject(entry[name])) delete entry[name];
         }
 
         if (Ren.ObjectUtils.isEmptyObject(entry)) delete columnOverrides[columnIdOrHeading];
@@ -146,6 +155,21 @@ Ren.FilterModule_Settings = (s) => {
     // Gets a value indicating whether the item's heading is shown in bold.
     const showHeadingInBold = (columnIdOrHeading) =>
         columnOverrides[columnIdOrHeading]?.showHeadingInBold !== false;
+
+    // Gets a value indicating whether the item's heading is drawn at the start of its first compare
+    // filter, reading as, for example, "Product Code equals ...".  Off by default.
+    const showHeadingInline = (columnIdOrHeading) =>
+        columnOverrides[columnIdOrHeading]?.showHeadingInline === true;
+
+    // Gets a value indicating whether a compare filter offers its "and" and "or" links, adding a
+    // further filter.  Shown by default.
+    const showCompareFilterJoinLinks = (columnIdOrHeading) =>
+        columnOverrides[columnIdOrHeading]?.showCompareFilterJoinLinks !== false;
+
+    // Gets a value indicating whether a compare filter shows its operator picker.  Shown by
+    // default; hidden, the filter keeps to its starting operator (see getCompareFilterOperator).
+    const showCompareFilterOperator = (columnIdOrHeading) =>
+        columnOverrides[columnIdOrHeading]?.showCompareFilterOperator !== false;
 
     // Gets the tooltip shown on hovering the item's heading, or "" for none.
     const getFilterHeadingTooltip = (columnIdOrHeading) =>
@@ -329,14 +353,58 @@ Ren.FilterModule_Settings = (s) => {
     const toggleShowBinningFunctionLink = (columnIdOrHeading) =>
         setShowBinningFunctionLink(columnIdOrHeading, !showBinningFunctionLink(columnIdOrHeading));
 
-    // Gets the dragged width in pixels shared by a column's compare-filter value boxes, or null for
-    // the stylesheet's width.
-    const getCompareFilterValueWidth = (columnIdOrHeading) =>
-        columnOverrides[columnIdOrHeading]?.compareFilterValueWidth ?? null;
+    // Gets one of a column's per-compare-filter settings, for the filter in the given slot.
+    const getCompareFilterSlotSetting = (columnIdOrHeading, name, slot) =>
+        columnOverrides[columnIdOrHeading]?.[name]?.[slot] ?? null;
+
+    // Stores, or clears when null, one of a column's per-compare-filter settings.
+    const storeCompareFilterSlotSetting = (columnIdOrHeading, name, slot, value) => {
+
+        const entry = getOrCreateColumnOverride(columnIdOrHeading);
+
+        if (value === null) {
+            if (entry[name]) delete entry[name][slot];
+        }
+        else {
+
+            (entry[name] ??= {})[slot] = value;
+        }
+
+        pruneColumnOverride(columnIdOrHeading);
+    };
+
+    // Gets the dragged width in pixels of a compare filter's value boxes, or null for the
+    // stylesheet's width.  The width every compare filter of the column once shared is read where
+    // the filter has none of its own.
+    const getCompareFilterValueWidth = (columnIdOrHeading, slot) =>
+        getCompareFilterSlotSetting(columnIdOrHeading, "compareFilterValueWidths", slot)
+            ?? columnOverrides[columnIdOrHeading]?.compareFilterValueWidth
+            ?? null;
 
     // No re-render, as the drag has already widened the boxes.
-    const setCompareFilterValueWidth = (columnIdOrHeading, widthPx) =>
-        storeColumnSetting(columnIdOrHeading, "compareFilterValueWidth", widthPx || null, null);
+    const setCompareFilterValueWidth = (columnIdOrHeading, slot, widthPx) =>
+        storeCompareFilterSlotSetting(
+            columnIdOrHeading,
+            "compareFilterValueWidths",
+            slot,
+            widthPx || null
+        );
+
+    // Gets the placeholder text of a compare filter's value box, or "" for its default.
+    const getCompareFilterPlaceholder = (columnIdOrHeading, slot) =>
+        getCompareFilterSlotSetting(columnIdOrHeading, "compareFilterPlaceholders", slot) ?? "";
+
+    const setCompareFilterPlaceholder = (columnIdOrHeading, slot, text) => {
+
+        storeCompareFilterSlotSetting(
+            columnIdOrHeading,
+            "compareFilterPlaceholders",
+            slot,
+            text || null
+        );
+
+        view.render();
+    };
 
     // Gets the width in pixels an item has been dragged to, or null for its content's width.
     const getItemWidth = (columnIdOrHeading) =>
@@ -408,6 +476,28 @@ Ren.FilterModule_Settings = (s) => {
         view.render();
     };
 
+    // Gets the ID of the operator an item's compare filters start on, or null for the column
+    // kind's own default.
+    const getCompareFilterOperator = (columnIdOrHeading) =>
+        columnOverrides[columnIdOrHeading]?.compareFilterOperator ?? null;
+
+    const isCompareFilterOperator = (columnIdOrHeading, operatorId) =>
+        getCompareFilterOperator(columnIdOrHeading) === operatorId;
+
+    // An operator picked but not yet applied is forgotten, so the controls start on the new one.
+    const setCompareFilterOperator = (columnIdOrHeading, operatorId) => {
+
+        storeColumnSetting(columnIdOrHeading, "compareFilterOperator", operatorId, null);
+
+        const slots = getCompareFilterSlots(columnIdOrHeading);
+
+        for (let i = 0; i < slots.length; i++) {
+            s.getComparePendingInputs(columnIdOrHeading, slots[i]).operator = "";
+        }
+
+        view.render();
+    };
+
     // Adds a compare filter ANDed with the column's existing ones.
     const addCompareFilter = (columnIdOrHeading) => {
 
@@ -459,6 +549,11 @@ Ren.FilterModule_Settings = (s) => {
             remainingGroups.push(remaining);
         }
 
+        // A filter later added in the same slot starts afresh.
+        for (const name of PER_COMPARE_FILTER_SETTINGS) {
+            storeCompareFilterSlotSetting(columnIdOrHeading, name, slot, null);
+        }
+
         setCompareFilterGroups(columnIdOrHeading, remainingGroups);
     };
 
@@ -479,6 +574,31 @@ Ren.FilterModule_Settings = (s) => {
 
     const toggleShowHeadingInBold = (columnIdOrHeading) =>
         setShowHeadingInBold(columnIdOrHeading, !showHeadingInBold(columnIdOrHeading));
+
+    const setShowCompareFilterJoinLinks = (columnIdOrHeading, isShown) =>
+        setColumnFlag(columnIdOrHeading, "showCompareFilterJoinLinks", isShown, true);
+
+    const toggleShowCompareFilterJoinLinks = (columnIdOrHeading) =>
+        setShowCompareFilterJoinLinks(
+            columnIdOrHeading,
+            !showCompareFilterJoinLinks(columnIdOrHeading)
+        );
+
+    const setShowCompareFilterOperator = (columnIdOrHeading, isShown) =>
+        setColumnFlag(columnIdOrHeading, "showCompareFilterOperator", isShown, true);
+
+    const toggleShowCompareFilterOperator = (columnIdOrHeading) =>
+        setShowCompareFilterOperator(columnIdOrHeading, !showCompareFilterOperator(columnIdOrHeading));
+
+    // The heading widens the compare filter's row, so the popup is widened to show it whole.
+    const setShowHeadingInline = (columnIdOrHeading, isInline) => {
+
+        view.fitPopupWidthOnNextRender();
+        setColumnFlag(columnIdOrHeading, "showHeadingInline", isInline, false);
+    };
+
+    const toggleShowHeadingInline = (columnIdOrHeading) =>
+        setShowHeadingInline(columnIdOrHeading, !showHeadingInline(columnIdOrHeading));
 
     // Gets a value indicating whether the "Right-click to add filters" hint is always shown, with
     // no setting to hide it, as in the Edit Groupings window.
@@ -809,6 +929,8 @@ Ren.FilterModule_Settings = (s) => {
         getCompareFilterGroups,
         getCompareFilterValueWidth,
         setCompareFilterValueWidth,
+        getCompareFilterPlaceholder,
+        setCompareFilterPlaceholder,
         getItemWidth,
         setItemWidth,
         isColumnIncluded,
@@ -836,6 +958,15 @@ Ren.FilterModule_Settings = (s) => {
         toggleShowBinningFunctionLink,
         setShowCompareFilter,
         toggleShowCompareFilter,
+        showCompareFilterJoinLinks,
+        setShowCompareFilterJoinLinks,
+        toggleShowCompareFilterJoinLinks,
+        showCompareFilterOperator,
+        setShowCompareFilterOperator,
+        toggleShowCompareFilterOperator,
+        getCompareFilterOperator,
+        isCompareFilterOperator,
+        setCompareFilterOperator,
         getCompareAggregationType,
         isCompareAggregationType,
         setCompareAggregationType,
@@ -849,6 +980,9 @@ Ren.FilterModule_Settings = (s) => {
         setShowBorder,
         toggleShowBorder,
         showHeadingInBold,
+        showHeadingInline,
+        setShowHeadingInline,
+        toggleShowHeadingInline,
         setShowHeadingInBold,
         toggleShowHeadingInBold,
         getFilterHeadingTooltip,

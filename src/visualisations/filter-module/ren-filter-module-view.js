@@ -345,31 +345,88 @@ Ren.FilterModule_View = (s) => {
 
         const widthChange = fixedDimensions.repinItemToContent(item);
 
-        if (widthChange === 0) return;
-
         if (!popupWindow) return;
+
+        // An item that isn't pinned has no width to change, but can still outgrow the panel: the
+        // popup is widened to fit it however it grew.
+        if (widthChange === 0) {
+
+            widenPopupToFitPanel();
+            return;
+        }
 
         popupWindow.style.width = (popupWidth + widthChange) + "px";
 
         Ren.Messages.Events.popupManuallyResized.notify(popupWindow, "width");
     };
 
-    // The widest an item can be dragged out to, matching a popup's initial width cap.
+    // Set where a setting has just made an item wider, so the popup holding the module is widened
+    // to show it whole once it is drawn.
+    let isPopupWidthFittedOnNextRender = false;
+
+    const fitPopupWidthOnNextRender = () => {
+
+        isPopupWidthFittedOnNextRender = true;
+    };
+
+    // Widens the popup holding the module to show its items whole.  A popup still fitting itself
+    // to its content is fitted again; one the user has sized is widened by however much the items
+    // overflow it.  Two frames on, so the items have been measured and pinned first.
+    const fitPopupWidthToContent = () => {
+
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+
+            const popupWindow = element.closest(".ren-report-popup-window");
+
+            if (!popupWindow) return;
+
+            if (popupWindow.popup?.isFittingWidthToContent?.() === true) {
+
+                popupWindow.popup.resizeToMatchContent(false);
+                return;
+            }
+
+            // Measured from the items alone, as the hint beside them would otherwise widen the
+            // popup to make room for it too.
+            const items = element.querySelectorAll(":scope > .ren-filter-module__item");
+            const panelStyle = window.getComputedStyle(element);
+
+            const contentRight = element.getBoundingClientRect().left + element.clientLeft
+                + element.clientWidth - (parseFloat(panelStyle.paddingRight) || 0);
+
+            let overflow = 0;
+
+            for (let i = 0; i < items.length; i++) {
+
+                const itemRight = items[i].getBoundingClientRect().right;
+
+                overflow = Math.max(overflow, Math.ceil(itemRight - contentRight));
+            }
+
+            if (overflow <= 0) return;
+
+            popupWindow.style.width = (popupWindow.offsetWidth + overflow) + "px";
+
+            Ren.Messages.Events.popupManuallyResized.notify(popupWindow, "width");
+        }));
+    };
+
+    // The widest a popup's panel lets an item be dragged out to, matching a popup's initial width
+    // cap, as the popup is widened to follow.
     const maximumPanelWidth = 1000;
 
-    let panelContentWidth;
-
+    // Gets the widest an item can be dragged out to.  In a popup, that is the popup's cap, as the
+    // popup is widened to follow; anywhere else, nothing widens the panel, so it is the panel's own
+    // width, read afresh as the page around it can change it.
     const getPanelContentWidth = () => {
 
-        if (panelContentWidth !== undefined) return panelContentWidth;
-
         const panelStyle = window.getComputedStyle(element);
+        const padding = (parseFloat(panelStyle.paddingLeft) || 0)
+            + (parseFloat(panelStyle.paddingRight) || 0);
 
-        panelContentWidth = maximumPanelWidth
-            - (parseFloat(panelStyle.paddingLeft) || 0)
-            - (parseFloat(panelStyle.paddingRight) || 0);
+        if (element.closest(".ren-report-popup-window")) return maximumPanelWidth - padding;
 
-        return panelContentWidth;
+        return element.clientWidth - padding;
     };
 
     // The narrowest an item can be dragged to, keeping room for its grip and a few characters.
@@ -393,7 +450,7 @@ Ren.FilterModule_View = (s) => {
 
         if (overflow <= 0) return;
 
-        popupWindow.style.width = (popupWindow.getBoundingClientRect().width + overflow) + "px";
+        popupWindow.style.width = (popupWindow.offsetWidth + overflow) + "px";
 
         Ren.Messages.Events.popupManuallyResized.notify(popupWindow, "width");
     };
@@ -531,12 +588,26 @@ Ren.FilterModule_View = (s) => {
         return row;
     };
 
+    // Removes the panel the heading row would have been drawn in, where the heading is drawn inline
+    // and nothing else was put in its place.
+    const removePanelIfEmpty = (target) => {
+
+        if (target.classList.contains("ren-filter-module__panel") && !target.firstChild) {
+            target.remove();
+        }
+    };
+
+    /**
+     * Builds an item's compare filter strips.  config.inlineHeadingRow, where given, is the item's
+     * heading row, drawn in the first strip: its heading before the compare filter, so the two read
+     * as one phrase, and its buttons after it.
+     */
     const buildCompareStrips = (headerTarget, extraStripTarget, config) => {
 
         const groups = itemSettings.getCompareFilterGroups(config.settingsKey);
         const slotCount = itemSettings.getCompareFilterSlots(config.settingsKey).length;
 
-        const columnCompareControls = [];
+        const showJoinLinks = itemSettings.showCompareFilterJoinLinks(config.settingsKey);
 
         // Every group has a panel of its own, so the heading row's buttons sit apart from the
         // compare filters and read as acting on the whole item.
@@ -569,6 +640,8 @@ Ren.FilterModule_View = (s) => {
                     orGroup: i === 0 ? null : group[0],
                     compact: true,
                     useContextMenuOperatorPicker: true,
+                    showOperatorPicker: itemSettings.showCompareFilterOperator(config.settingsKey),
+                    defaultOperator: itemSettings.getCompareFilterOperator(config.settingsKey),
                     columnKind: binning.hasBinning(config.settingsKey)
                         ? binning.getCompareColumnKind(config.settingsKey)
                         : filtering.getColumnKindForColumnIndex(config.columnIndex),
@@ -580,27 +653,21 @@ Ren.FilterModule_View = (s) => {
                     onRemove: slotCount > 1
                         ? () => itemSettings.removeCompareFilterSlot(config.settingsKey, slot)
                         : null,
-                    onAddAnother: isLastInGroup && isLastGroup
+                    onAddAnother: showJoinLinks && isLastInGroup && isLastGroup
                         ? () => itemSettings.addCompareFilter(config.settingsKey)
                         : null,
-                    onAddOr: isLastInGroup
+                    onAddOr: showJoinLinks && isLastInGroup
                         ? () => itemSettings.addOrCompareFilter(config.settingsKey, slot)
                         : null,
                     joinWord: isLastInGroup ? null : "or",
-                    valueWidth: itemSettings.getCompareFilterValueWidth(config.settingsKey),
+                    placeholder: itemSettings.getCompareFilterPlaceholder(config.settingsKey, slot),
+                    valueWidth: itemSettings.getCompareFilterValueWidth(config.settingsKey, slot),
                     getMaximumValueWidth: (currentWidth) =>
                         getMaximumCompareValueWidth(strip, currentWidth),
-                    onValueWidthChanging: (width) => {
-
-                        for (let c = 0; c < columnCompareControls.length; c++) {
-
-                            columnCompareControls[c].setValueWidth(width);
-                        }
-
-                        resizeContainersToFitItem(strip);
-                    },
+                    // Each compare filter has its own width, so the drag widens this one alone.
+                    onValueWidthChanging: () => resizeContainersToFitItem(strip),
                     onValueWidthChanged: (width) =>
-                        itemSettings.setCompareFilterValueWidth(config.settingsKey, width),
+                        itemSettings.setCompareFilterValueWidth(config.settingsKey, slot, width),
 
                     // A "between" filter's second box would otherwise overflow the pinned item.
                     onOperatorChanged: () => resizeContainersToFitItem(strip)
@@ -608,6 +675,13 @@ Ren.FilterModule_View = (s) => {
 
                 Ren.HtmlUtils.enrich(strip.querySelector(".js-ren-compare-control"))
                     ._append(compareControl.element);
+
+                if (config.inlineHeadingRow && g === 0 && i === 0) {
+
+                    strip._append(
+                        config.inlineHeadingRow._addClass("ren-filter-module__item-heading-row--inline")
+                    );
+                }
 
                 Ren.AddContextMenuItems(
                     strip,
@@ -624,7 +698,6 @@ Ren.FilterModule_View = (s) => {
                 }
 
                 compareControlRefs.push(compareControl);
-                columnCompareControls.push(compareControl);
             }
         }
     };
@@ -814,14 +887,20 @@ Ren.FilterModule_View = (s) => {
 
         Ren.AddContextMenuItems(headingRow, buildHeadingMenuItems);
 
-        headerTarget._append(headingRow);
+        const isHeadingInline =
+            compareFilterShown && itemSettings.showHeadingInline(item.columnIdOrHeading);
+
+        if (!isHeadingInline) headerTarget._append(headingRow);
 
         buildCompareStrips(headerTarget, isPanelled ? itemElement : null, {
             settingsKey: item.columnIdOrHeading,
             filterColumn: item.columnIdOrHeading,
             columnIndex: item.columnIndex,
-            menuTarget: item
+            menuTarget: item,
+            inlineHeadingRow: isHeadingInline ? headingRow : null
         });
+
+        removePanelIfEmpty(headerTarget);
 
         const valueTitle = columnInfo.getValueTitle(item.columnIdOrHeading);
         const totalsShown = itemSettings.showOptionTotals(item.columnIdOrHeading);
@@ -1212,6 +1291,12 @@ Ren.FilterModule_View = (s) => {
 
         fixedDimensions.stabiliseItemDimensions(reuseDimensions);
 
+        if (isPopupWidthFittedOnNextRender) {
+
+            isPopupWidthFittedOnNextRender = false;
+            fitPopupWidthToContent();
+        }
+
         if (panelScrollTop > 0) element.scrollTop = panelScrollTop;
 
         const controlToFocus = compareControlToFocus;
@@ -1242,8 +1327,10 @@ Ren.FilterModule_View = (s) => {
         applyFilterHeadingTooltip,
         buildAllRow,
         buildCompareStrips,
+        removePanelIfEmpty,
         decorateItemForWidthResize,
         applyItemAppearance,
-        focusCompareFilterOnNextRender
+        focusCompareFilterOnNextRender,
+        fitPopupWidthOnNextRender
     };
 };

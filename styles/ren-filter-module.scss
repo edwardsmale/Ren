@@ -473,7 +473,7 @@ $busySpinnerGap: 2px;
     {
         display: flex;
         align-items: center;
-        gap: 0.25rem;
+        gap: 0.5rem;
         margin-bottom: 0.125rem;
     }
 
@@ -483,6 +483,31 @@ $busySpinnerGap: 2px;
         display: flex;
         flex: 1 1 auto;
         min-width: 0;
+    }
+
+    /* The heading row drawn in the first compare strip ("Show heading inline with compare
+       filter").  Its parts become the strip's own: the heading before the compare filter, so the
+       two read as one phrase, and the buttons after it, at the strip's right-hand end. */
+    &__item-heading-row--inline
+    {
+        display: contents;
+
+        > *
+        {
+            order: 1;
+        }
+
+        > .ren-filter-module__item-heading
+        {
+            order: -1;
+            margin-right: 0.25rem;
+        }
+
+        > .ren-filter-module__item-settings
+        {
+            margin-left: 0;
+            margin-right: 0;
+        }
     }
 
     /* The strip ends its panel when the item is split into panels, so it needs no separation from

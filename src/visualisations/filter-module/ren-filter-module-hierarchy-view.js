@@ -148,6 +148,8 @@ Ren.FilterModule_HierarchyView = (s) => {
             columnIdOrHeading,
             columnIndex,
             groupByLeafColumnIdOrHeading: leafColumn.columnIdOrHeading,
+            // The compare filters filter the top column, so offer its operators.
+            compareColumnIndex: topColumn.columnIndex,
             sortToggleChangesOrder: tree.sortToggleChangesOrder === true
         });
 
@@ -299,7 +301,10 @@ Ren.FilterModule_HierarchyView = (s) => {
         // Held against the whole row rather than the heading, which is only as wide as its text.
         Ren.AddContextMenuItems(headingRow, buildHeadingMenuItems);
 
-        headerTarget._append(headingRow);
+        const isHeadingInline = compareFilterShown
+            && itemSettings.showHeadingInline(leafColumn.columnIdOrHeading);
+
+        if (!isHeadingInline) headerTarget._append(headingRow);
 
         // The filters target the top column, the one named in the heading, so they read as
         // filtering it rather than the hidden leaf.  A derived top level filters the date column
@@ -308,8 +313,11 @@ Ren.FilterModule_HierarchyView = (s) => {
             settingsKey: leafColumn.columnIdOrHeading,
             filterColumn: columnInfo.getDataColumnId(topColumn),
             columnIndex: topColumn.columnIndex,
-            menuTarget: menuItem(leafColumn.columnIdOrHeading, leafColumn.columnIndex)
+            menuTarget: menuItem(leafColumn.columnIdOrHeading, leafColumn.columnIndex),
+            inlineHeadingRow: isHeadingInline ? headingRow : null
         });
+
+        view.removePanelIfEmpty(headerTarget);
 
         const optionsElement = reify("FilterModuleOptions");
 

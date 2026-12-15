@@ -97,9 +97,10 @@
         font-size: 0.75rem;
     }
 
-    /* The grip on the right edge of the value box, dragged to widen or narrow it.  Pulled left
-       across the flex gap so it sits against the box's edge rather than reading as a control of its
-       own, and shown only on hover so the strip stays as plain as it was without it. */
+    /* The grip on the right edge of a value box, dragged to widen or narrow the boxes.  Pulled
+       left across the flex gap so it sits against the box's edge rather than reading as a control
+       of its own.  Never drawn, so the strip stays as plain as it was without it: only the pointer
+       changing over it gives it away. */
     &__value-resize
     {
         flex-shrink: 0;
@@ -109,11 +110,6 @@
         min-height: 0.9rem;
         background: transparent;
         cursor: col-resize;
-
-        &:hover
-        {
-            background: #A0A0C8;
-        }
     }
 
     /* Shown in the value box's place while the custom function operator ("Custom...") is chosen:
