@@ -600,6 +600,25 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
     };
 
     /**
+     * Sorts a row-index array in place into the order the data rows' sort order (with its "then
+     * by" levels) puts them in, as the data rows of a group are shown.
+     */
+    const sortDataRows = (rowIndexes) => {
+
+        const sortLevels = resolveDataRowsSortLevels(dataGroupingSettings.dataRows.sortOrder);
+
+        for (let level = sortLevels.length - 1; level >= 0; level--) {
+
+            sortDataRowsByLevel(
+                rowIndexes,
+                sortLevels[level],
+                tabularData.RowModels,
+                dataGroupingSettings.transformedDataColumns
+            );
+        }
+    };
+
+    /**
      * Process the leaf data rows and update RowYs to reflect their position according to the sort,
      * filter and group settings.  Supports multi-level sorting: the primary sortOrder plus any
      * additional levels in sortOrder.thenBy.
@@ -1085,6 +1104,7 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
 
     return {
         applySettings,
-        onChanged
+        onChanged,
+        sortDataRows
     };
 };

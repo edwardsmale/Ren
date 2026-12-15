@@ -90,11 +90,21 @@ Ren.Excel = (() => {
                 Ren.Filter.createCompiledFilter(tabularData, dataGrid.dataGroupingSettings) :
                 null;
 
-            // For now, just output all the rows in their original order.
+            const rowIndexes = [];
+
             for (let rowIndex = 0; rowIndex < tabularData.RowModels.length; rowIndex++) {
 
                 if (compiledFilter && compiledFilter.isExcluded(rowIndex)) continue;
 
+                rowIndexes.push(rowIndex);
+            }
+
+            // The rows are exported in the order the data rows are sorted in, leaving out groups.
+            dataGroupingSettings.sortFilterGroup.sortDataRows(rowIndexes);
+
+            for (let i = 0; i < rowIndexes.length; i++) {
+
+                const rowIndex = rowIndexes[i];
                 const rowModel = tabularData.RowModels[rowIndex];
 
                 const row = [];

@@ -76,4 +76,21 @@ describe("Excel export", () => {
             "2-10", "2-10", "2-10", "-", "11-100"
         ]);
     });
+
+    test("buildSheets_DataRowsSorted_ExportsTheRowsInThatOrder", () => {
+
+        settings.sortFilterGroup.sort(SALES_COLUMN_INDEX, -1, true);
+
+        expect(readColumn(exportSheet(), SALES_COLUMN_INDEX)).toEqual([20, 10, 7, 5, ""]);
+    });
+
+    test("buildSheets_SortedThenFiltered_ExportsTheRowsLeftInOrder", () => {
+
+        settings.sortFilterGroup.sort(PRODUCT_COLUMN_INDEX, -1, false);
+        settings.sortFilterGroup.filter("Region", ["North", "South"]);
+
+        expect(readColumn(exportSheet(), PRODUCT_COLUMN_INDEX)).toEqual([
+            "Ink", "Paper", "Pens", "Pens"
+        ]);
+    });
 });

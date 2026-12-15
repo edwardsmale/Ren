@@ -223,6 +223,11 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
     const getQuarterSortCalcFunction = (columnIndex) =>
         isQuarterFormatColumn(columnIndex) ? { name: "quarter-order" } : null;
 
+    /**
+     * Sorts a row-index array in place into the data rows' sort order.
+     */
+    const sortDataRows = (rowIndexes) => applyer.sortDataRows(rowIndexes);
+
     const sort = (columnIndex, rowIndex, descending) => sortWithCalcFunction(
         columnIndex,
         rowIndex,
@@ -1165,6 +1170,7 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
         setPageSize,
         setTotalsRowPosition,
         sort,
+        sortDataRows,
         sortWithCalcFunction,
         toggleColumnFilter,
         toggleGroupingColumnFilter,
