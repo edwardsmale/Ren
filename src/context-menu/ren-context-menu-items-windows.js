@@ -1,7 +1,12 @@
 /**
  * Functions to add items to the context menu which show settings.
  */
-Ren.ContextMenuItems_Windows = (visualisation, tabularDataGuid, gridSetGuid, dataGridGuid) => {
+Ren.ContextMenuItems_Windows = (
+    visualisation,
+    tabularDataGuid,
+    gridSetGuid,
+    dataGridGuid,
+    dataGroupingSettings) => {
 
     const getMenuItems = () => {
 
@@ -120,11 +125,10 @@ Ren.ContextMenuItems_Windows = (visualisation, tabularDataGuid, gridSetGuid, dat
 
         if (gridSetGuid) {
 
-            menuItems.push({
-                section: "Other",
-                text: "Export data",
-                action: () => Ren.Messages.Requests.exportData.notify(gridSetGuid)
-            });
+            Ren.ArrayUtils.pushAll(
+                menuItems,
+                Ren.ExportDataMenuItems(gridSetGuid, dataGroupingSettings).getMenuItems("Other")
+            );
         }
 
         if (visualisation && Ren.DataSources.isServerSideDataSource(visualisation.dataSourceUri)) {

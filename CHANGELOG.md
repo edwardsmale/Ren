@@ -10,6 +10,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Stop giving visualisations other than grids the grid-only settings `showRowAndColumnHeadings` and `showTabTitles`.
 - Export data with its data row calc functions applied, as the grid shows the values.
 - Export data in the order the grid's data rows are sorted in.
+- Offer "Export data rows" and "Export grouped data" when "Export data" is chosen on a grouped grid.
 
 ## 2.3.1 (2026-12-10)
 

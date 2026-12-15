@@ -1023,7 +1023,8 @@ Ren.CreateDataGrid = (
         dimensions,
         container,
         visualisation,
-        dataGridCellSelection
+        dataGridCellSelection,
+        dataGroupingSettings
     );
 
     Ren.QA.init(dataGroupingSettings, dataGridCellSelection);

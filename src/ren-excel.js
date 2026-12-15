@@ -15,9 +15,212 @@ Ren.Excel = (() => {
     };
 
     /**
-     * Gets the sheets (see Ren.XlsxWriter) for the given data grids, one each.
+     * Gets the value written to a cell of a column with the given type and format, for a value
+     * as the grid holds it.
      */
-    const buildSheets = (dataGrids) => {
+    const getOutputValue = (value, columnTypeAndFormat) => {
+
+        const rowValue = (value === null || value === undefined || value === Ren.NullSentinel)
+            ? ""
+            : value.toString();
+
+        // A sortable value, which a binning calc function gives ("2¬High"), is written as the text
+        // the grid shows for it, whatever its column's type.
+        const displayText = Ren.TextUtils.stripSortPrefix(rowValue);
+        const isSortableValue = displayText !== rowValue;
+
+        let outputValue = isSortableValue
+            ? displayText
+            : rowValue ? columnTypeAndFormat.getValue(rowValue) : "";
+
+        // A value its column's type can't read, such as the "Y" a calc function gives in a Boolean
+        // column, is written as the text the grid shows rather than left out.
+        const isUnreadable = !isSortableValue && rowValue !== "" && (
+            (columnTypeAndFormat.type === Number && Number.isNaN(outputValue)) ||
+            (columnTypeAndFormat.type === Date && !(outputValue instanceof Date))
+        );
+
+        if (isUnreadable) outputValue = rowValue;
+
+        if (typeof outputValue === "string" && outputValue.indexOf("<") === 0) {
+
+            const elems = Ren.HtmlUtils.parseHTML(outputValue).body.children;
+
+            if (elems.length === 1 && elems[0].tagName === "A") {
+
+                outputValue = getHyperlinkFormula(
+                    elems[0].getAttribute("href"),
+                    elems[0].textContent
+                );
+            }
+            else {
+
+                outputValue = Array.from(elems).map(elem => elem.textContent).join("");
+            }
+        }
+
+        // The dates are parsed as UTC, as Ren.XlsxWriter reads them.
+        if (columnTypeAndFormat.type === Date && rowValue === "") {
+
+            outputValue = null;
+        }
+
+        return outputValue;
+    };
+
+    /**
+     * Gets the indexes of the given data grid's visible columns.
+     */
+    const getVisibleColumnIndices = (dataGrid) => dataGrid.gridState.getVisibleColumnIndices ?
+        dataGrid.gridState.getVisibleColumnIndices() :
+        Array.from({
+            length: dataGrid.tabularData.ColumnCount
+        }, (_, i) => i).filter(i => dataGrid.gridState.isColumnVisible(i));
+
+    /**
+     * Gets a value indicating whether the given data grid is grouped, so that it has group rows of
+     * its own to export.
+     */
+    const isGrouped = (dataGrid) => dataGrid.dataGroupingSettings.groupings.numGroupings() > 0;
+
+    /**
+     * Gets the rows of a sheet holding the given data grid's data rows that the filters let
+     * through, in the order the data rows are sorted in, leaving out the groups.
+     */
+    const getDataRows = (dataGrid, visibleColumnIndices, columnTypesAndFormats, dataRowsColumnFormats) => {
+
+        const tabularData = dataGrid.tabularData;
+        const dataGroupingSettings = dataGrid.dataGroupingSettings;
+        const columnCalcFunctions = dataRowsColumnFormats.columnCalcFunctions;
+        const overallSummaryStats = dataGroupingSettings.getOverallSummaryStats();
+
+        // The calc functions are given the stats they read, as when the grid shows their cells.
+        const dataRowsGrouping = dataGroupingSettings.groupings.entries[0];
+
+        for (let i = 0; i < visibleColumnIndices.length; i++) {
+
+            const columnIndex = visibleColumnIndices[i];
+
+            if (!columnCalcFunctions[columnIndex]?.length) continue;
+
+            dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
+                columnCalcFunctions[columnIndex],
+                columnIndex,
+                dataRowsGrouping
+            );
+        }
+
+        const rows = [];
+
+        const compiledFilter = dataGroupingSettings.hasFilter() ?
+            Ren.Filter.createCompiledFilter(tabularData, dataGroupingSettings) :
+            null;
+
+        const rowIndexes = [];
+
+        for (let rowIndex = 0; rowIndex < tabularData.RowModels.length; rowIndex++) {
+
+            if (compiledFilter && compiledFilter.isExcluded(rowIndex)) continue;
+
+            rowIndexes.push(rowIndex);
+        }
+
+        dataGroupingSettings.sortFilterGroup.sortDataRows(rowIndexes);
+
+        for (let i = 0; i < rowIndexes.length; i++) {
+
+            const rowIndex = rowIndexes[i];
+            const rowModel = tabularData.RowModels[rowIndex];
+
+            const row = [];
+
+            // Built lazily: only allocated for rows where at least one visible column has
+            // a calc function that needs to reference other column values via rowVals.
+            let rowVals = null;
+            let compressedRowVals = null;
+            let groupSummaryStats = null;
+
+            for (let visibleIndex = 0; visibleIndex < visibleColumnIndices.length; visibleIndex++) {
+
+                const x = visibleColumnIndices[visibleIndex];
+
+                let rv = dataGrid.getRowValue(rowModel, x);
+
+                if (columnCalcFunctions[x]?.length) {
+
+                    if (!rowVals) {
+
+                        rowVals = Ren.RowValues.getRowValuesForFormatFunction(
+                            tabularData,
+                            rowModel.CV,
+                            true
+                        );
+
+                        compressedRowVals = Ren.RowValues.getCompressedRowValuesForFormatFunction(
+                            tabularData,
+                            rowModel.CV
+                        );
+
+                        groupSummaryStats =
+                            dataGroupingSettings.groupings.getGroupContainingRow(rowIndex)?.summaryStats;
+                    }
+
+                    const fns = columnCalcFunctions[x];
+
+                    for (let k = 0; k < fns.length; k++) {
+
+                        try {
+
+                            rv = fns[k](
+                                rv,
+                                rowVals,
+                                groupSummaryStats?.[x] || null,
+                                overallSummaryStats?.[x] || null,
+                                compressedRowVals
+                            );
+                        }
+                        catch (e) {
+
+                            Ren.GlobalErrorHandler.logError(
+                                "[Excel] Error applying calc function during export:",
+                                e
+                            );
+                        }
+                    }
+                }
+
+                row.push(getOutputValue(rv, columnTypesAndFormats[x]));
+            }
+
+            rows.push(row);
+        }
+
+        return rows;
+    };
+
+    /**
+     * Gets the rows of a sheet holding the group rows of the given data grid's second-to-last
+     * grouping, as the grid shows them: those the filters let through, in the order they are
+     * sorted in, with the values they are aggregated to.  Those on every page are included, and
+     * the totals row is left out.
+     */
+    const getGroupRows = (dataGrid, visibleColumnIndices, columnTypesAndFormats) => {
+
+        const decompressValue = dataGrid.tabularData.CompressionDictionary.decompressValue;
+        const groups = dataGrid.dataGroupingSettings.sortFilterGroup.getShownSecondToLastGroups();
+
+        return groups.map(group => visibleColumnIndices.map(x => getOutputValue(
+            decompressValue(group.groupValues.get(group.position, x), x),
+            columnTypesAndFormats[x]
+        )));
+    };
+
+    /**
+     * Gets the sheets (see Ren.XlsxWriter) for the given data grids, one each.  Where
+     * exportsGroups is true, a grouped grid's sheet holds its second-to-last grouping's group
+     * rows rather than its data rows.
+     */
+    const buildSheets = (dataGrids, exportsGroups) => {
 
         const excelFormats = Ren.ValueFormatter.getExcelFormats();
 
@@ -47,174 +250,29 @@ Ren.Excel = (() => {
 
             const tabularData = dataGrid.tabularData;
             const dataGroupingSettings = dataGrid.dataGroupingSettings;
-            const dataRowsColumnFormats = dataGroupingSettings.getDataRowsColumnFormats();
+            const exportsGroupRows = !!exportsGroups && isGrouped(dataGrid);
 
-            // The value formats allow for the calc functions, whose values are the ones exported.
+            // A grouping's value formats allow for its aggregations, and the data rows' for their
+            // calc functions, so each column is written as the grid shows it.
+            const columnFormats = exportsGroupRows
+                ? dataGroupingSettings.getColumnValueFormats(
+                    dataGroupingSettings.groupings.secondToLastGrouping().columns
+                )
+                : dataGroupingSettings.getDataRowsColumnFormats();
+
             const columnTypesAndFormats =
-                dataRowsColumnFormats.columnValueFormats.map(getColumnTypeAndFormat);
+                columnFormats.columnValueFormats.map(getColumnTypeAndFormat);
 
-            const columnCalcFunctions = dataRowsColumnFormats.columnCalcFunctions;
-            const overallSummaryStats = dataGroupingSettings.getOverallSummaryStats();
-
-            // Cache visible column indices to avoid repeated function calls
-            const visibleColumnIndices = dataGrid.gridState.getVisibleColumnIndices ?
-                dataGrid.gridState.getVisibleColumnIndices() :
-                Array.from({
-                    length: tabularData.ColumnCount
-                }, (_, i) => i).filter(i => dataGrid.gridState.isColumnVisible(i));
+            const visibleColumnIndices = getVisibleColumnIndices(dataGrid);
 
             const columns = visibleColumnIndices.map(columnIndex => ({
                 heading: tabularData.ColumnModels[columnIndex].Heading,
                 format: columnTypesAndFormats[columnIndex].format
             }));
 
-            // The calc functions are given the stats they read, as when the grid shows their cells.
-            const dataRowsGrouping = dataGroupingSettings.groupings.entries[0];
-
-            for (let i = 0; i < visibleColumnIndices.length; i++) {
-
-                const columnIndex = visibleColumnIndices[i];
-
-                if (!columnCalcFunctions[columnIndex]?.length) continue;
-
-                dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                    columnCalcFunctions[columnIndex],
-                    columnIndex,
-                    dataRowsGrouping
-                );
-            }
-
-            const rows = [];
-
-            const compiledFilter = dataGrid.dataGroupingSettings.hasFilter() ?
-                Ren.Filter.createCompiledFilter(tabularData, dataGrid.dataGroupingSettings) :
-                null;
-
-            const rowIndexes = [];
-
-            for (let rowIndex = 0; rowIndex < tabularData.RowModels.length; rowIndex++) {
-
-                if (compiledFilter && compiledFilter.isExcluded(rowIndex)) continue;
-
-                rowIndexes.push(rowIndex);
-            }
-
-            // The rows are exported in the order the data rows are sorted in, leaving out groups.
-            dataGroupingSettings.sortFilterGroup.sortDataRows(rowIndexes);
-
-            for (let i = 0; i < rowIndexes.length; i++) {
-
-                const rowIndex = rowIndexes[i];
-                const rowModel = tabularData.RowModels[rowIndex];
-
-                const row = [];
-
-                // Built lazily: only allocated for rows where at least one visible column has
-                // a calc function that needs to reference other column values via rowVals.
-                let rowVals = null;
-                let compressedRowVals = null;
-                let groupSummaryStats = null;
-
-                for (let visibleIndex = 0; visibleIndex < visibleColumnIndices.length; visibleIndex++) {
-
-                    const x = visibleColumnIndices[visibleIndex];
-
-                    let rv = dataGrid.getRowValue(rowModel, x);
-
-                    if (columnCalcFunctions[x]?.length) {
-
-                        if (!rowVals) {
-
-                            rowVals = Ren.RowValues.getRowValuesForFormatFunction(
-                                tabularData,
-                                rowModel.CV,
-                                true
-                            );
-
-                            compressedRowVals = Ren.RowValues.getCompressedRowValuesForFormatFunction(
-                                tabularData,
-                                rowModel.CV
-                            );
-
-                            groupSummaryStats =
-                                dataGroupingSettings.groupings.getGroupContainingRow(rowIndex)?.summaryStats;
-                        }
-
-                        const fns = columnCalcFunctions[x];
-
-                        for (let k = 0; k < fns.length; k++) {
-
-                            try {
-
-                                rv = fns[k](
-                                    rv,
-                                    rowVals,
-                                    groupSummaryStats?.[x] || null,
-                                    overallSummaryStats?.[x] || null,
-                                    compressedRowVals
-                                );
-                            }
-                            catch (e) {
-
-                                Ren.GlobalErrorHandler.logError(
-                                    "[Excel] Error applying calc function during export:",
-                                    e
-                                );
-                            }
-                        }
-                    }
-
-                    const rowValue = (rv === null || rv === Ren.NullSentinel) ? "" : rv.toString();
-
-                    const columnTypeAndFormat = columnTypesAndFormats[x];
-
-                    // A sortable value, which a binning calc function gives ("2¬High"), is written
-                    // as the text the grid shows for it, whatever its column's type.
-                    const displayText = Ren.TextUtils.stripSortPrefix(rowValue);
-                    const isSortableValue = displayText !== rowValue;
-
-                    let outputValue = isSortableValue
-                        ? displayText
-                        : rowValue ? columnTypeAndFormat.getValue(rowValue) : "";
-
-                    // A value its column's type can't read, such as the "Y" a calc function gives
-                    // in a Boolean column, is written as the text the grid shows rather than left
-                    // out.
-                    const isUnreadable = !isSortableValue && rowValue !== "" && (
-                        (columnTypeAndFormat.type === Number && Number.isNaN(outputValue)) ||
-                        (columnTypeAndFormat.type === Date && !(outputValue instanceof Date))
-                    );
-
-                    if (isUnreadable) outputValue = rowValue;
-
-                    if (typeof outputValue === "string" && outputValue.indexOf("<") === 0) {
-
-                        const elems = Ren.HtmlUtils.parseHTML(outputValue).body.children;
-
-                        if (elems.length === 1 && elems[0].tagName === "A") {
-
-                            outputValue = getHyperlinkFormula(
-                                elems[0].getAttribute("href"),
-                                elems[0].textContent
-                            );
-                        }
-                        else {
-
-                            outputValue = Array.from(elems).map(elem => elem.textContent).join("");
-                        }
-                    }
-
-                    // The dates are parsed as UTC, as Ren.XlsxWriter reads them.
-                    if (columnTypeAndFormat.type === Date && rowValue === "") {
-
-                        outputValue = null;
-                    }
-
-                    row.push(outputValue);
-                }
-
-                rows.push(row);
-            }
+            const rows = exportsGroupRows
+                ? getGroupRows(dataGrid, visibleColumnIndices, columnTypesAndFormats)
+                : getDataRows(dataGrid, visibleColumnIndices, columnTypesAndFormats, columnFormats);
 
             return {
                 name: tabularData.Title.replace(/&/g, "+"),
@@ -225,12 +283,17 @@ Ren.Excel = (() => {
     };
 
     /**
-     * Saves the given data grids as an Excel file, a sheet each.
+     * Saves the given data grids as an Excel file, a sheet each.  Where exportsGroups is true, a
+     * grouped grid's sheet holds its second-to-last grouping's group rows rather than its data
+     * rows.
      * @returns {Promise<void>}
      */
-    const exportToExcel = (dataGrids, downloadDataFilename) => {
+    const exportToExcel = (dataGrids, downloadDataFilename, exportsGroups) => {
 
-        return Ren.XlsxWriter.download(buildSheets(dataGrids), downloadDataFilename).catch((e) => {
+        return Ren.XlsxWriter.download(
+            buildSheets(dataGrids, exportsGroups),
+            downloadDataFilename
+        ).catch((e) => {
 
             Ren.GlobalErrorHandler.logError("[Excel] Error writing the Excel file:", e);
         });

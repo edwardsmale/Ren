@@ -357,11 +357,11 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
 
     isScrollToBottomPending = !!dataGrids[activeDataGridIndex].gridState.scrollToBottom;
 
-    Ren.Messages.Requests.exportData.handle((guid) => {
+    Ren.Messages.Requests.exportData.handle((guid, exportsGroups) => {
 
         if (guid === gridSetGuid) {
 
-            Ren.Excel.exportToExcel(dataGrids, gridSetTitle + ".xlsx");
+            Ren.Excel.exportToExcel(dataGrids, gridSetTitle + ".xlsx", exportsGroups);
         }
     });
 

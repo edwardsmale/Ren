@@ -9,7 +9,8 @@ Ren.AddDataGridQuickLinks = (
     dimensions,
     container,
     visualisation,
-    dataGridCellSelection) => {
+    dataGridCellSelection,
+    dataGroupingSettings) => {
 
     const dataGridQuickLinks = Ren.HtmlUtils.create("div")
         ._addClass(
@@ -115,21 +116,23 @@ Ren.AddDataGridQuickLinks = (
         );
     });
 
+    // A grouped grid's link opens a menu offering its data rows or its grouped data, which the
+    // click on the link would otherwise close again as it reached the document.
     const exportLink = Ren.HtmlUtils.create("a")
         ._addClass(
             "ren-data-grid__export-link",
-            "qa-ren-export-data-link"
+            "qa-ren-export-data-link",
+            "js-ren-context-menu-button"
         )
         ._attr("href", "javascript:void(0)")
         ._text("Export Data")
-        ._attr("title", "Export the raw data to Excel");
+        ._attr("title", "Export the data to Excel");
 
     dataGridQuickLinks.appendChild(exportLink);
 
-    exportLink.addEventListener("click", () => {
+    const exportDataMenuItems = Ren.ExportDataMenuItems(gridSetGuid, dataGroupingSettings);
 
-        Ren.Messages.Requests.exportData.notify(gridSetGuid);
-    });
+    exportLink.addEventListener("click", (e) => exportDataMenuItems.exportOrOfferChoice(e));
 
     /**
      * Updates the position of the quick links so that they stay in the top right corner if the

@@ -228,6 +228,11 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
      */
     const sortDataRows = (rowIndexes) => applyer.sortDataRows(rowIndexes);
 
+    /**
+     * Gets the second-to-last grouping's groups that are shown, on any page, in the order shown.
+     */
+    const getShownSecondToLastGroups = () => applyer.getShownSecondToLastGroups();
+
     const sort = (columnIndex, rowIndex, descending) => sortWithCalcFunction(
         columnIndex,
         rowIndex,
@@ -1151,6 +1156,7 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
         filter,
         filterGrouping,
         getRowIndexesInOutermostGrouping,
+        getShownSecondToLastGroups,
         onChanged,
         removeAllColumnFilters,
         removeAllGroupingsExceptOutermost,

@@ -249,7 +249,8 @@ Ren.Messages = (() => {
         deleteReportSettings: createMessage(["settingsName", "isPreset"]),
         removeVariation: createMessage(["dataGroupingSettingsGroup", "gridStateGroup", "variationName"]),
         downloadReport: createMessage(["convertToLiveUrls", "compressed"]),
-        exportData: createMessage(["guid"]),
+        // Exports a grid set's data, its grouped grids' second-to-last grouping where exportsGroups.
+        exportData: createMessage(["guid", "exportsGroups"]),
         functionEditorWindow: createMessage(["getCalcFunction", "setCalcFunction", "leftPos", "topPos", "options"]),
         gridStateCollectionDebugWindow: createMessage(),
         gridStateDebugWindow: createMessage(["guid"]),

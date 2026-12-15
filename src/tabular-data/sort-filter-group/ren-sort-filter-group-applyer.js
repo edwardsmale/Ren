@@ -926,6 +926,31 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
     };
 
     /**
+     * Gets the groups of the second-to-last grouping that the filters let through, in the order
+     * they are shown, those on every page included.  Empty where there are no groupings.
+     */
+    const getShownSecondToLastGroups = () => {
+
+        const groupings = dataGroupingSettings.groupings;
+        const totalsRowGroup = groupings.totalsRowGroup();
+        const secondToLastGrouping = groupings.secondToLastGrouping();
+
+        if (!totalsRowGroup || !secondToLastGrouping) return [];
+
+        const shownGroups = [];
+        const groupIndexes = sort(totalsRowGroup.containedGroups, secondToLastGrouping);
+
+        for (let i = 0; i < groupIndexes.length; i++) {
+
+            const group = totalsRowGroup.containedGroups.get(groupIndexes[i]);
+
+            if (showGroup(group, secondToLastGrouping)) shownGroups.push(group);
+        }
+
+        return shownGroups;
+    };
+
+    /**
      * Recursively drill through nested groups down to data rows, and update RowYs to reflect their
      * position according to the sort, filter and group settings.
      */
@@ -1104,6 +1129,7 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
 
     return {
         applySettings,
+        getShownSecondToLastGroups,
         onChanged,
         sortDataRows
     };

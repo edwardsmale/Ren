@@ -84,7 +84,14 @@ Ren.ContextMenuItems = (
     const dataGridRowVisualiserMenuItems =
         Ren.ContextMenuItems_DataGridRowVisualiser(dataGridCellSelection);
     const dataGridVariationsMenuItems = Ren.ContextMenuItems_DataGridVariations(visualisation);
-    const windowsMenuItems = Ren.ContextMenuItems_Windows(visualisation, tabularData.tabularDataGuid, gridSetGuid, dataGridGuid);
+    const windowsMenuItems = Ren.ContextMenuItems_Windows(
+        visualisation,
+        tabularData.tabularDataGuid,
+        gridSetGuid,
+        dataGridGuid,
+        dataGroupingSettings
+    );
+
     const groupingMenuItems = Ren.ContextMenuItems_Grouping(tabularData, dataGroupingSettings, expandedGroups, visualisation);
     const columnSortingMenuItems = Ren.ContextMenuItems_ColumnSorting(tabularData, dataGroupingSettings);
     const dataGridCreateVisualisationMenuItems =

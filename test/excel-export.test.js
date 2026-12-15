@@ -1,5 +1,6 @@
 const { createSalesTabularData } = require("./helpers/tabular-data");
 
+const REGION_COLUMN_INDEX = 1;
 const PRODUCT_COLUMN_INDEX = 2;
 const SALES_COLUMN_INDEX = 3;
 
@@ -23,9 +24,10 @@ describe("Excel export", () => {
     });
 
     /**
-     * Gets the one sheet exported from a grid with every column shown.
+     * Gets the one sheet exported from a grid with every column shown, holding its grouped data
+     * where exportsGroups is true.
      */
-    const exportSheet = () => Ren.Excel.buildSheets([{
+    const exportSheet = (exportsGroups) => Ren.Excel.buildSheets([{
         tabularData,
         dataGroupingSettings: settings,
         gridState: { isColumnVisible: () => true },
@@ -33,9 +35,24 @@ describe("Excel export", () => {
             rowModel.CV[columnIndex],
             columnIndex
         )
-    }])[0];
+    }], exportsGroups)[0];
 
     const readColumn = (sheet, columnIndex) => sheet.rows.map(row => row[columnIndex]);
+
+    /**
+     * Groups the rows by region, totalling their sales, with the regions sorted by their totals,
+     * highest first.
+     */
+    const groupByRegionSortedBySales = () => {
+
+        settings.sortFilterGroup.applyGroupings({
+            entries: [{
+                groupByColumns: ["Region"],
+                columns: { Sales: { aggregationType: "Sum" } },
+                sortOrder: { column: "Sales", isDescending: true }
+            }]
+        });
+    };
 
     test("buildSheets_ACalcFunction_ExportsItsValuesAsNumbersItGives", () => {
 
@@ -92,5 +109,47 @@ describe("Excel export", () => {
         expect(readColumn(exportSheet(), PRODUCT_COLUMN_INDEX)).toEqual([
             "Ink", "Paper", "Pens", "Pens"
         ]);
+    });
+
+    test("buildSheets_GroupedData_ExportsAGroupRowForEachGroupInOrder", () => {
+
+        groupByRegionSortedBySales();
+
+        const sheet = exportSheet(true);
+
+        expect(readColumn(sheet, REGION_COLUMN_INDEX)).toEqual(["South", "North", "East"]);
+        expect(readColumn(sheet, SALES_COLUMN_INDEX)).toEqual([25, 17, ""]);
+    });
+
+    test("buildSheets_GroupedDataFiltered_TotalsOnlyTheRowsLeft", () => {
+
+        groupByRegionSortedBySales();
+        settings.sortFilterGroup.filter("Product", ["Pens"]);
+
+        const sheet = exportSheet(true);
+
+        expect(readColumn(sheet, REGION_COLUMN_INDEX).slice(0, 2)).toEqual(["North", "South"]);
+        expect(readColumn(sheet, SALES_COLUMN_INDEX).slice(0, 2)).toEqual([10, 5]);
+    });
+
+    test("buildSheets_GroupedDataPaged_ExportsTheGroupsOnEveryPage", () => {
+
+        groupByRegionSortedBySales();
+        settings.sortFilterGroup.setPageSize(1);
+
+        expect(readColumn(exportSheet(true), REGION_COLUMN_INDEX))
+            .toEqual(["South", "North", "East"]);
+    });
+
+    test("buildSheets_GroupedGridsDataRows_ExportsEveryDataRow", () => {
+
+        groupByRegionSortedBySales();
+
+        expect(exportSheet(false).rows.length).toBe(5);
+    });
+
+    test("buildSheets_GroupedDataOfAnUngroupedGrid_ExportsItsDataRows", () => {
+
+        expect(exportSheet(true).rows.length).toBe(5);
     });
 });
