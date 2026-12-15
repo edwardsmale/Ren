@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.5.0 (2026-12-15)
 
 - Add "Compare filter aggregation" to grouping-level filter module items, so a compare filter such as "contains" can test the values behind a group's expand icon.
 - Add filter module settings for compare filters: the operator they start on, the heading shown inline with them, whether their "and" and "or" links and operator dropdown show, and each one's own placeholder and value box width.
