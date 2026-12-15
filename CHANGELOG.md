@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.4.0 (2026-12-15)
 
 - Let tall popup reports widen to fit their grids.
 - Stop giving visualisations other than grids the grid-only settings `showRowAndColumnHeadings` and `showTabTitles`.
