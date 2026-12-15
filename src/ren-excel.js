@@ -22,12 +22,12 @@ Ren.Excel = (() => {
         const excelFormats = Ren.ValueFormatter.getExcelFormats();
 
         /**
-         * Returns the data type and format of the given column model.  Must match
+         * Returns the data type and format of a column with the given value format.  Must match
          * Ren.SpreadsheetColumnFormatEnum.
          */
-        const getColumnTypeAndFormat = (columnModel) => {
+        const getColumnTypeAndFormat = (columnFormat) => {
 
-            switch (columnModel.ColumnFormat) {
+            switch (columnFormat) {
 
                 case Ren.SpreadsheetColumnFormatEnum.General: return { type: String, format: null, getValue: v => v?.toString() };
                 case Ren.SpreadsheetColumnFormatEnum.Number: return { type: Number, format: null, getValue: v => parseFloat(v) };
@@ -46,10 +46,15 @@ Ren.Excel = (() => {
         return dataGrids.map((dataGrid) => {
 
             const tabularData = dataGrid.tabularData;
-            const columnTypesAndFormats = tabularData.ColumnModels.map(getColumnTypeAndFormat);
+            const dataGroupingSettings = dataGrid.dataGroupingSettings;
+            const dataRowsColumnFormats = dataGroupingSettings.getDataRowsColumnFormats();
 
-            const columnCalcFunctions =
-                dataGrid.dataGroupingSettings.getDataRowsColumnFormats().columnCalcFunctions;
+            // The value formats allow for the calc functions, whose values are the ones exported.
+            const columnTypesAndFormats =
+                dataRowsColumnFormats.columnValueFormats.map(getColumnTypeAndFormat);
+
+            const columnCalcFunctions = dataRowsColumnFormats.columnCalcFunctions;
+            const overallSummaryStats = dataGroupingSettings.getOverallSummaryStats();
 
             // Cache visible column indices to avoid repeated function calls
             const visibleColumnIndices = dataGrid.gridState.getVisibleColumnIndices ?
@@ -62,6 +67,22 @@ Ren.Excel = (() => {
                 heading: tabularData.ColumnModels[columnIndex].Heading,
                 format: columnTypesAndFormats[columnIndex].format
             }));
+
+            // The calc functions are given the stats they read, as when the grid shows their cells.
+            const dataRowsGrouping = dataGroupingSettings.groupings.entries[0];
+
+            for (let i = 0; i < visibleColumnIndices.length; i++) {
+
+                const columnIndex = visibleColumnIndices[i];
+
+                if (!columnCalcFunctions[columnIndex]?.length) continue;
+
+                dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
+                    columnCalcFunctions[columnIndex],
+                    columnIndex,
+                    dataRowsGrouping
+                );
+            }
 
             const rows = [];
 
@@ -81,6 +102,8 @@ Ren.Excel = (() => {
                 // Built lazily: only allocated for rows where at least one visible column has
                 // a calc function that needs to reference other column values via rowVals.
                 let rowVals = null;
+                let compressedRowVals = null;
+                let groupSummaryStats = null;
 
                 for (let visibleIndex = 0; visibleIndex < visibleColumnIndices.length; visibleIndex++) {
 
@@ -88,7 +111,7 @@ Ren.Excel = (() => {
 
                     let rv = dataGrid.getRowValue(rowModel, x);
 
-                    if (columnCalcFunctions?.[x]?.length) {
+                    if (columnCalcFunctions[x]?.length) {
 
                         if (!rowVals) {
 
@@ -97,6 +120,14 @@ Ren.Excel = (() => {
                                 rowModel.CV,
                                 true
                             );
+
+                            compressedRowVals = Ren.RowValues.getCompressedRowValuesForFormatFunction(
+                                tabularData,
+                                rowModel.CV
+                            );
+
+                            groupSummaryStats =
+                                dataGroupingSettings.groupings.getGroupContainingRow(rowIndex)?.summaryStats;
                         }
 
                         const fns = columnCalcFunctions[x];
@@ -105,7 +136,13 @@ Ren.Excel = (() => {
 
                             try {
 
-                                rv = fns[k](rv, rowVals, null, null, rowModel.CV);
+                                rv = fns[k](
+                                    rv,
+                                    rowVals,
+                                    groupSummaryStats?.[x] || null,
+                                    overallSummaryStats?.[x] || null,
+                                    compressedRowVals
+                                );
                             }
                             catch (e) {
 
@@ -121,7 +158,24 @@ Ren.Excel = (() => {
 
                     const columnTypeAndFormat = columnTypesAndFormats[x];
 
-                    let outputValue = rowValue ? columnTypeAndFormat.getValue(rowValue) : "";
+                    // A sortable value, which a binning calc function gives ("2¬High"), is written
+                    // as the text the grid shows for it, whatever its column's type.
+                    const displayText = Ren.TextUtils.stripSortPrefix(rowValue);
+                    const isSortableValue = displayText !== rowValue;
+
+                    let outputValue = isSortableValue
+                        ? displayText
+                        : rowValue ? columnTypeAndFormat.getValue(rowValue) : "";
+
+                    // A value its column's type can't read, such as the "Y" a calc function gives
+                    // in a Boolean column, is written as the text the grid shows rather than left
+                    // out.
+                    const isUnreadable = !isSortableValue && rowValue !== "" && (
+                        (columnTypeAndFormat.type === Number && Number.isNaN(outputValue)) ||
+                        (columnTypeAndFormat.type === Date && !(outputValue instanceof Date))
+                    );
+
+                    if (isUnreadable) outputValue = rowValue;
 
                     if (typeof outputValue === "string" && outputValue.indexOf("<") === 0) {
 
@@ -141,7 +195,7 @@ Ren.Excel = (() => {
                     }
 
                     // The dates are parsed as UTC, as Ren.XlsxWriter reads them.
-                    if (columnTypeAndFormat.type === Date && !(outputValue instanceof Date)) {
+                    if (columnTypeAndFormat.type === Date && rowValue === "") {
 
                         outputValue = null;
                     }

@@ -8,6 +8,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 
 - Let tall popup reports widen to fit their grids.
 - Stop giving visualisations other than grids the grid-only settings `showRowAndColumnHeadings` and `showTabTitles`.
+- Export data with its data row calc functions applied, as the grid shows the values.
 
 ## 2.3.1 (2026-12-10)
 
