@@ -41,6 +41,10 @@
  *         function's own source, run per row exactly as a "function" predicate's is and keeping the
  *         row when it returns something truthy.  It is handed its own column's value as the
  *         function's value argument.  Needing the row, it is skipped on the row-object path.
+ *         Held on a grouping, it may name an aggregationType (a Ren.AggregationTypeEnum name, such
+ *         as "Concatenate") to test the column aggregated that way over each group's rows rather
+ *         than the group row's own value, so a level whose rows show an expand icon can still be
+ *         filtered on the values behind it.  Data rows ignore it.
  *
  *     { type: "includeRowIndexes", rowIndexes: [i1, i2, ...] }
  *         Keeps only the rows at the listed data row indexes (indexes into the tabular data's
@@ -912,10 +916,40 @@ Ren.FilterPredicates = (() => {
         }
     };
 
+    // Builds a (group) => normalised-value reader for a compare predicate naming an aggregation of
+    // its own, aggregating its column over each group's rows with it.  Each group's value is kept,
+    // as a ranking operator reads every group's before testing any.  Null where the column is
+    // missing.
+    const buildGroupAggregatedValueReader = (
+        tabularData, column, aggregationType, calcFunction, aggregateGroupValue
+    ) => {
+
+        const columnIndex = tabularData.columnResolver.getColumnIndex(column);
+        if (columnIndex === null || columnIndex === undefined) return null;
+
+        const valueByGroup = new Map();
+
+        return (group) => {
+
+            if (valueByGroup.has(group)) return valueByGroup.get(group);
+
+            const value = deriveValue(
+                aggregateGroupValue(group, columnIndex, aggregationType),
+                calcFunction
+            );
+
+            valueByGroup.set(group, value);
+
+            return value;
+        };
+    };
+
     // Compiles a compare predicate for the group-row path into (group) => isIncluded.  The custom
     // function operator tests the whole group row rather than one column's value, so it is run as a
-    // function of the group; every other operator tests the column's value as the group holds it.
-    const compileGroupCompare = (predicate, tabularData, groups, paras) => {
+    // function of the group; every other operator tests the column's value as the group holds it,
+    // or as the predicate's own aggregation gives it where it names one and aggregateGroupValue is
+    // given.
+    const compileGroupCompare = (predicate, tabularData, groups, paras, aggregateGroupValue) => {
 
         const compiled = Ren.FilterCompareOperators.compile(predicate);
         if (!compiled) return alwaysIncluded;
@@ -930,9 +964,22 @@ Ren.FilterPredicates = (() => {
             ) ?? alwaysIncluded;
         }
 
+        const aggregationType = aggregateGroupValue ? predicate.aggregationType : null;
+
         return compileCompare(
             predicate,
             (column, calcFunction) => {
+
+                if (aggregationType) {
+
+                    return buildGroupAggregatedValueReader(
+                        tabularData,
+                        column,
+                        aggregationType,
+                        calcFunction,
+                        aggregateGroupValue
+                    );
+                }
 
                 const readers = buildGroupColumnValueReaders(
                     tabularData,
@@ -952,7 +999,7 @@ Ren.FilterPredicates = (() => {
     // to the shared alwaysIncluded no-op so one bad predicate never hides every group.  Every type
     // but "includeRowIndexes" applies: that one names data rows outright, and a group is not one of
     // them.  groups is needed only by a ranking operator's scan.
-    const compileGroupPredicate = (predicate, tabularData, groups, paras) => {
+    const compileGroupPredicate = (predicate, tabularData, groups, paras, aggregateGroupValue) => {
 
         if (!predicate || !predicate.type) return alwaysIncluded;
 
@@ -968,7 +1015,13 @@ Ren.FilterPredicates = (() => {
                 return compileCombination(predicate, true, buildReaders) ?? alwaysIncluded;
 
             case "compare":
-                return compileGroupCompare(predicate, tabularData, groups, paras);
+                return compileGroupCompare(
+                    predicate,
+                    tabularData,
+                    groups,
+                    paras,
+                    aggregateGroupValue
+                );
 
             case "function":
                 return compileGroupFunction(predicate.spec, tabularData, null, paras)
@@ -1164,10 +1217,19 @@ Ren.FilterPredicates = (() => {
 
     // Group-row path: compile a predicate list into (group) => isExcluded, or null.  groups is used
     // only by a ranking operator's scan; omitting it makes such an operator a no-op.
-    const compileGroupPredicates = (predicates, tabularData, groups, paras) =>
+    // aggregateGroupValue, a (group, columnIndex, aggregationType) => value function such as
+    // Ren.Aggregation's createGroupValueAggregator gives, is what a compare predicate naming its
+    // own aggregation is read through; omitted, every predicate reads the group rows' values.
+    const compileGroupPredicates = (predicates, tabularData, groups, paras, aggregateGroupValue) =>
         compilePredicateList(
             predicates,
-            (predicate) => compileGroupPredicate(predicate, tabularData, groups, paras)
+            (predicate) => compileGroupPredicate(
+                predicate,
+                tabularData,
+                groups,
+                paras,
+                aggregateGroupValue
+            )
         );
 
     return {

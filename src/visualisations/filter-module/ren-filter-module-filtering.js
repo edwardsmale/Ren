@@ -770,6 +770,23 @@ Ren.FilterModule_Filtering = (s) => {
             columnIdOrHeading
         );
 
+    // Sets the aggregation a grouping level's compare predicate tests its column by, if the item
+    // names one.  Data rows aren't aggregated, so theirs carry none.
+    const setPredicateAggregationType = (columnIdOrHeading, predicate) => {
+
+        const aggregationType = filterTarget.isGroupingTarget
+            ? itemSettings.getCompareAggregationType(columnIdOrHeading)
+            : null;
+
+        if (aggregationType) {
+            predicate.aggregationType = aggregationType;
+        }
+        else {
+
+            delete predicate.aggregationType;
+        }
+    };
+
     // Writes, or clears when null, one of a column's compare predicates, keeping every other.
     // A binned column's predicate carries its binning function.
     const applyComparePredicate = (columnIdOrHeading, slot, predicate) => {
@@ -779,6 +796,8 @@ Ren.FilterModule_Filtering = (s) => {
             const binningSpec = binning.getBinningSpec(columnIdOrHeading);
 
             if (binningSpec) predicate.calcFunction = binningSpec;
+
+            setPredicateAggregationType(columnIdOrHeading, predicate);
         }
 
         const next = Ren.FilterCompareOperators.replaceComparePredicateForColumn(
@@ -826,6 +845,36 @@ Ren.FilterModule_Filtering = (s) => {
 
             next.push(renamed);
             isChanged = true;
+        }
+
+        if (isChanged) filterTarget.setPredicates(next);
+    };
+
+    // Writes a column's compare predicates again with the item's compare aggregation, as it
+    // changes.
+    const updateCompareAggregationTypes = (columnIdOrHeading) => {
+
+        const predicates = getComparePredicateList();
+        const next = [];
+        let isChanged = false;
+
+        for (let i = 0; i < predicates.length; i++) {
+
+            const predicate = predicates[i];
+
+            if (predicate.type !== "compare" || predicate.column !== columnIdOrHeading) {
+
+                next.push(predicate);
+                continue;
+            }
+
+            const updated = Object.assign({}, predicate);
+
+            setPredicateAggregationType(columnIdOrHeading, updated);
+
+            if (updated.aggregationType !== predicate.aggregationType) isChanged = true;
+
+            next.push(updated);
         }
 
         if (isChanged) filterTarget.setPredicates(next);
@@ -1143,6 +1192,7 @@ Ren.FilterModule_Filtering = (s) => {
         getUsedCompareSlotsForColumn,
         applyComparePredicate,
         renameCompareOrGroup,
+        updateCompareAggregationTypes,
         clearComparePredicatesForColumn,
         createItemFilterClearer,
         getBinnedIncludedValues,

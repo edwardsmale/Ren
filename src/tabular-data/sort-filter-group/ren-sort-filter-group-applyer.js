@@ -771,6 +771,9 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
             groups,
             Ren.ReportInputParameters.getInputParametersForGuid(
                 dataGroupingSettings.containingReportGuid
+            ),
+            dataGroupingSettings.aggregation?.createGroupValueAggregator(
+                grouping.isOutermostGrouping
             )
         );
 

@@ -392,6 +392,22 @@ Ren.FilterModule_Settings = (s) => {
                 .concat(filtering.getUsedCompareSlotsForColumn(columnIdOrHeading))
         );
 
+    // Gets the aggregation a grouping-level item's compare filters test its column by, or null
+    // where they test the group rows' own values.
+    const getCompareAggregationType = (columnIdOrHeading) =>
+        columnOverrides[columnIdOrHeading]?.compareAggregationType ?? null;
+
+    const isCompareAggregationType = (columnIdOrHeading, aggregationType) =>
+        getCompareAggregationType(columnIdOrHeading) === aggregationType;
+
+    // The column's compare filters in effect are written again, carrying the new aggregation.
+    const setCompareAggregationType = (columnIdOrHeading, aggregationType) => {
+
+        storeColumnSetting(columnIdOrHeading, "compareAggregationType", aggregationType, null);
+        filtering.updateCompareAggregationTypes(columnIdOrHeading);
+        view.render();
+    };
+
     // Adds a compare filter ANDed with the column's existing ones.
     const addCompareFilter = (columnIdOrHeading) => {
 
@@ -820,6 +836,9 @@ Ren.FilterModule_Settings = (s) => {
         toggleShowBinningFunctionLink,
         setShowCompareFilter,
         toggleShowCompareFilter,
+        getCompareAggregationType,
+        isCompareAggregationType,
+        setCompareAggregationType,
         addCompareFilter,
         addOrCompareFilter,
         removeCompareFilterSlot,

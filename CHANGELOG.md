@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Add "Compare filter aggregation" to grouping-level filter module items, so a compare filter such as "contains" can test the values behind a group's expand icon.
+
 ## 2.4.0 (2026-12-15)
 
 - Let tall popup reports widen to fit their grids.

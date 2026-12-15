@@ -114,3 +114,89 @@ describe("FilterPredicates", () => {
         expect(FilterPredicates.hasPredicates([])).toBe(false);
     });
 });
+
+describe("FilterPredicates group compare aggregation", () => {
+
+    const FilterPredicates = Ren.FilterPredicates;
+    const Grouping = Ren.DerivedDataGroupingSettings;
+
+    const REGION_COLUMN_INDEX = 1;
+
+    let tabularData;
+    let settings;
+
+    beforeEach(() => {
+
+        tabularData = createSalesTabularData();
+
+        // A region with more than one product shows an expand icon in place of them.
+        settings = Grouping.create({
+            tabularData,
+            namePrefix: "test",
+            entries: [{
+                groupByColumns: ["Region"],
+                columns: { Product: { aggregationType: "ExpandIcon" } }
+            }],
+            totalColumns: {}
+        });
+    });
+
+    /**
+     * Gets the regions the given predicates leave showing.
+     */
+    const readShownRegions = (predicates) => {
+
+        const grouping = Grouping.getInnermostGroupByEntry(settings);
+        const groups = [];
+
+        grouping.groups().forEach((group) => groups.push(group));
+
+        const isExcluded = FilterPredicates.compileGroupPredicates(
+            predicates,
+            tabularData,
+            groups,
+            null,
+            settings.aggregation.createGroupValueAggregator(grouping.isOutermostGrouping)
+        );
+
+        return groups
+            .filter((group) => !isExcluded(group))
+            .map((group) => tabularData.CompressionDictionary.decompressValue(
+                group.groupValues.get(group.position, REGION_COLUMN_INDEX),
+                REGION_COLUMN_INDEX
+            ))
+            .sort();
+    };
+
+    test("compileGroupPredicates_NoAggregationType_TestsTheGroupRowValue", () => {
+
+        expect(readShownRegions([{
+            type: "compare",
+            column: "Product",
+            operator: "contains",
+            value: "Pens"
+        }])).toEqual([]);
+    });
+
+    test("compileGroupPredicates_ConcatenateAggregationType_TestsEveryValueInTheGroup", () => {
+
+        expect(readShownRegions([{
+            type: "compare",
+            column: "Product",
+            operator: "contains",
+            value: "Pens",
+            aggregationType: "Concatenate"
+        }])).toEqual(["North", "South"]);
+    });
+
+    test("compileGroupPredicates_DistinctValuesAggregationType_TestsEveryValueInTheGroup", () => {
+
+        expect(readShownRegions([{
+            type: "compare",
+            column: "Product",
+            operator: "contains",
+            value: "Paper",
+            aggregationType: "DistinctValues"
+        }])).toEqual(["East", "North"]);
+    });
+});

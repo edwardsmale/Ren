@@ -179,13 +179,20 @@ Ren.FilterModule_Counts_GroupOptions = (s, counts) => {
         const allGroups = getAllTargetGroups();
         const predicates = filterTarget.getPredicates();
 
+        // A compare filter with an aggregation of its own is read through the source's
+        // aggregation, as the grid reads it.
+        const aggregation = columnInfo.getSourceDataGroupingSettings()?.aggregation;
+
         // Compiled against every group, as a top or bottom N ranks the groups it is given.
         const check = predicates.length
             ? Ren.FilterPredicates.compileGroupPredicates(
                 predicates,
                 tabularData,
                 allGroups,
-                paras
+                paras,
+                aggregation?.createGroupValueAggregator(
+                    filterTarget.getTargetGrouping()?.isOutermostGrouping ?? false
+                )
             )
             : null;
 

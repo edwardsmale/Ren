@@ -1099,8 +1099,34 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
         );
     };
 
+    /**
+     * Creates a (group, columnIndex, aggregationType) => value function, aggregating a column over
+     * one of a grouping's groups with the aggregation named rather than the one its group rows
+     * hold, as a group-level compare filter with an aggregation of its own tests.  The data row
+     * filter in effect applies, as it does to the group rows' own values.
+     *
+     * @param {boolean} isOutermostGrouping - Whether the groups are the outermost grouping's.
+     */
+    const createGroupValueAggregator = (isOutermostGrouping) => {
+
+        const compiledFilter = Ren.Filter.createCompiledFilter(tabularData, dataGroupingSettings);
+        const hasFilter = !!compiledFilter;
+
+        return (group, columnIndex, aggregationType) => getAggregatedValue(
+            columnIndex,
+            group,
+            isOutermostGrouping,
+            Ren.AggregationTypeEnum[aggregationType],
+            null,
+            compiledFilter,
+            hasFilter,
+            null
+        );
+    };
+
     return {
         callAggFunc,
+        createGroupValueAggregator,
         getAggregatedValue,
         getPerValueCalcFunctions,
         getRowNumberReader,

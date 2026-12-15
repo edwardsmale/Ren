@@ -49,6 +49,7 @@ Ren.FilterModule_ItemLevels = (() => {
         showCompareFilter: LEAF,
         compareFilterSlots: LEAF,
         compareFilterValueWidth: LEAF,
+        compareAggregationType: LEAF,
         showBinningFunctionLink: LEAF,
         binningFunction: LEAF,
         showTotal: LEAF,

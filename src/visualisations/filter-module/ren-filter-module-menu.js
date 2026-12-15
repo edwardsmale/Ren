@@ -531,6 +531,36 @@ Ren.FilterModule_Menu = (s) => {
         )
     });
 
+    // The aggregations a grouping level's compare filters can test a column by, the text ones
+    // first, as those are what a level showing an expand icon is filtered by.
+    const COMPARE_AGGREGATION_TYPES = ["Concatenate", "DistinctValues"]
+        .concat(SORT_AGGREGATION_TYPES);
+
+    // Gets the compare aggregation menu item, which has a grouping level's compare filters test the
+    // column aggregated over each group's rows, rather than the value its group row shows.
+    const getCompareAggregationMenuItem = (item) => ({
+        section: "Values",
+        text: "Compare filter aggregation",
+        id: "filter-module-compare-aggregation",
+        isChoice: true,
+        title: "Sets how the compare filter aggregates the column over each group's rows, so "
+            + "a group whose row shows an expand icon can be filtered on the values behind it",
+        submenu: [
+            {
+                text: "Group row value",
+                ticked: () => itemSettings.isCompareAggregationType(item.columnIdOrHeading, null),
+                action: () => itemSettings.setCompareAggregationType(item.columnIdOrHeading, null)
+            },
+            Ren.MENU_OPTION_GROUP_SEPARATOR
+        ].concat(COMPARE_AGGREGATION_TYPES.map((aggregationType) => ({
+            text: AGGREGATION_MENU_LABELS[aggregationType] ?? aggregationType,
+            ticked: () =>
+                itemSettings.isCompareAggregationType(item.columnIdOrHeading, aggregationType),
+            action: () =>
+                itemSettings.setCompareAggregationType(item.columnIdOrHeading, aggregationType)
+        })))
+    });
+
     // Gets the totals-row aggregation menu item, independent of the value aggregation so options
     // can average while the total sums.  Keyed on a hierarchy's leaf, so any node can configure it.
     const getTotalAggregationMenuItem = (item) => {
@@ -808,6 +838,11 @@ Ren.FilterModule_Menu = (s) => {
             getFormatMenuItem(item),
             ...grouping.getGroupingMenuItems(item)
         ];
+
+        // Only a grouping level's groups are aggregated, so only there can a compare filter be.
+        if (filterTarget.isGroupingTarget && itemSettings.compareFiltersAvailable()) {
+            items.push(getCompareAggregationMenuItem(item));
+        }
 
         if (includeTotalValueItems) {
 
