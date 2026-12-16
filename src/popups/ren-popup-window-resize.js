@@ -1,6 +1,8 @@
 /**
  * Sets up the resize handles on a popup window's edges and bottom-right corner.  Resizing brings
- * the window to the front unless the right mouse button is used.
+ * the window to the front unless the right mouse button is used.  With maintainAspectRatio, each
+ * handle resizes the window in both directions, keeping the width to height ratio it had when the
+ * resize started.
  */
 Ren.PopupWindow_ResizeHandles = (() => {
 
@@ -17,6 +19,12 @@ Ren.PopupWindow_ResizeHandles = (() => {
 
         return Math.abs(scale - ownScale) < 0.01 ? ownScale : scale;
     };
+
+    // Gets whether the window keeps its aspect ratio, asked on each resize as it can be changed.
+    const isAspectRatioMaintained = options =>
+        typeof options.maintainAspectRatio === "function"
+            ? !!options.maintainAspectRatio()
+            : options.maintainAspectRatio === true;
 
     const createResizeHandle = position =>
         Ren.HtmlUtils.create("div")
@@ -111,6 +119,11 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 const effectiveScaleX = scaleOrFallback(initialRect.width, _window.offsetWidth, options.scale);
                 const effectiveScaleY = scaleOrFallback(initialRect.height, _window.offsetHeight, options.scale);
 
+                // Taken from the untransformed layout size, which style.width and height set.
+                const aspectRatio = isAspectRatioMaintained(options) && _window.offsetHeight
+                    ? _window.offsetWidth / _window.offsetHeight
+                    : null;
+
                 // So the mouse stays over the drag however fast it moves.
                 Ren.PopupWindowDragCover.show(resizeHandle);
 
@@ -128,6 +141,7 @@ Ren.PopupWindow_ResizeHandles = (() => {
                         initialWindowHeight,
                         effectiveScaleX,
                         effectiveScaleY,
+                        aspectRatio,
                         deltaX,
                         deltaY,
                         moveEvent,
@@ -157,6 +171,28 @@ Ren.PopupWindow_ResizeHandles = (() => {
             });
         };
 
+        // Sets the window's new width and height, leaving either as it is where it is null.
+        const resizeWindow = (newWidth, newHeight) => {
+
+            if (newWidth !== null) {
+
+                _window.style.width = newWidth + "px";
+                options.onResizeWidth(newWidth);
+            }
+
+            if (newHeight !== null) {
+
+                _window.style.height = newHeight + "px";
+                options.onResizeHeight(newHeight);
+            }
+
+            Ren.Messages.Events.popupResized.notify();
+            Ren.Messages.Events.popupManuallyResized.notify(
+                _window,
+                newWidth === null ? 'height' : newHeight === null ? 'width' : 'both'
+            );
+        };
+
         setupResizeHandle(
             bottomRightResizeHandle,
             null,
@@ -165,79 +201,77 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 initialWindowHeight,
                 effectiveScaleX,
                 effectiveScaleY,
+                aspectRatio,
                 deltaX,
                 deltaY
             }) => {
 
-                const newWidth = (initialWindowWidth + deltaX) / effectiveScaleX;
-                const newHeight = (initialWindowHeight + deltaY) / effectiveScaleY;
-                _window.style.width = newWidth + "px";
-                _window.style.height = newHeight + "px";
-                options.onResizeWidth(newWidth);
-                options.onResizeHeight(newHeight);
-                Ren.Messages.Events.popupResized.notify();
-                Ren.Messages.Events.popupManuallyResized.notify(_window, 'both');
+                let newWidth = (initialWindowWidth + deltaX) / effectiveScaleX;
+                let newHeight = (initialWindowHeight + deltaY) / effectiveScaleY;
+
+                // Follows whichever direction the mouse has taken the window further.
+                if (aspectRatio) {
+
+                    if (newWidth / aspectRatio >= newHeight) {
+
+                        newHeight = newWidth / aspectRatio;
+                    }
+                    else {
+
+                        newWidth = newHeight * aspectRatio;
+                    }
+                }
+
+                resizeWindow(newWidth, newHeight);
             }
         );
 
         setupResizeHandle(
             topResizeHandle,
             null,
-            ({ initialWindowTop, initialWindowHeight, effectiveScaleY, deltaY }) => {
+            ({ initialWindowTop, initialWindowHeight, effectiveScaleY, aspectRatio, deltaY }) => {
 
                 // Adjusted for the title bar's negative margin overhang.  initialWindowTop already
                 // encodes scroll.
                 const newTop = initialWindowTop + deltaY + 8 + titleBar.titleBarHeight - TITLE_BAR_NEGATIVE_MARGIN_PX - TITLE_BAR_TWEAK_PX;
                 const newHeight = (initialWindowHeight - deltaY + TITLE_BAR_NEGATIVE_MARGIN_PX - TITLE_BAR_TWEAK_PX) / effectiveScaleY;
                 _window.style.top = newTop + "px";
-                _window.style.height = newHeight + "px";
                 options.onMoveTop(newTop);
-                options.onResizeHeight(newHeight);
-                Ren.Messages.Events.popupResized.notify();
-                Ren.Messages.Events.popupManuallyResized.notify(_window, 'height');
+                resizeWindow(aspectRatio ? newHeight * aspectRatio : null, newHeight);
             }
         );
 
         setupResizeHandle(
             rightResizeHandle,
             null,
-            ({ initialWindowWidth, effectiveScaleX, deltaX }) => {
+            ({ initialWindowWidth, effectiveScaleX, aspectRatio, deltaX }) => {
 
                 const newWidth = (initialWindowWidth + deltaX) / effectiveScaleX;
-                _window.style.width = newWidth + "px";
-                options.onResizeWidth(newWidth);
-                Ren.Messages.Events.popupResized.notify();
-                Ren.Messages.Events.popupManuallyResized.notify(_window, 'width');
+                resizeWindow(newWidth, aspectRatio ? newWidth / aspectRatio : null);
             }
         );
 
         setupResizeHandle(
             bottomResizeHandle,
             null,
-            ({ initialWindowHeight, effectiveScaleY, deltaY }) => {
+            ({ initialWindowHeight, effectiveScaleY, aspectRatio, deltaY }) => {
 
                 const newHeight = (initialWindowHeight + deltaY) / effectiveScaleY;
-                _window.style.height = newHeight + "px";
-                options.onResizeHeight(newHeight);
-                Ren.Messages.Events.popupResized.notify();
-                Ren.Messages.Events.popupManuallyResized.notify(_window, 'height');
+                resizeWindow(aspectRatio ? newHeight * aspectRatio : null, newHeight);
             }
         );
 
         setupResizeHandle(
             leftResizeHandle,
             null,
-            ({ initialWindowLeft, initialWindowWidth, effectiveScaleX, deltaX }) => {
+            ({ initialWindowLeft, initialWindowWidth, effectiveScaleX, aspectRatio, deltaX }) => {
 
                 // initialWindowLeft already encodes scroll, so no scroll term is added.
                 const newLeft = initialWindowLeft + deltaX;
                 const newWidth = (initialWindowWidth - deltaX) / effectiveScaleX;
                 _window.style.left = newLeft + "px";
-                _window.style.width = newWidth + "px";
                 options.onMoveLeft(newLeft);
-                options.onResizeWidth(newWidth);
-                Ren.Messages.Events.popupResized.notify();
-                Ren.Messages.Events.popupManuallyResized.notify(_window, 'width');
+                resizeWindow(newWidth, aspectRatio ? newWidth / aspectRatio : null);
             }
         );
     };

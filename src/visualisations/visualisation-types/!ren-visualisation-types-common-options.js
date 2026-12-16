@@ -98,6 +98,12 @@ Ren.VisualisationTypes_CommonOptions = [{
     // When true, the visualisation is not destroyed when different report settings are loaded.
     isTransitive: "Boolean",
 
+    /**
+     * When true, resizing the popup by any of its handles keeps the ratio of its width to its
+     * height that it had when the resize started.
+     */
+    maintainAspectRatio: "Boolean",
+
     // When true, the visualisation has no visual output and only adds parameters to the report
     // context (e.g. ren-default-dates).
     isVirtual: "Boolean",
@@ -187,6 +193,7 @@ Ren.VisualisationTypes_CommonDefaultOptions = [{
     isTabRelative: false,
     isTransitive: false,
     isVirtual: false,
+    maintainAspectRatio: false,
     raisePopupToFitContent: false,
     renderImmediately: false,
     resizeToFitContentOnLoad: true,

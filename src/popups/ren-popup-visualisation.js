@@ -149,6 +149,9 @@ Ren.ShowPopupVisualisation = (visualisation, container) => {
             icon: visualisation.popupIcon,
             horizontalScrollbar: visualisation.horizontalScrollbar ?? true,
             isResizable: visualisation.isResizable ?? true,
+
+            // Asked on each resize, as it can be turned on and off from the popup's menu.
+            maintainAspectRatio: () => visualisation.maintainAspectRatio === true,
             showTitleBarButtons: visualisation.showTitleBarButtons ?? true,
             verticalScrollbar: visualisation.verticalScrollbar,
             showAddToReportButton,

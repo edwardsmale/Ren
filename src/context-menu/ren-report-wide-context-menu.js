@@ -323,6 +323,22 @@ Ren.ReportWideContextMenu = (() => {
             },
 
             {
+                text: "Maintain aspect ratio",
+                ticked: () => !!getPopupWindowVisualisation()?.maintainAspectRatio,
+                visible: () => !!getPopupWindowVisualisation()?.popup,
+                action: () => {
+
+                    const visualisation = getPopupWindowVisualisation();
+
+                    if (!visualisation?.popup) return;
+
+                    visualisation.maintainAspectRatio = !visualisation.maintainAspectRatio;
+
+                    Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
+                }
+            },
+
+            {
                 text: "Fill tab",
                 ticked: () => !!getPopupWindowVisualisation()?.fillTabbedModuleContentTab,
                 visible: () => !!getPopupWindowVisualisation()?.tabbedModuleTabId,

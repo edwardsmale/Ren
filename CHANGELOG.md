@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Add the `maintainAspectRatio` visualisation setting, and "Maintain aspect ratio" on a popup's menu, so resizing a popup keeps its shape.
+
 ## 2.5.0 (2026-12-15)
 
 - Add "Compare filter aggregation" to grouping-level filter module items, so a compare filter such as "contains" can test the values behind a group's expand icon.

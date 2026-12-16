@@ -55,6 +55,9 @@
             onClose: null,
             horizontalScrollbar: true,
             isResizable: true,
+            // Keeps the window's width to height ratio as it is resized.  A boolean, or a function
+            // asked as each resize starts.
+            maintainAspectRatio: false,
             onMoveLeft: () => true,
             onMoveTop: () => true,
             onResizeWidth: () => true,
