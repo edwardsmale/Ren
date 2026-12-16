@@ -104,6 +104,13 @@ Ren.VisualisationTypes_CommonOptions = [{
      */
     maintainAspectRatio: "Boolean",
 
+    /**
+     * When true, the popup can be moved by dragging anywhere on the visualisation, as by its title
+     * bar, and the mouse shows a hand over it.  Pressing the mouse on the visualisation then does
+     * nothing else.
+     */
+    moveFromAnywhere: "Boolean",
+
     // When true, the visualisation has no visual output and only adds parameters to the report
     // context (e.g. ren-default-dates).
     isVirtual: "Boolean",
@@ -194,6 +201,7 @@ Ren.VisualisationTypes_CommonDefaultOptions = [{
     isTransitive: false,
     isVirtual: false,
     maintainAspectRatio: false,
+    moveFromAnywhere: false,
     raisePopupToFitContent: false,
     renderImmediately: false,
     resizeToFitContentOnLoad: true,

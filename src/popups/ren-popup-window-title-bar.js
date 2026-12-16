@@ -140,7 +140,12 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
         options.onResizeHeight(rect.height);
     }
 
-    titleBarDragHandle.addEventListener("mousedown", function (e) {
+    /**
+     * Moves the window with the mouse from a mouse-down until the button is let go, as dragging
+     * the title bar does.  The cursor is shown over the whole page while dragging: the title bar's
+     * own, or the one given.
+     */
+    const startDrag = (e, cursor = null) => {
 
         // Tab-scoped popups in page coordinates are siblings of this popup rather than nested in
         // it, so must be raised alongside it or its higher z-index would hide them.
@@ -178,7 +183,7 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
         e.preventDefault();
 
         // So the mouse stays over the drag however fast it moves.
-        Ren.PopupWindowDragCover.show(titleBarDragHandle);
+        Ren.PopupWindowDragCover.show(titleBarDragHandle, cursor);
 
         // A window put in a tab's content or a popup report is positioned relative to it, and would
         // be clipped by a tab content's overflow: hidden, so is lifted out to the body for the drag
@@ -324,7 +329,9 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
 
         document.addEventListener("mousemove", mouseMoveHandler);
         document.addEventListener("mouseup", mouseUpHandler);
-    });
+    };
+
+    titleBarDragHandle.addEventListener("mousedown", e => startDrag(e));
 
     // Not deferred: the handle's hit area comes entirely from this inset, so until it ran a
     // mouse-down would miss the handle and the drag would silently fail.
@@ -336,7 +343,8 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
         popOutButton,
         minimiseButton,
         maximiseButton,
-        titleBarHeight
+        titleBarHeight,
+        startDrag
     };
 
     if (options.isResizable) {

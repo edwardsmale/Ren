@@ -58,6 +58,8 @@
             // Keeps the window's width to height ratio as it is resized.  A boolean, or a function
             // asked as each resize starts.
             maintainAspectRatio: false,
+            // Lets the window be moved by dragging anywhere on its content, as by its title bar.
+            moveFromAnywhere: false,
             onMoveLeft: () => true,
             onMoveTop: () => true,
             onResizeWidth: () => true,
@@ -364,6 +366,31 @@
 
             contentScale = Ren.PopupWindow_ContentScale(_window, contentContainer, options);
         }
+
+        _window.classList.toggle(
+            "ren-report-popup-window--move-from-anywhere",
+            !!options.moveFromAnywhere
+        );
+
+        // Caught before the content sees it, so the drag moves the window rather than doing what
+        // pressing the mouse on the content would otherwise do.  The content's scroll bars are
+        // left to scroll it, and a popped-in window stays where it is on the page.
+        contentContainer.addEventListener("mousedown", e => {
+
+            if (!options.moveFromAnywhere || e.which !== 1 || options.isFullScreen) return;
+
+            if (_window.classList.contains("ren-report-popup-window--popped-in")) return;
+
+            if (e.target === contentContainer &&
+                (e.offsetX >= contentContainer.clientWidth ||
+                    e.offsetY >= contentContainer.clientHeight)) {
+
+                return;
+            }
+
+            e.stopPropagation();
+            titleBar.startDrag(e, "grabbing");
+        }, true);
 
         const onManualResizeStarting = options.onManualResizeStarting;
 
@@ -1047,6 +1074,15 @@
                 // Otherwise turning it back on would restore the base width it had at creation.
                 options.contentScaleBaseWidth = null;
             }
+        };
+
+        /**
+         * Starts or stops letting the window be moved by dragging anywhere on its content.
+         */
+        popup.setMoveFromAnywhere = (shouldMove) => {
+
+            options.moveFromAnywhere = !!shouldMove;
+            _window.classList.toggle("ren-report-popup-window--move-from-anywhere", !!shouldMove);
         };
 
         popup.hide = () => {

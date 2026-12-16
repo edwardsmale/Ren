@@ -11,13 +11,14 @@ Ren.PopupWindowDragCover = (() => {
     let cover = null;
 
     /**
-     * Covers the browser window, showing the cursor of the handle being dragged.
+     * Covers the browser window, showing the cursor of the handle being dragged, or the cursor
+     * given.
      */
-    const show = (handle) => {
+    const show = (handle, cursor = null) => {
 
         cover ??= Ren.HtmlUtils.create("div")._addClass("ren-popup-window-drag-cover");
 
-        cover.style.cursor = window.getComputedStyle(handle).cursor;
+        cover.style.cursor = cursor ?? window.getComputedStyle(handle).cursor;
 
         Ren.HtmlUtils.getBody().appendChild(cover);
     };

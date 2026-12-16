@@ -201,6 +201,8 @@ Ren.VisualisationOriginalSettings = (() => {
 
         popup.setScaleContentToFit(visualisation.scalePopupContentToFit);
 
+        popup.setMoveFromAnywhere(visualisation.moveFromAnywhere);
+
         popup.setContentScaleBaseWidth(visualisation.popupContentScaleBaseWidth);
     };
 

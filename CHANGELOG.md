@@ -7,6 +7,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 ## Unreleased
 
 - Add the `maintainAspectRatio` visualisation setting, and "Maintain aspect ratio" on a popup's menu, so resizing a popup keeps its shape.
+- Add the `moveFromAnywhere` visualisation setting, and "Move from anywhere" on a popup's menu, so a popup can be moved by dragging anywhere on it.
 
 ## 2.5.0 (2026-12-15)
 

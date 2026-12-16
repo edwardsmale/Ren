@@ -339,6 +339,23 @@ Ren.ReportWideContextMenu = (() => {
             },
 
             {
+                text: "Move from anywhere",
+                ticked: () => !!getPopupWindowVisualisation()?.moveFromAnywhere,
+                visible: () => !!getPopupWindowVisualisation()?.popup,
+                action: () => {
+
+                    const visualisation = getPopupWindowVisualisation();
+
+                    if (!visualisation?.popup) return;
+
+                    visualisation.moveFromAnywhere = !visualisation.moveFromAnywhere;
+                    visualisation.popup.setMoveFromAnywhere(visualisation.moveFromAnywhere);
+
+                    Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
+                }
+            },
+
+            {
                 text: "Fill tab",
                 ticked: () => !!getPopupWindowVisualisation()?.fillTabbedModuleContentTab,
                 visible: () => !!getPopupWindowVisualisation()?.tabbedModuleTabId,

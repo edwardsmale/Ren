@@ -425,6 +425,16 @@ $title-bar-height-thin: 0.5rem;
         }
     }
 
+    // Moved by dragging anywhere on its content, which shows a hand over all of it, whatever cursor
+    // its own parts would show.  Not when popped in, as it is then fixed to the page.
+    &--move-from-anywhere:not(.ren-report-popup-window--popped-in)
+        > .ren-report-popup-window__content-container,
+    &--move-from-anywhere:not(.ren-report-popup-window--popped-in)
+        > .ren-report-popup-window__content-container *
+    {
+        cursor: grab !important;
+    }
+
     // Laid out at a fixed base size and scaled to fit the window (see Ren.PopupWindow_ContentScale).
     &__content-container--scaled
     {
