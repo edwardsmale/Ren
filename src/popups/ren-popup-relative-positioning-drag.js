@@ -41,8 +41,8 @@ Ren.PopupRelativePositioningDrag = (() => {
 
     /**
      * Gets the visualisations the dragged one can be positioned relative to, with their boxes:
-     * those on the page outside any other popup, other than it and those positioned relative to
-     * it, which would then go round in a loop.
+     * those on the page outside any other popup, other than it, those positioned relative to it,
+     * which would then go round in a loop, and those with suppressRelativePositioningCircles.
      */
     const getAnchorCandidates = (draggedVisualisation, popupWindow) => {
 
@@ -58,6 +58,7 @@ Ren.PopupRelativePositioningDrag = (() => {
 
             if (visualisation === draggedVisualisation) continue;
             if (visualisation.isDestroyed || visualisation.isVirtual) continue;
+            if (visualisation.suppressRelativePositioningCircles === true) continue;
 
             // A stat bar, drawn within its grid set.
             if (visualisation.gridSetVisualisation) continue;

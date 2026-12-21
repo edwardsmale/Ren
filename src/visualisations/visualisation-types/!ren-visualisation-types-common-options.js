@@ -126,6 +126,13 @@ Ren.VisualisationTypes_CommonOptions = [{
     positionedRelativeToCorner: "String",
 
     /**
+     * When true, no circles are shown at the visualisation's corners while a popup is dragged in
+     * edit mode, so popups can't be positioned relative to it.  A type can set it in its
+     * defaultOptions for all of its visualisations, and a visualisation can set it for itself.
+     */
+    suppressRelativePositioningCircles: "Boolean",
+
+    /**
      * When true, a popup fitted to its content exactly that opens too near the bottom of the
      * viewport to show all of it is moved up, rather than shortened.
      */
@@ -207,6 +214,7 @@ Ren.VisualisationTypes_CommonDefaultOptions = [{
     resizeToFitContentOnLoad: true,
     scalePopupContentToFit: false,
     suppressLoadingAnimation: false,
+    suppressRelativePositioningCircles: false,
     verticalScrollbar: false
 }];
 

@@ -7,6 +7,7 @@ public class RelativePositionTests : BrowserTest
 {
     private const string Fixture = "relative-position.html";
     private const string DragFixture = "relative-position-drag.html";
+    private const string NoCirclesDragFixture = "relative-position-drag-no-circles.html";
 
     // The filter module's window's top-left, as an offset from the grid's bottom-left.
     private const string OffsetFromGridBottomLeft = """
@@ -387,6 +388,67 @@ public class RelativePositionTests : BrowserTest
         await Page.Mouse.UpAsync();
 
         Expect(rightmost).ToBe(gridRight);
+    }
+
+    // How many of the circles shown are at the grid's corners.
+    private const string CirclesAtGridCorners = """
+        () => {
+            const grid = Ren.VisualisationCollection.getVisualisations()
+                .find(v => v.settingsId === "PositionedGrid");
+            const rect = Ren.PopupRelativePositioning.getBoxRect(
+                Ren.PopupRelativePositioning.getBox(grid));
+            const corners = Ren.PopupRelativePositioning.CORNERS
+                .map(corner => Ren.PopupRelativePositioning.getCornerPoint(rect, corner));
+            return [...document.querySelectorAll(".ren-relative-position-overlay__circle")]
+                .filter(circle => corners.some(point =>
+                    Math.abs(parseFloat(circle.style.left) - point.x) < 0.5 &&
+                    Math.abs(parseFloat(circle.style.top) - point.y) < 0.5))
+                .length;
+        }
+        """;
+
+    private async Task<int> CirclesAtGridCornersWhileDraggingAsync()
+    {
+        await StartDragAsync();
+        await Expect(Page.Locator(".ren-relative-position-overlay")).ToHaveCountAsync(1);
+
+        var count = await EvaluateAsync<int>(CirclesAtGridCorners);
+
+        await Page.Mouse.UpAsync();
+
+        return count;
+    }
+
+    [TestMethod("dragging a popup shows a circle at each of the grid's corners")]
+    public async Task CirclesAreShownAtTheGridsCorners()
+    {
+        await OpenForDraggingAsync(DragFixture);
+
+        Expect(await CirclesAtGridCornersWhileDraggingAsync()).ToBe(4);
+    }
+
+    [TestMethod("a visualisation with suppressRelativePositioningCircles has no circles at its corners")]
+    public async Task SuppressRelativePositioningCircles_SetOnTheVisualisation_ShowsNoCircles()
+    {
+        await OpenForDraggingAsync(NoCirclesDragFixture);
+
+        Expect(await CirclesAtGridCornersWhileDraggingAsync()).ToBe(0);
+    }
+
+    [TestMethod("a type whose defaultOptions set suppressRelativePositioningCircles has no circles at its visualisations' corners")]
+    public async Task SuppressRelativePositioningCircles_SetByTheType_ShowsNoCircles()
+    {
+        // Before the page's <ren-*> elements are read.
+        await Page.AddInitScriptAsync("""
+            document.addEventListener("DOMContentLoaded", () => {
+                window.Ren.VisualisationTypes.getByTypeName("GridSet")
+                    .defaultOptions.suppressRelativePositioningCircles = true;
+            });
+            """);
+
+        await OpenForDraggingAsync(DragFixture);
+
+        Expect(await CirclesAtGridCornersWhileDraggingAsync()).ToBe(0);
     }
 
     [TestMethod("on a page with no edit mode toggle, the page's root menu turns edit mode on")]
