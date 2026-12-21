@@ -7,6 +7,9 @@ Ren.VisualisationTypes_MindMap = {
     visualisationTypeName: "MindMap",
     tagName: "ren-mind-map",
     renderImmediately: true,
+    standaloneCreation: {
+        text: "Mind map"
+    },
     availableOptions: {
 
         /**

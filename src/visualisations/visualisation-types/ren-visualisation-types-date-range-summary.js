@@ -1,6 +1,9 @@
 Ren.VisualisationTypes_DateRangeSummary = {
     visualisationTypeName: "DateRangeSummary",
     tagName: "ren-date-range-summary",
+    standaloneCreation: {
+        text: "Date range summary"
+    },
     availableOptions: {
 
     },

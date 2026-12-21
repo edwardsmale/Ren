@@ -147,7 +147,7 @@ centre:
 ```
 
 Its branches, its labels and where it was moved to are saved with the report settings, in
-`mindMapBranches`, `mindMapLabels`, `mindMapCentreLeft` and `mindMapCentreTop`.  "Create > Mind Map" on the page's menu adds one in a popup.
+`mindMapBranches`, `mindMapLabels`, `mindMapCentreLeft` and `mindMapCentreTop`.  "Create > Mind map" on the page's menu adds one in a popup.
 
 ### Report contexts
 
@@ -730,6 +730,9 @@ made before the part of Ren it extends has loaded; it's kept until it has.
   the host's SQL editor, for the "Show data" links in a report's text; without it they're left
   as plain text.
 - `registerVisualisationType(type, tagOptions)` adds a visualisation, and its `<ren-*>` element.
+  A type whose visualisations need no data source can be offered on the page's "Create" menu by
+  giving it `standaloneCreation: { text, getOptions }`, `text` being the menu item's and
+  `getOptions`, which can be left out, giving the options a new one starts with.
 - `registerVisualisationDefaults(typeName, defaults)` sets the options every visualisation of a
   type starts with, which its element's attributes override.  `<ren-date-selector>` and
   `<ren-date-range-summary>` show the report's own dates, from `<ren-default-dates>` and the

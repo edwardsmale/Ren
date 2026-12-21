@@ -2,6 +2,17 @@ Ren.VisualisationTypes_TabbedModule = {
     visualisationTypeName: "TabbedModule",
     tagName: "ren-tabbed-module",
     renderImmediately: true,
+    standaloneCreation: {
+        text: "Tabbed module",
+        getOptions: () => ({
+            fillAvailableSpace: true,
+            tabs: [{
+                headerHtml: "<h2>Tab 1</h2>",
+                contentHtml: "",
+                tabContentGuid: Ren.RandomUtils.generateRandomClassName("tab-content")
+            }]
+        })
+    },
     availableOptions: {
 
     },

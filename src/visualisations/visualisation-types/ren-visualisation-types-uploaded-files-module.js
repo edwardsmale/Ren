@@ -1,6 +1,9 @@
 Ren.VisualisationTypes_UploadedFilesModule = {
     visualisationTypeName: "UploadedFilesModule",
     tagName: "ren-uploaded-files-module",
+    standaloneCreation: {
+        text: "Uploaded files module"
+    },
     availableOptions: {
 
         // The group whose uploaded files this module makes visible and editable.  All

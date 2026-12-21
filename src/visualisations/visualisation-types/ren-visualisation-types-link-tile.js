@@ -6,6 +6,10 @@ Ren.VisualisationTypes_LinkTile = {
     visualisationTypeName: "LinkTile",
     tagName: "ren-link-tile",
     renderImmediately: true,
+    standaloneCreation: {
+        text: "Link tile",
+        getOptions: () => ({ title: "New link" })
+    },
     availableOptions: {
         title: "String",
 

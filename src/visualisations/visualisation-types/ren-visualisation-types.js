@@ -107,6 +107,12 @@ Ren.VisualisationTypes = (() => {
         // Gets a value indicating whether the type offers focus mode (see
         // Ren.VisualisationFocusMode), shown by a button at the top-right of the visualisation.
         type.supportsFocusMode = type.supportsFocusMode === true;
+
+        // How the type is offered on the page's "Create" menu, for a type whose visualisations
+        // need no data source or anything else to be given them: { text, getOptions }, text being
+        // the menu item's and getOptions, if given, giving the options a new one starts with.
+        // Null for a type that can't be created on its own.
+        type.standaloneCreation = type.standaloneCreation ?? null;
     };
 
     types.forEach(prepareType);
@@ -208,12 +214,19 @@ Ren.VisualisationTypes = (() => {
         updateUnscannedElementsStylesheet();
     });
 
+    /**
+     * Gets the types whose visualisations can be created on their own, from the page's "Create"
+     * menu (see standaloneCreation).
+     */
+    const getStandaloneTypes = () => types.filter(type => type.standaloneCreation);
+
     return {
         getCanonicalTypeName,
         normaliseTypeName,
         getByTagName,
         getByTypeName,
         getRegisteredDefaults,
+        getStandaloneTypes,
         tagNames,
         selfClosingTagNames,
         nestedTagNames,

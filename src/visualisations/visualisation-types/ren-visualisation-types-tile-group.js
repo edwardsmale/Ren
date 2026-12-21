@@ -6,6 +6,10 @@ Ren.VisualisationTypes_TileGroup = {
     visualisationTypeName: "TileGroup",
     tagName: "ren-tile-group",
     renderImmediately: true,
+    standaloneCreation: {
+        text: "Tile group",
+        getOptions: () => ({ heading: "New group" })
+    },
     availableOptions: {
         heading: "String",
 

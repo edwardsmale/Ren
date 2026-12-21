@@ -1,6 +1,9 @@
 Ren.VisualisationTypes_DateSelector = {
     visualisationTypeName: "DateSelector",
     tagName: "ren-date-selector",
+    standaloneCreation: {
+        text: "Date selector"
+    },
     availableOptions: {
         startDate: "Date",
         endDate: "Date",

@@ -7,6 +7,10 @@ Ren.VisualisationTypes_TaskBoard = {
     visualisationTypeName: "TaskBoard",
     tagName: "ren-task-board",
     renderImmediately: true,
+    standaloneCreation: {
+        text: "Task board",
+        getOptions: () => ({ columns: [{ id: "column-1", heading: "New column" }] })
+    },
     availableOptions: {
 
         /**

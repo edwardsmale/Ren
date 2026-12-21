@@ -11,6 +11,10 @@ Ren.VisualisationTypes_HtmlContent = {
     // Rendered as soon as the actuizer creates it, so that visualisations later in the report
     // settings can target the elements its markup holds (see Ren.VisualisationActuizer).
     renderOnCreation: true,
+    standaloneCreation: {
+        text: "HTML content",
+        getOptions: () => ({ contentHtml: "<p>New content</p>" })
+    },
     availableOptions: {
         "moduleCssClass": "String"
     },

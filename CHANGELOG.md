@@ -15,6 +15,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Stop "ResizeObserver loop completed with undelivered notifications" errors when popups, charts, filters, task boards and mind maps change size.
 - Keep the report's controls at the top right in front of popups and their handles, with maximised popups starting below them.
 - Add the `disableZoom` visualisation setting, which a visualisation type can also set for all its visualisations, so Ctrl + mouse wheel doesn't zoom its popup.
+- List every visualisation that needs no data source on the page's Create menu, in sentence case, and let visualisation types be added to it with `standaloneCreation`.
 
 ## 2.5.0 (2026-12-15)
 

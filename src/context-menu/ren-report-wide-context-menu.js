@@ -422,7 +422,7 @@ Ren.ReportWideContextMenu = (() => {
             action: () => Ren.ConvertToSettingsOnlyReport.convert()
         }]);
 
-        // --- Create > Tabbed Module / Filter Module ---
+        // --- Create ---
 
         // A Filter Module always drives a source data grid's filter, so the report-wide item only
         // offers it when the report context containing the click (the page itself, or the specific
@@ -441,64 +441,40 @@ Ren.ReportWideContextMenu = (() => {
             return gridSets.length === 1 ? gridSets[0] : null;
         };
 
-        contextMenu.addMenuItems(body, [{
-            section: "Create",
-            text: "Create",
-            visible: isPageOrTabBackgroundClick,
-            submenu: [{
-                text: "Tabbed Module",
-                action: () => {
+        // A visualisation of a type that needs nothing given it, as a popup where the page was
+        // right-clicked.  Inside another module's tab, it's scoped to that tab, so it only appears
+        // when the tab is selected.
+        const createStandaloneVisualisation = (type) => {
 
-                    // If the right-click was inside another module's tab content, scope the new
-                    // popup to that containing tab so it only appears when the tab is selected.
-                    const containingTabContent =
-                        rightClickTarget()?.closest(".ren-tabbed-module__tab-content");
+            const containingTabContent =
+                rightClickTarget()?.closest(".ren-tabbed-module__tab-content");
 
-                    const containingTabId =
-                        containingTabContent?.getAttribute("data-tab-id") ?? null;
+            const clickPosition = Ren.LastRightClickPosition;
 
-                    const clickPosition = Ren.LastRightClickPosition;
-
-                    Ren.VisualisationCreator.createVisualisation({
-                        visualisationTypeName: "TabbedModule",
-                        title: "Tabbed Module",
-                        isPopup: true,
-                        fillAvailableSpace: true,
-                        clientSide: true,
-                        tabbedModuleTabId: containingTabId,
-                        popupLeft: clickPosition ? clickPosition.x : null,
-                        popupTop: clickPosition ? clickPosition.y : null,
-                        tabs: [{
-                            headerHtml: "<h2>Tab 1</h2>",
-                            contentHtml: "",
-                            tabContentGuid: Ren.RandomUtils.generateRandomClassName("tab-content")
-                        }]
-                    });
+            Ren.VisualisationCreator.createVisualisation(Object.assign(
+                {},
+                type.standaloneCreation.getOptions?.(),
+                {
+                    visualisationTypeName: type.visualisationTypeName,
+                    isPopup: true,
+                    clientSide: true,
+                    tabbedModuleTabId: containingTabContent?.getAttribute("data-tab-id") ?? null,
+                    popupLeft: clickPosition ? clickPosition.x : null,
+                    popupTop: clickPosition ? clickPosition.y : null
                 }
-            },
-            {
-                text: "Mind Map",
-                id: "create-mind-map",
-                action: () => {
+            ));
+        };
 
-                    const containingTabContent =
-                        rightClickTarget()?.closest(".ren-tabbed-module__tab-content");
-
-                    const clickPosition = Ren.LastRightClickPosition;
-
-                    Ren.VisualisationCreator.createVisualisation({
-                        visualisationTypeName: "MindMap",
-                        title: "Mind Map",
-                        isPopup: true,
-                        clientSide: true,
-                        tabbedModuleTabId: containingTabContent?.getAttribute("data-tab-id") ?? null,
-                        popupLeft: clickPosition ? clickPosition.x : null,
-                        popupTop: clickPosition ? clickPosition.y : null
-                    });
-                }
-            },
-            {
-                text: "Filter Module",
+        // Built as the menu opens, so that types a host registers later are offered too.
+        const getCreateSubmenu = () => Ren.VisualisationTypes.getStandaloneTypes()
+            .map(type => ({
+                text: type.standaloneCreation.text,
+                id: "create-" + Ren.TextUtils.convertToKebabCase(type.visualisationTypeName),
+                action: () => createStandaloneVisualisation(type)
+            }))
+            .concat([{
+                text: "Filter module",
+                id: "create-filter-module",
                 visible: () => !!getOnlyGridSetVisualisation(),
                 action: () => {
 
@@ -508,7 +484,14 @@ Ren.ReportWideContextMenu = (() => {
 
                     Ren.CreateFilterModuleCreator.createFilterModule(gridSetVisualisation);
                 }
-            }]
+            }])
+            .sort((a, b) => a.text.localeCompare(b.text));
+
+        contextMenu.addMenuItems(body, () => [{
+            section: "Create",
+            text: "Create",
+            visible: isPageOrTabBackgroundClick,
+            submenu: getCreateSubmenu()
         }]);
 
         // --- Tabbed module structural editing (client-side modules only) ---
