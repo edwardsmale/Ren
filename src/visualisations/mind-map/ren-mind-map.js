@@ -5,7 +5,7 @@
  * comes off.  The map scrolls where it is bigger than its visualisation.
  * Unless the report is downloaded, everything is edited on the page. Each part's context menu edits
  * its text, adds branches to it, colours it, shapes its curve, points it left or right, moves it
- * onto another parent, or removes it.  Dragging a branch's text moves its elbow, with the branches
+ * onto another parent, sets a label's styles, or removes it.  Dragging a branch's text moves its elbow, with the branches
  * off it, dragging the handle halfway along its curve bends it, dragging a label moves it, and
  * dragging the centre moves the whole map.  A label let go just above or below a branch's text, or
  * attached to it from its menu, moves with that branch, until it is let go a long way from it.
@@ -242,7 +242,46 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
                 Ren.HtmlUtils.setHTML(labelElement, label.html ?? "");
                 Ren.ShowDataLinks.setUpElements(labelElement);
             }
+
         }
+
+        showLabelStyles(labels);
+    };
+
+    // The labels' styles, in a stylesheet scoped to the map by its visualisation's GUID, which is
+    // removed with the visualisation.
+    const labelStylesheet = Ren.DynamicStylesheets
+        .setupDynamicStylesheet(visualisation.visualisationGuid, "mind-map-label-styles");
+
+    element.classList.add(visualisation.visualisationGuid);
+
+    // Styles entered can't close their rule and start another.
+    const getDeclarations = (styles) => (styles ?? "").replace(/[{}]/g, "");
+
+    /**
+     * Gives the labels the map's styles for all of them, then each label its own, whose rule's
+     * selector is more specific, so they win over them.
+     */
+    const showLabelStyles = (labels) => {
+
+        const rules = [];
+        const allLabelStyles = getDeclarations(visualisation.mindMapLabelStyles);
+
+        if (allLabelStyles) rules.push(".ren-mind-map__label { " + allLabelStyles + " }");
+
+        for (let index = 0; index < labels.length; index++) {
+
+            const styles = getDeclarations(labels[index].styles);
+
+            if (!styles) continue;
+
+            rules.push(
+                ".ren-mind-map__label[data-label-id=\"" + CSS.escape(labels[index].id) + "\"] { " +
+                styles + " }"
+            );
+        }
+
+        labelStylesheet.updateIfChanged(rules);
     };
 
     /**
@@ -743,6 +782,37 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             {
                 width: 640,
                 height: 320
+            }
+        );
+    };
+
+    /**
+     * Opens an editor of styles: CSS declarations, such as "color: red; padding: 4px", which are
+     * given to the styles property of what has them, or taken from it where none are entered.
+     */
+    const openStylesEditor = (title, owner, propertyName) => {
+
+        Ren.CreateOkCancelTextEditorPopupWindow(
+            title,
+            (value) => {
+
+                const styles = value.trim();
+
+                if (styles) {
+                    owner[propertyName] = styles;
+                }
+                else {
+
+                    delete owner[propertyName];
+                }
+
+                change();
+            },
+            {
+                initialText: owner[propertyName] ?? "",
+                multiline: false,
+                width: 400,
+                height: 110
             }
         );
     };
@@ -1574,6 +1644,22 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
                     text: "Edit label...",
                     id: "mind-map-edit-label",
                     action: () => openLabelEditor(target.label)
+                },
+                {
+                    section: "Label",
+                    text: "Set label styles...",
+                    id: "mind-map-label-styles",
+                    action: () => openStylesEditor("Label styles", target.label, "styles")
+                },
+                {
+                    section: "Label",
+                    text: "Set all label styles...",
+                    id: "mind-map-all-label-styles",
+                    action: () => openStylesEditor(
+                        "All label styles",
+                        visualisation,
+                        "mindMapLabelStyles"
+                    )
                 },
                 {
                     section: "Label",

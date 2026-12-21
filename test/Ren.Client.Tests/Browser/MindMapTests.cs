@@ -472,6 +472,89 @@ public class MindMapTests : BrowserTest
 
     private ILocator Label => Page.Locator(".ren-mind-map__label");
 
+    private Task<string> LabelStyleAsync(string property) => StyleAsync(Label, property);
+
+    private Task<string> StyleAsync(ILocator locator, string property) => locator.EvaluateAsync<string>(
+        "(element, property) => getComputedStyle(element)[property]",
+        property);
+
+    [TestMethod("all labels' styles are set from a label's menu, its own styles win over them, and both are kept")]
+    public async Task AllLabelsStylesAreSetFromALabelsMenu()
+    {
+        await OpenAsync();
+
+        // A second label, clear of the branches, level with the middle of the centre.
+        var centre = await BoxAsync(Page.Locator(".ren-mind-map__centre"));
+
+        await Page.Mouse.ClickAsync(
+            centre.X + centre.Width + 60,
+            centre.Y + centre.Height / 2,
+            new() { Button = MouseButton.Right });
+        await Page.Locator("#mind-map-add-label").ClickAsync();
+        await EnterHtmlAsync("<u>Water weekly</u>");
+
+        var first = Label.First;
+        var second = Page.Locator(".ren-mind-map__label", new() { Has = Page.Locator("u") });
+
+        await RightClickAndChooseAsync(first, "mind-map-all-label-styles");
+        await EnterTextAsync("color: rgb(0, 128, 0); font-weight: 700");
+
+        Expect(await StyleAsync(first, "color")).ToBe("rgb(0, 128, 0)");
+        Expect(await StyleAsync(second, "color")).ToBe("rgb(0, 128, 0)");
+
+        await RightClickAndChooseAsync(first, "mind-map-label-styles");
+        await EnterTextAsync("color: rgb(255, 0, 0)");
+
+        Expect(await StyleAsync(first, "color")).ToBe("rgb(255, 0, 0)");
+        Expect(await StyleAsync(first, "fontWeight")).ToBe("700");
+        Expect(await StyleAsync(second, "color")).ToBe("rgb(0, 128, 0)");
+
+        await Ren.OpenWithSettingsAsync(Fixture, await Ren.SavedSettingsAsync());
+
+        await Expect(Label).ToHaveCountAsync(2);
+        Expect(await StyleAsync(Label.First, "color")).ToBe("rgb(255, 0, 0)");
+        Expect(await StyleAsync(second, "color")).ToBe("rgb(0, 128, 0)");
+    }
+
+    [TestMethod("a label's styles are set from its menu, leave it where it is, and are kept")]
+    public async Task ALabelsStylesAreSetFromItsMenu()
+    {
+        await OpenAsync();
+
+        var box = await BoxAsync(Label);
+
+        await RightClickAndChooseAsync(Label, "mind-map-label-styles");
+        await EnterTextAsync("color: rgb(0, 128, 0); background-color: rgb(255, 255, 0)");
+
+        Expect(await LabelStyleAsync("color")).ToBe("rgb(0, 128, 0)");
+        Expect(await LabelStyleAsync("backgroundColor")).ToBe("rgb(255, 255, 0)");
+
+        // From a stylesheet, not the label's own style attribute.
+        Expect(await Label.GetAttributeAsync("style")).Not.ToContain("color");
+
+        var styled = await BoxAsync(Label);
+
+        Expect(Math.Round(styled.X - box.X)).ToBe(0);
+        Expect(Math.Round(styled.Y - box.Y)).ToBe(0);
+
+        await Ren.OpenWithSettingsAsync(Fixture, await Ren.SavedSettingsAsync());
+
+        await Expect(Label).ToHaveCountAsync(1);
+        Expect(await LabelStyleAsync("color")).ToBe("rgb(0, 128, 0)");
+
+        // Emptied, the styles are taken away.
+        await RightClickAndChooseAsync(Label, "mind-map-label-styles");
+        await Expect(Page.Locator(".qa-ren-text-editor-input"))
+            .ToHaveValueAsync("color: rgb(0, 128, 0); background-color: rgb(255, 255, 0)");
+        await EnterTextAsync("");
+
+        Expect(await LabelStyleAsync("backgroundColor")).ToBe("rgba(0, 0, 0, 0)");
+        Expect(await Page.EvaluateAsync<bool>("""
+            () => !("styles" in Ren.VisualisationCollection.getVisualisations()
+                .find(v => v.visualisationTypeName === "MindMap").mindMapLabels[0])
+            """)).ToBe(true);
+    }
+
     // The branch the label is attached to, or null.
     private Task<string?> LabelBranchIdAsync() => Page.EvaluateAsync<string?>("""
         () => Ren.VisualisationCollection.getVisualisations()
