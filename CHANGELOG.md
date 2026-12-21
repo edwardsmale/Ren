@@ -14,6 +14,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Select the text in single-line text editor popups when they open, so typing replaces it.
 - Stop "ResizeObserver loop completed with undelivered notifications" errors when popups, charts, filters, task boards and mind maps change size.
 - Keep the report's controls at the top right in front of popups and their handles, with maximised popups starting below them.
+- Add the `disableZoom` visualisation setting, which a visualisation type can also set for all its visualisations, so Ctrl + mouse wheel doesn't zoom its popup.
 
 ## 2.5.0 (2026-12-15)
 

@@ -195,7 +195,7 @@ Ren.VisualisationOriginalSettings = (() => {
             popup.setRightPos(visualisation.popupRight);
         }
 
-        if (visualisation.popupZoom) {
+        if (visualisation.popupZoom && visualisation.disableZoom !== true) {
             popup.setZoom(visualisation.popupZoom);
         }
 

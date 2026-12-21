@@ -133,7 +133,10 @@ Ren.VisualisationCreator = (() => {
             }
 
             if (Ren.StylesUtils.isDimensionSet(savedRight)) popupWindow.setRightPos(savedRight);
-            if (visualisation.popupZoom) popupWindow.setZoom(visualisation.popupZoom);
+
+            if (visualisation.popupZoom && visualisation.disableZoom !== true) {
+                popupWindow.setZoom(visualisation.popupZoom);
+            }
 
             popupWindow.horizontalScrollbar = visualisation.horizontalScrollbar ?? false;
             popupWindow.verticalScrollbar = visualisation.verticalScrollbar ?? false;

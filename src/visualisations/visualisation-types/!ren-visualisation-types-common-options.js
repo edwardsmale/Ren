@@ -28,6 +28,13 @@ Ren.VisualisationTypes_CommonOptions = [{
 
     dataGroupingSettingsGroup: "String",
 
+    /**
+     * When true, Ctrl + mouse wheel doesn't zoom the visualisation's popup, and a zoom saved for
+     * it isn't restored.  A type that isn't generally to be zoomed can set it in its
+     * defaultOptions for all of its visualisations, and a visualisation can set it for itself.
+     */
+    disableZoom: "Boolean",
+
     doNotSerializeIfPopup: "Boolean",
 
     // CSS filter effects (see Ren.VisualisationEffects), applied to the visualisation's elements
@@ -184,6 +191,7 @@ Ren.VisualisationTypes_CommonOptions = [{
 }];
 
 Ren.VisualisationTypes_CommonDefaultOptions = [{
+    disableZoom: false,
     doNotSerializeIfPopup: false,
     effectBrightness: 100,
     effectContrast: 100,
