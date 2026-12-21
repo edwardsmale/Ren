@@ -196,7 +196,6 @@ Ren.DateValueChart_ChartBrowser = (() => {
         const previewElements = [];
         let popupWindow = null;
         let resizeObserver = null;
-        let resizeFrame = null;
         let applyGridLayout = null;
 
         const pick = (suggestion, preview) => {
@@ -263,19 +262,10 @@ Ren.DateValueChart_ChartBrowser = (() => {
                 );
             });
 
-            // The grid is laid out again in the next frame rather than here, as laying it out can
-            // show or hide the window's scrollbar, so resizing the content it is observing; a
-            // resize observer doing that is in a loop, which the browser reports as an error.
-            resizeObserver = new ResizeObserver(() => {
+            resizeObserver = Ren.ResizeObserverUtils.create(() => {
 
-                if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
-
-                resizeFrame = requestAnimationFrame(() => {
-
-                    resizeFrame = null;
-                    applyGridLayout();
-                    notifyPreviewsResized();
-                });
+                applyGridLayout();
+                notifyPreviewsResized();
             });
 
             resizeObserver.observe(contentContainer);
@@ -329,8 +319,6 @@ Ren.DateValueChart_ChartBrowser = (() => {
                 onClosing: () => {
 
                     resizeObserver?.disconnect();
-
-                    if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
                 }
             }
         );

@@ -81,10 +81,7 @@ Ren.PopupWindow_ContentScale = (_window, contentContainer, options) => {
         setBaseWidth(_window.clientWidth);
     };
 
-    const resizeObserver = new ResizeObserver(() => {
-
-        update();
-    });
+    const resizeObserver = Ren.ResizeObserverUtils.create(() => update());
 
     resizeObserver.observe(_window);
 

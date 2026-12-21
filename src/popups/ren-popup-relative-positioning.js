@@ -212,7 +212,8 @@ Ren.PopupRelativePositioning = (() => {
 
     const observe = (element) => {
 
-        resizeObserver ??= new ResizeObserver(() => scheduleUpdate());
+        // Updated straight away, as the observer already calls back before the next frame.
+        resizeObserver ??= Ren.ResizeObserverUtils.create(() => update());
 
         // Observing an element already observed does nothing.
         resizeObserver.observe(element);

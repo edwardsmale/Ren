@@ -30,7 +30,7 @@ Ren.TabRelativeVisualisations = (() => {
 
         disconnectFillObserver(popupWindow);
 
-        const observer = new ResizeObserver(() => {
+        const observer = Ren.ResizeObserverUtils.create(() => {
 
             if (!popupWindow.isConnected) {
 

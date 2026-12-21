@@ -146,47 +146,9 @@ Ren.GridRowCollapser = (() => {
             showMore.style.display = "none";
         });
 
-        if (typeof ResizeObserver !== "undefined") {
-
-            // Collapsing changes the module's height, which delivers another resize; only its
-            // width decides how many cards fit on a row, so ignore the deliveries that leave the
-            // width alone rather than measuring in a loop.
-            //
-            // The measuring and hiding must also happen outside the delivery itself: showing and
-            // hiding cards from within the callback resizes the observed module during the same
-            // delivery, which the browser reports as "ResizeObserver loop completed with
-            // undelivered notifications".  Deferring to the next frame - and coalescing repeats -
-            // lets each delivery complete without a further size change.
-            let lastWidth = -1;
-            let collapseScheduled = false;
-
-            const collapseNextFrame = () => {
-
-                if (collapseScheduled) {
-
-                    return;
-                }
-
-                collapseScheduled = true;
-
-                requestAnimationFrame(() => {
-
-                    collapseScheduled = false;
-
-                    if (module.clientWidth === lastWidth) {
-
-                        return;
-                    }
-
-                    lastWidth = module.clientWidth;
-                    collapse();
-                });
-            };
-
-            const observer = new ResizeObserver(collapseNextFrame);
-
-            observer.observe(module);
-        }
+        // Collapsing changes the module's height, but only its width decides how many cards fit
+        // on a row.
+        Ren.ResizeObserverUtils.create(() => collapse(), { dimension: "width" }).observe(module);
 
         Ren.FnUtils.defer(collapse);
     };

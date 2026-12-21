@@ -12,6 +12,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the `suppressRelativePositioningCircles` visualisation setting, which a visualisation type can also set for all its visualisations, so no circles are shown at a visualisation's corners for positioning popups relative to it.
 - Add the mind map visualisation (`ren-mind-map`), with branches, sub-branches and labels edited on the page.
 - Select the text in single-line text editor popups when they open, so typing replaces it.
+- Stop "ResizeObserver loop completed with undelivered notifications" errors when popups, charts, filters, task boards and mind maps change size.
 
 ## 2.5.0 (2026-12-15)
 

@@ -960,32 +960,13 @@ Ren.CompareFilterControl = (() => {
         // Re-evaluate the longhand/symbol choice whenever the available width changes.  The parent
         // is observed rather than the control, which shrink-wraps to its content; deferred to the
         // next frame so that the host has appended the control.
-        if (typeof ResizeObserver !== "undefined") {
+        requestAnimationFrame(() => {
 
-            // Deferred to the next frame and coalesced: updateOperatorDisplay can change this
-            // control's size, which would re-enter the observer and raise the browser's
-            // "ResizeObserver loop" warning.
-            let reevaluationScheduled = false;
+            const target = element.parentElement ?? element;
 
-            const reevaluateNextFrame = () => {
-
-                if (reevaluationScheduled) return;
-                reevaluationScheduled = true;
-
-                requestAnimationFrame(() => {
-
-                    reevaluationScheduled = false;
-                    updateOperatorDisplay(selectedOperatorId);
-                });
-            };
-
-            requestAnimationFrame(() => {
-
-                const target = element.parentElement ?? element;
-                const resizeObserver = new ResizeObserver(reevaluateNextFrame);
-                resizeObserver.observe(target);
-            });
-        }
+            Ren.ResizeObserverUtils.create(() => updateOperatorDisplay(selectedOperatorId))
+                .observe(target);
+        });
 
         applyButton.addEventListener("click", apply);
         // The cross withdraws the filter and empties the inputs, or - where this compare filter is

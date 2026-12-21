@@ -1006,11 +1006,8 @@ Ren.DateValueChart_PeriodSlider = (() => {
 
         listen(slider);
 
-        if (typeof ResizeObserver !== "undefined") {
-
-            slider.renResizeObserver = new ResizeObserver(() => layoutLabels(slider));
-            slider.renResizeObserver.observe(slider.renTrack);
-        }
+        slider.renResizeObserver = Ren.ResizeObserverUtils.create(() => layoutLabels(slider));
+        slider.renResizeObserver.observe(slider.renTrack);
 
         return slider;
     };

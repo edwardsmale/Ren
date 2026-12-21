@@ -1637,14 +1637,8 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     if (isEditable) Ren.AddContextMenuItems(element, getMenuItems);
 
     // Laid out again whenever the map's size changes, which includes when it is first shown, as
-    // only then can its text be measured.  It is laid out in the next frame, not as the change is
-    // reported, as laying it out can change its size again, by adding or removing scroll bars,
-    // which the browser would report as a loop.  A size it has been laid out for already is
-    // skipped.
-    let observedSize = null;
-    let isRenderPending = false;
-
-    const resizeObserver = new ResizeObserver(() => {
+    // only then can its text be measured.
+    const resizeObserver = Ren.ResizeObserverUtils.create(() => {
 
         if (visualisation.isDestroyed) {
 
@@ -1654,26 +1648,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
         if (!element.isConnected) return;
 
-        const size = viewport.clientWidth + "x" + viewport.clientHeight;
+        render();
 
-        if (size === observedSize) return;
-
-        observedSize = size;
-
-        if (isRenderPending) return;
-
-        isRenderPending = true;
-
-        requestAnimationFrame(() => {
-
-            isRenderPending = false;
-
-            if (visualisation.isDestroyed || !element.isConnected) return;
-
-            render();
-
-            if (hasMirrored) notifyChanged();
-        });
+        if (hasMirrored) notifyChanged();
     });
 
     resizeObserver.observe(viewport);
