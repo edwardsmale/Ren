@@ -17,6 +17,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the `disableZoom` visualisation setting, which a visualisation type can also set for all its visualisations, so Ctrl + mouse wheel doesn't zoom its popup.
 - List every visualisation that needs no data source on the page's Create menu, in sentence case, and let visualisation types be added to it with `standaloneCreation`.
 - Show a value of HTML, such as an email, as its text, line by line, in the key/value grid a double-clicked row opens, rather than as the first link in it.
+- Show a grid cell's HTML that reads as more than one line, such as an email, as its text, line by line, in the cell's tooltip, without its `<style>` rules.
 
 ## 2.5.0 (2026-12-15)
 

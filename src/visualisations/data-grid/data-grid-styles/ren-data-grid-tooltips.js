@@ -6,7 +6,8 @@
  * never in the rendered grid and is always up to date.
  *
  * A header cell has no title by default, other than its heading where that is truncated.  A cell
- * whose value is truncated shows the value instead of its cellTooltip or cellTooltipFunction.
+ * whose value is truncated, or is HTML on more than one line, shows the value instead of its
+ * cellTooltip or cellTooltipFunction, HTML as its text line by line.
  *
  * The heading tooltip functions are called with the heading text as their value, and no row.
  */
@@ -204,14 +205,45 @@ Ren.DataGridTooltips = (
         return element.querySelector(".ren-data-grid__header-cell-value")?.textContent ?? null;
     };
 
-    // A truncated cell shows its value in place of any tooltip of its own.
-    const getTruncatedCellTooltip = (element) => {
+    // The HTML of the cell last hovered, and its text, as moving over the elements in a cell
+    // hovers it again.
+    let lastCellHtml = null;
+    let lastCellHtmlText = null;
 
-        if (element.classList.contains("ren-h") || element.scrollWidth <= element.clientWidth) {
-            return null;
+    const getCellHtmlText = (element) => {
+
+        const html = element.innerHTML;
+
+        if (html !== lastCellHtml) {
+
+            lastCellHtml = html;
+            lastCellHtmlText = Ren.DataGridCellSelection_CellValueTextualiser.getHtmlText(html);
         }
 
-        return element.textContent || null;
+        return lastCellHtmlText;
+    };
+
+    /**
+     * Gets the tooltip a cell shows in place of any of its own: its value where that is truncated,
+     * or is HTML that reads as more than one line.  HTML is shown as its text, line by line, as in
+     * the key/value grid, so an email's <style> rules aren't shown.
+     */
+    const getDefaultCellTooltip = (element) => {
+
+        if (element.classList.contains("ren-h")) return null;
+
+        const isTruncated = element.scrollWidth > element.clientWidth;
+
+        if (!element.firstElementChild) {
+
+            return isTruncated ? element.textContent || null : null;
+        }
+
+        const text = getCellHtmlText(element);
+
+        if (isTruncated || text.includes("\n")) return text || null;
+
+        return null;
     };
 
     const getTooltipToApply = (element) => {
@@ -220,7 +252,7 @@ Ren.DataGridTooltips = (
             return getElementTooltip(element) || getTruncatedHeadingTooltip(element);
         }
 
-        return getTruncatedCellTooltip(element) || getElementTooltip(element);
+        return getDefaultCellTooltip(element) || getElementTooltip(element);
     };
 
     // Sets an element's title to its tooltip, or puts back the title it had before.

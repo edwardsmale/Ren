@@ -150,6 +150,11 @@ Ren.DataGridCellSelection_CellValueTextualiser = (() => {
             : null;
     };
 
+    /**
+     * Gets the text of HTML, such as a grid cell's, as it reads on the page, on its lines.
+     */
+    const getHtmlText = (html) => getTextOfHtml(parser.parseFromString(html, "text/html").body);
+
     const textualise = (cellValue, options) => {
 
         // A format function can return a number, or anything else.
@@ -194,6 +199,7 @@ Ren.DataGridCellSelection_CellValueTextualiser = (() => {
     };
 
     return {
+        getHtmlText,
         textualise
     };
 })();
