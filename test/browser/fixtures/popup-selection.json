@@ -1,0 +1,93 @@
+{
+    "settingsVersion": "Fox",
+    "visualisations": [
+        {
+            "visualisationTypeName": "Chart",
+            "sqlFilename": "FilterModuleTests",
+            "dataSourceUri": "/test/browser/fixtures/ported/data/FilterModuleTests",
+            "reportContext": {
+                "reportContextGuid": "report-context-PopupSelection",
+                "reportName": "PopupSelection"
+            },
+            "dataGroupingSettingsGroup": "Chart 1",
+            "gridStateGroup": "report-context-PopupSelection Chart 1",
+            "visualisationSettingsGroup": "Chart-Chart-1",
+            "clientSide": true,
+            "dataTabGroup": "",
+            "dataTabIndex": 1,
+            "initialChartGroupCalcFunction": "date-day-start",
+            "isInsidePopup": true,
+            "isPopup": true,
+            "popupTitle": "Chart 1",
+            "popupLeft": "100px",
+            "popupTop": "150px",
+            "popupWidth": "300px",
+            "popupHeight": "200px",
+            "resizeToFitContentOnLoad": false,
+            "fillAvailableSpace": true,
+            "visualisationLeft": "100px",
+            "visualisationTop": "150px",
+            "visualisationWidth": "300px",
+            "visualisationHeight": "184px",
+            "selectedColumns": [
+                "CreatedOn",
+                "Unique Searches Per Day"
+            ],
+            "series": [
+                {
+                    "column": "Unique Searches Per Day",
+                    "label": "Searches",
+                    "valueAxis": "leftAxis",
+                    "colour": "#3046B8",
+                    "chartType": "Bar",
+                    "showValueLabels": false
+                }
+            ],
+            "tabularDataTransformers": []
+        },
+        {
+            "visualisationTypeName": "Chart",
+            "sqlFilename": "FilterModuleTests",
+            "dataSourceUri": "/test/browser/fixtures/ported/data/FilterModuleTests",
+            "reportContext": {
+                "reportContextGuid": "report-context-PopupSelection",
+                "reportName": "PopupSelection"
+            },
+            "dataGroupingSettingsGroup": "Chart 2",
+            "gridStateGroup": "report-context-PopupSelection Chart 2",
+            "visualisationSettingsGroup": "Chart-Chart-2",
+            "clientSide": true,
+            "dataTabGroup": "",
+            "dataTabIndex": 1,
+            "initialChartGroupCalcFunction": "date-day-start",
+            "isInsidePopup": true,
+            "isPopup": true,
+            "popupTitle": "Chart 2",
+            "popupLeft": "500px",
+            "popupTop": "150px",
+            "popupWidth": "300px",
+            "popupHeight": "200px",
+            "resizeToFitContentOnLoad": false,
+            "fillAvailableSpace": true,
+            "visualisationLeft": "500px",
+            "visualisationTop": "150px",
+            "visualisationWidth": "300px",
+            "visualisationHeight": "184px",
+            "selectedColumns": [
+                "CreatedOn",
+                "Unique Searches Per Day"
+            ],
+            "series": [
+                {
+                    "column": "Unique Searches Per Day",
+                    "label": "Searches",
+                    "valueAxis": "leftAxis",
+                    "colour": "#3046B8",
+                    "chartType": "Bar",
+                    "showValueLabels": false
+                }
+            ],
+            "tabularDataTransformers": []
+        }
+    ]
+}

@@ -1,0 +1,25 @@
+// Popup windows selected with a lasso, and the lasso being dragged out (see Ren.PopupSelection).
+
+.ren-report-popup-window.ren-report-popup-window--selected
+{
+    outline: 2px solid #3D7FFF;
+    outline-offset: 2px;
+}
+
+// Above every popup window, as the drag cover is.
+.ren-popup-lasso
+{
+    position: fixed;
+    z-index: 2147482000;
+    box-sizing: border-box;
+    border: 1px dashed #3D7FFF;
+    background-color: rgba(61, 127, 255, 0.08);
+    pointer-events: none;
+}
+
+// Nothing on the page is selected as text while the lasso is dragged over it.
+.ren-popup-lasso-active,
+.ren-popup-lasso-active *
+{
+    user-select: none !important;
+}

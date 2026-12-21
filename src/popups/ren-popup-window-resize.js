@@ -124,6 +124,9 @@ Ren.PopupWindow_ResizeHandles = (() => {
                     ? _window.offsetWidth / _window.offsetHeight
                     : null;
 
+                // The other selected windows are stretched with this one, as one group.
+                groupResize = Ren.PopupSelection.beginGroupResize(_window);
+
                 // So the mouse stays over the drag however fast it moves.
                 Ren.PopupWindowDragCover.show(resizeHandle);
 
@@ -160,6 +163,10 @@ Ren.PopupWindow_ResizeHandles = (() => {
                     }
 
                     Ren.PopupWindowDragCover.hide();
+
+                    if (groupResize) groupResize.end();
+
+                    groupResize = null;
                     document.removeEventListener("mousemove", mouseMoveHandler);
                     document.removeEventListener("mouseup", mouseUpHandler);
                 };
@@ -170,6 +177,9 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 if (onStart) onStart(e);
             });
         };
+
+        // The selected windows being resized with this one, if it is one of them.
+        let groupResize = null;
 
         // Sets the window's new width and height, leaving either as it is where it is null.
         const resizeWindow = (newWidth, newHeight) => {
@@ -185,6 +195,8 @@ Ren.PopupWindow_ResizeHandles = (() => {
                 _window.style.height = newHeight + "px";
                 options.onResizeHeight(newHeight);
             }
+
+            if (groupResize) groupResize.follow();
 
             Ren.Messages.Events.popupResized.notify();
             Ren.Messages.Events.popupManuallyResized.notify(

@@ -567,7 +567,8 @@ Ren.PopupRelativePositioning = (() => {
 
     /**
      * Keeps a relatively positioned window where resizing it has put it, as resizing it by its
-     * left or top edge moves it, by storing its offset from its anchor's corner as it is now.
+     * left or top edge moves it, or where moving it with other selected windows has put it, by
+     * storing its offset from its anchor's corner as it is now.
      */
     const keepOffset = (popupWindow) => {
 
@@ -704,6 +705,7 @@ Ren.PopupRelativePositioning = (() => {
         findAnchor,
         positionRelativeTo,
         stopPositioningRelatively,
+        keepOffset,
         hideUntilPositioned,
         setDraggedWindow,
         scheduleUpdate

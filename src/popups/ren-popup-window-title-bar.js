@@ -223,6 +223,9 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
         const relativePositioningDrag =
             Ren.PopupRelativePositioningDrag.begin(_window, e.clientX, e.clientY);
 
+        // The other selected windows are moved with this one.
+        const groupMove = Ren.PopupSelection.beginGroupMove(_window);
+
         const mouseOffsetX = e.clientX - rect.left;
         const mouseOffsetY = e.clientY - rect.top;
 
@@ -252,6 +255,8 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
 
             popup.hasBeenMoved = true;
             hasMovedDuringThisDrag = true;
+
+            if (groupMove) groupMove.follow();
 
             if (relativePositioningDrag) {
 
@@ -301,6 +306,8 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
             }
 
             Ren.PopupWindowDragCover.hide();
+
+            if (groupMove) groupMove.end();
 
             for (let index = 0; index < clippingAncestors.length; index++) {
                 clippingAncestors[index].element.style.overflow = clippingAncestors[index].originalOverflow;

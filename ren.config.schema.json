@@ -24,6 +24,10 @@
                     "type": "boolean",
                     "description": "Ctrl+S saving the report's settings in place of the browser saving the page."
                 },
+                "popupLasso": {
+                    "type": "boolean",
+                    "description": "Dragging on an empty part of the page to draw a lasso that selects the popups it touches, so they can be moved and resized together. Turn it off to leave such drags to select the page's text."
+                },
                 "userFunctions": {
                     "type": "boolean",
                     "description": "Running functions and HTML that come from report settings or the function editor, with parameter values from report settings limited to ones that can't run as code. The library's own functions and templates, and those the page provides itself, still run. Turn it off where one user's saved report mustn't be able to run code in another's browser."
