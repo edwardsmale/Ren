@@ -1,0 +1,90 @@
+{
+ "SqlFilename": "HtmlValues",
+ "DataSourceUri": "/test/browser/fixtures/ported/data/HtmlValues",
+ "NoResults": false,
+ "TabularDataSets": [
+  {
+   "TabularDatas": [
+    {
+     "IsColumnCompressed": [
+      false,
+      false,
+      false,
+      false,
+      false
+     ],
+     "ColumnModels": [
+      {
+       "Heading": "Count",
+       "ColumnId": "__Count",
+       "ColumnIdOrHeading": "__Count",
+       "Visible": false,
+       "AggregationType": 0,
+       "ColumnFormat": 1,
+       "ColumnType": "Number"
+      },
+      {
+       "Heading": "Id",
+       "ColumnId": "Id",
+       "ColumnIdOrHeading": "Id",
+       "Visible": true,
+       "AggregationType": 10,
+       "ColumnType": "Number",
+       "ColumnFormat": 2
+      },
+      {
+       "Heading": "Subject",
+       "ColumnId": "Subject",
+       "ColumnIdOrHeading": "Subject",
+       "Visible": true,
+       "AggregationType": 10,
+       "ColumnFormat": 0,
+       "ColumnType": "String"
+      },
+      {
+       "Heading": "Body",
+       "ColumnId": "Body",
+       "ColumnIdOrHeading": "Body",
+       "Visible": true,
+       "AggregationType": 10,
+       "ColumnFormat": 0,
+       "ColumnType": "String"
+      },
+      {
+       "Heading": "Order",
+       "ColumnId": "Order",
+       "ColumnIdOrHeading": "Order",
+       "Visible": true,
+       "AggregationType": 10,
+       "ColumnFormat": 0,
+       "ColumnType": "String"
+      }
+     ],
+     "RowModels": [
+      {
+       "CV": [
+        1,
+        1,
+        "Your order",
+        "<html><head><style>p { margin: 0 0 1em; }</style><title>Order note</title></head><body><p>Hello Sam.</p>\n<p>Thanks for your order.<br>It leaves the warehouse today.</p>\n<p>Track it here: <a href=\"https://example.com/track?id=1\">track your order</a></p><div>Kind regards,</div><div>Alex</div></body></html>",
+        "<a href=\"https://example.com/orders/2\">Order 2</a>"
+       ]
+      },
+      {
+       "CV": [
+        1,
+        2,
+        "A note",
+        "Line one\nLine two",
+        "None"
+       ]
+      }
+     ],
+     "Title": "HtmlValues"
+    }
+   ],
+   "Title": "HtmlValues"
+  }
+ ],
+ "CompressionDictionary": []
+}
