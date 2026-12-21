@@ -1,6 +1,9 @@
 @use "ren-variables" as *;
 @use "ren-images" as *;
 
+// The report's controls at the top right: always in front, of popup windows, those being dragged,
+// their handles, the drag cover, the lasso and the corners popups are positioned relative to.
+// Only context menus are in front of them, as the download button's opens over them.
 .ren-report-header-module
 {
     display: flex;
@@ -13,7 +16,7 @@
     height: 2.75rem;
     position: sticky;
     top: 0;
-    z-index: 9999;
+    z-index: 2147483100;
 
     &__info
     {

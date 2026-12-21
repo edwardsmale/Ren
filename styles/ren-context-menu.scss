@@ -1,3 +1,5 @@
+// In front of everything, including the report's controls, as the download button's menu opens
+// over them.
 .ren-context-menu
 {
     position: absolute;
@@ -5,7 +7,7 @@
     font-size: 0.75rem;
     border: solid 1px #888888;
     background: white;
-    z-index: 9999999;
+    z-index: 2147483200;
     display: flex;
     flex-direction: column;
     white-space: nowrap;

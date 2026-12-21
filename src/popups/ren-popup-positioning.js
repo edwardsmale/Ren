@@ -47,6 +47,9 @@ Ren.PopupPositioning = (() => {
      * The title bar is measured, as its height depends on what it holds: its negative top margin
      * lifts it above the window's top, and any height beyond that pushes the window's content down
      * past its bottom.
+     *
+     * It starts below the report's controls, which are in front of every window, so its title
+     * bar's buttons aren't hidden behind them.
      */
     const getMaximisedBounds = (titleBarElement) => {
 
@@ -59,11 +62,15 @@ Ren.PopupPositioning = (() => {
         const titleBarHeight = titleBarElement.offsetHeight;
         const titleBarLift = -parseFloat(getComputedStyle(titleBarElement).marginTop) || 0;
 
+        // Nothing when there are no controls, or they are hidden or scrolled away.
+        const controls = document.querySelector(".ren-report-header-module");
+        const controlsHeight = controls ? Math.max(controls.getBoundingClientRect().bottom, 0) : 0;
+
         return {
             left: scrollOffsets.left + MAXIMISED_MARGIN,
-            top: scrollOffsets.top + MAXIMISED_MARGIN + titleBarLift,
+            top: scrollOffsets.top + controlsHeight + MAXIMISED_MARGIN + titleBarLift,
             width: viewport.clientWidth - (MAXIMISED_MARGIN * 2),
-            height: viewport.clientHeight - (MAXIMISED_MARGIN * 2) - titleBarHeight
+            height: viewport.clientHeight - controlsHeight - (MAXIMISED_MARGIN * 2) - titleBarHeight
         };
     };
 
