@@ -11,6 +11,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Let popups be selected by dragging a lasso over them on an empty part of the page, and moved or resized together.
 - Add the `suppressRelativePositioningCircles` visualisation setting, which a visualisation type can also set for all its visualisations, so no circles are shown at a visualisation's corners for positioning popups relative to it.
 - Add the mind map visualisation (`ren-mind-map`), with branches, sub-branches and labels edited on the page.
+- Select the text in single-line text editor popups when they open, so typing replaces it.
 
 ## 2.5.0 (2026-12-15)
 

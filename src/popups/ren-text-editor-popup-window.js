@@ -3,8 +3,9 @@
  * shortcut links, and a text field with OK and Cancel buttons.
  * Options: { header, label, shortcuts, initialText, width, height, centred, isResizable,
  *            multiline }
- * When multiline is false a single-line text input is used and Enter submits; otherwise a
- * multi-line textarea is used (the default) and Ctrl+Enter submits.
+ * When multiline is false a single-line text input is used, its text selected so typing replaces
+ * it, and Enter submits; otherwise a multi-line textarea is used (the default) and Ctrl+Enter
+ * submits.
  */
 Ren.CreateOkCancelTextEditorPopupWindow = (title, onOk, options) => {
 
@@ -147,6 +148,9 @@ Ren.CreateOkCancelTextEditorPopupWindow = (title, onOk, options) => {
 
             window.getSelection()?.removeAllRanges();
             inputField.focus();
+
+            // A single line is selected, so typing replaces it.
+            if (!multiline) inputField.select();
         }, 0);
     };
 
