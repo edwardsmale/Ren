@@ -1,0 +1,25 @@
+{
+    "settingsVersion": "Fox",
+    "visualisations": [
+        {
+            "visualisationTypeName": "MindMap",
+            "clientSide": true,
+            "targetSelector": ".js-mind-map",
+            "visualisationWidth": "60rem",
+            "visualisationHeight": "40rem",
+            "mindMapCentreHtml": "Garden <b>plans</b>",
+            "mindMapBranches": [
+                { "id": "beds", "parentId": null, "text": "Beds", "x": -200, "y": -150 },
+                { "id": "roses", "parentId": "beds", "text": "Roses", "x": -40, "y": -50 },
+                { "id": "herbs", "parentId": "beds", "text": "Herbs", "x": -40, "y": 40 },
+                { "id": "mint", "parentId": "herbs", "text": "Mint", "x": -30, "y": -30 },
+                { "id": "pond", "parentId": null, "text": "Pond", "x": 220, "y": -120, "colour": "#D6204F" },
+                { "id": "fish", "parentId": "pond", "text": "Fish", "x": 40, "y": -40 },
+                { "id": "paths", "parentId": null, "text": "Paths", "x": 200, "y": 150, "curve": "Loose" }
+            ],
+            "mindMapLabels": [
+                { "id": "note", "x": -300, "y": 150, "html": "<i>Start in spring</i>" }
+            ]
+        }
+    ]
+}

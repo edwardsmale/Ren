@@ -10,6 +10,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the `moveFromAnywhere` visualisation setting, and "Move from anywhere" on a popup's menu, so a popup can be moved by dragging anywhere on it.
 - Let popups be selected by dragging a lasso over them on an empty part of the page, and moved or resized together.
 - Add the `suppressRelativePositioningCircles` visualisation setting, which a visualisation type can also set for all its visualisations, so no circles are shown at a visualisation's corners for positioning popups relative to it.
+- Add the mind map visualisation (`ren-mind-map`), with branches, sub-branches and labels edited on the page.
 
 ## 2.5.0 (2026-12-15)
 

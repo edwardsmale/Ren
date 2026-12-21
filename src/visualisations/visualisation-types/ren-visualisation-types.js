@@ -38,6 +38,7 @@ Ren.VisualisationTypes = (() => {
         "ren-expandable-module",
         "ren-filters-bar",
         "ren-html-content",
+        "ren-mind-map",
         "ren-tabbed-module"
     ];
 
@@ -64,6 +65,7 @@ Ren.VisualisationTypes = (() => {
         Ren.VisualisationTypes_HtmlContent,
         Ren.VisualisationTypes_KeyValueGrid,
         Ren.VisualisationTypes_LinkTile,
+        Ren.VisualisationTypes_MindMap,
         Ren.VisualisationTypes_PagingBar,
         Ren.VisualisationTypes_ParametersModule,
         Ren.VisualisationTypes_StatBar,

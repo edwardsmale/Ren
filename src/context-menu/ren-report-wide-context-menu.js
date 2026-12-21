@@ -477,6 +477,27 @@ Ren.ReportWideContextMenu = (() => {
                 }
             },
             {
+                text: "Mind Map",
+                id: "create-mind-map",
+                action: () => {
+
+                    const containingTabContent =
+                        rightClickTarget()?.closest(".ren-tabbed-module__tab-content");
+
+                    const clickPosition = Ren.LastRightClickPosition;
+
+                    Ren.VisualisationCreator.createVisualisation({
+                        visualisationTypeName: "MindMap",
+                        title: "Mind Map",
+                        isPopup: true,
+                        clientSide: true,
+                        tabbedModuleTabId: containingTabContent?.getAttribute("data-tab-id") ?? null,
+                        popupLeft: clickPosition ? clickPosition.x : null,
+                        popupTop: clickPosition ? clickPosition.y : null
+                    });
+                }
+            },
+            {
                 text: "Filter Module",
                 visible: () => !!getOnlyGridSetVisualisation(),
                 action: () => {

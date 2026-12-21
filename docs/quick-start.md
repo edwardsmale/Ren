@@ -103,7 +103,7 @@ __The elements__
 The visualisations are `ren-grid`, `ren-key-value-grid`, `ren-chart`, `ren-calendar`,
 `ren-word-cloud`, `ren-change-chart`, `ren-stat-bar`, `ren-filter-module`, `ren-filters-bar`,
 `ren-paging-bar`, `ren-date-selector`, `ren-date-range-summary`, `ren-content-module`,
-`ren-format-function-content-module`, `ren-html-content`, `ren-tabbed-module`,
+`ren-format-function-content-module`, `ren-html-content`, `ren-mind-map`, `ren-tabbed-module`,
 `ren-expandable-module`, `ren-embedded-report`, `ren-parameters-module`,
 `ren-uploaded-files-module`, `ren-tile-group`, `ren-link-tile`, `ren-task-board`, `ren-task-lane`
 and `ren-task-tile`.  (The last five are containers or their children, which are easier to write
@@ -132,6 +132,22 @@ dropping a date's time.  A row missing a value its template takes isn't linked.
 
 The legend and tooltips call the values by their columns' headings, unless you give them
 `before-label` and `after-label`.
+
+A mind map has a centre, with branches coming off it that branch again, each with its text on a
+flat line, and labels anywhere on it.  It's drawn and edited on the page: right-click its centre,
+a branch, a label or an empty part of it to add branches and labels, edit their text, colour a
+branch, change its curve and direction, or move it onto another branch.  Drag a branch's text to
+move it, the handle halfway along its curve to bend it, or its centre to move the whole map.  Drop
+a label just above or below a branch's text, or use "Attach to branch..." on its menu, and it
+moves with that branch, until it's dropped a long way from it.  The element's own HTML is its
+centre:
+
+```html
+<ren-mind-map settings-id="Plans">Garden <b>plans</b></ren-mind-map>
+```
+
+Its branches, its labels and where it was moved to are saved with the report settings, in
+`mindMapBranches`, `mindMapLabels`, `mindMapCentreLeft` and `mindMapCentreTop`.  "Create > Mind Map" on the page's menu adds one in a popup.
 
 ### Report contexts
 
