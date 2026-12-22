@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
@@ -98,6 +99,19 @@ public class MindMapTests : BrowserTest
         await Expect(Page.Locator(".ren-mind-map__centre b")).ToHaveTextAsync("plans");
         await Expect(Page.Locator(".ren-mind-map__label i")).ToHaveTextAsync("Start in spring");
         await Expect(Page.Locator("g.ren-mind-map__branch")).ToHaveCountAsync(7);
+    }
+
+    [TestMethod("a mind map is given each of the classes in moduleCssClass")]
+    public async Task AMindMapIsGivenItsClasses()
+    {
+        var settings = JsonNode.Parse(await File.ReadAllTextAsync(
+            Path.Combine(RepoFiles.Root, "test/browser/fixtures/mind-map.json")))!;
+
+        settings["visualisations"]![0]!["moduleCssClass"] = "garden-map  wide-map";
+
+        await Ren.OpenWithSettingsAsync(Fixture, settings);
+
+        await Expect(Page.Locator(".ren-mind-map.garden-map.wide-map")).ToHaveCountAsync(1);
     }
 
     [TestMethod("each branch's text sits above its flat line, within its ends")]

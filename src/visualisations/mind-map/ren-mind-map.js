@@ -53,6 +53,8 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const MOVING_CLASS_NAME = "ren-mind-map__moving";
     const DARK_INFO_POPUP_CLASS_NAME = "ren-mind-map-info-popup--dark";
 
+    const CENTRE_SELECTOR = ".ren-mind-map__centre, .ren-mind-map__centre-outline";
+
     // Downloaded reports cannot save their settings back, so there would be nothing to keep an
     // edit.
     const isEditable = !Ren.UrlContext.isDownloadedReport();
@@ -73,15 +75,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
     if (!isEditable) element.classList.add("ren-mind-map--read-only");
 
-    if (visualisation.moduleCssClass) {
-
-        const cssClasses = visualisation.moduleCssClass.split(" ");
-
-        for (let i = 0; i < cssClasses.length; i++) {
-
-            if (cssClasses[i]) element.classList.add(cssClasses[i]);
-        }
-    }
+    if (visualisation.moduleCssClass) element._addClass(visualisation.moduleCssClass);
 
     // The text elements of the branches, and the labels' elements, by ID, kept between renders.
     const textElements = new Map();
@@ -362,9 +356,6 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         labelStylesheet.updateIfChanged(rules);
     };
 
-    /**
-     * Works out where each branch goes, from its parent's line's end, or the centre's outline.
-     */
     // --- Labels attached to branches ---
 
     // A label attached to a branch has its x and y from that branch's elbow, so it moves with
@@ -392,6 +383,22 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         return {
             x: labelOrigin.x + (Number(label.x) || 0),
             y: labelOrigin.y + (Number(label.y) || 0)
+        };
+    };
+
+    /**
+     * Gets the box a label is in on the map.
+     */
+    const getLabelBox = (label) => {
+
+        const labelElement = labelElements.get(label.id);
+        const position = getLabelPosition(label);
+
+        return {
+            left: position.x,
+            top: position.y,
+            width: labelElement.offsetWidth,
+            height: labelElement.offsetHeight
         };
     };
 
@@ -433,6 +440,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         label.x = -(Number(label.x) || 0) - labelElements.get(label.id).offsetWidth;
     };
 
+    /**
+     * Works out where each branch goes, from its parent's line's end, or the centre's outline.
+     */
     const layOutBranches = (orderedBranches, centreRadii) => {
 
         const branches = getBranches();
@@ -507,22 +517,13 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         return newLayouts;
     };
 
-    const getUnbentCurve = (layout) => Geometry.getCurve(
+    const getCurve = (layout, bend) => Geometry.getCurve(
         layout.start,
         layout.startDirection,
         layout.elbow,
         layout.side,
         layout.branch.curve,
-        0
-    );
-
-    const getCurve = (layout) => Geometry.getCurve(
-        layout.start,
-        layout.startDirection,
-        layout.elbow,
-        layout.side,
-        layout.branch.curve,
-        Number(layout.branch.bend) || 0
+        bend
     );
 
     /**
@@ -557,11 +558,10 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
         for (let i = 0; i < labels.length; i++) {
 
-            const labelElement = labelElements.get(labels[i].id);
-            const { x, y } = getLabelPosition(labels[i]);
+            const box = getLabelBox(labels[i]);
 
-            include(x, y);
-            include(x + labelElement.offsetWidth, y + labelElement.offsetHeight);
+            include(box.left, box.top);
+            include(box.left + box.width, box.top + box.height);
         }
 
         return bounds;
@@ -683,7 +683,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
             if (isEditable) {
 
-                const middle = getCurve(layout).middle;
+                const middle = getCurve(layout, Number(layout.branch.bend) || 0).middle;
 
                 Ren.Svg.append(branchGroup, "circle", {
                     "class": "ren-mind-map__bend-handle",
@@ -766,7 +766,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         const outlines = new Map();
 
         layouts.forEach((layout, id) => outlines.set(id, Geometry.getTaperedOutline(
-            getCurve(layout),
+            getCurve(layout, Number(layout.branch.bend) || 0),
             Geometry.getStartWidth(layout.depth),
             layout.lineWidth,
             layout.depth === 0 ? centreRadii : null
@@ -785,13 +785,17 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         notifyChanged();
     };
 
+    // How much bigger the map is on screen than it is laid out, as in a zoomed popup.
+    const getScale = (surfaceRect) =>
+        surface.offsetWidth ? surfaceRect.width / surface.offsetWidth : 1;
+
     /**
      * Gets the point on the map under the mouse.
      */
     const getMapPoint = (clientX, clientY) => {
 
         const rect = surface.getBoundingClientRect();
-        const scale = surface.offsetWidth ? rect.width / surface.offsetWidth : 1;
+        const scale = getScale(rect);
 
         return {
             x: (clientX - rect.left) / scale - origin.x,
@@ -799,17 +803,21 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         };
     };
 
-    const openBranchTextEditor = (branch) => {
+    /**
+     * Opens an editor of a single line of text.  setText is given the text entered, trimmed,
+     * before the change is saved.
+     */
+    const openTextEditor = (title, text, setText) => {
 
         Ren.CreateOkCancelTextEditorPopupWindow(
-            "Branch text",
+            title,
             (value) => {
 
-                branch.text = value.trim();
+                setText(value.trim());
                 change();
             },
             {
-                initialText: branch.text ?? "",
+                initialText: text ?? "",
                 multiline: false,
                 width: 400,
                 height: 110
@@ -817,22 +825,35 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         );
     };
 
-    const openCentreEditor = () => {
+    /**
+     * Opens an editor of HTML.  setHtml is given the HTML entered, before the change is saved.
+     */
+    const openHtmlEditor = (title, html, setHtml, options) => {
 
         Ren.CreateTextEditorPopupWindow(
-            "Edit centre",
-            visualisation.mindMapCentreHtml ?? "",
-            (html) => {
+            title,
+            html ?? "",
+            (value) => {
 
-                visualisation.mindMapCentreHtml = html;
+                setHtml(value);
                 change();
             },
             {
                 width: 640,
-                height: 320
+                height: 320,
+                ...options
             }
         );
     };
+
+    const openBranchTextEditor = (branch) =>
+        openTextEditor("Branch text", branch.text, (text) => { branch.text = text; });
+
+    const openCentreEditor = () => openHtmlEditor(
+        "Edit centre",
+        visualisation.mindMapCentreHtml,
+        (html) => { visualisation.mindMapCentreHtml = html; }
+    );
 
     /**
      * Opens a label's editor.  afterEdit, if given, is called once its HTML is shown, before the
@@ -840,29 +861,22 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
      */
     const openLabelEditor = (label, afterEdit) => {
 
-        Ren.CreateTextEditorPopupWindow(
+        openHtmlEditor(
             label.isInfoIcon ? "Edit information" : "Edit label",
-            label.html ?? "",
+            label.html,
             (html) => {
 
                 label.html = html;
 
-                if (afterEdit) {
+                if (!afterEdit) return;
 
-                    render();
-                    afterEdit();
-                }
-
-                change();
+                render();
+                afterEdit();
             },
-            {
-                width: 640,
-                height: 320,
-                ...(label.isInfoIcon ? {
-                    label: "HTML to show in the popup.  Paste an image to embed it.",
-                    allowPastedImages: true
-                } : {})
-            }
+            label.isInfoIcon ? {
+                label: "HTML to show in the popup.  Paste an image to embed it.",
+                allowPastedImages: true
+            } : null
         );
     };
 
@@ -872,29 +886,16 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
      */
     const openStylesEditor = (title, owner, propertyName) => {
 
-        Ren.CreateOkCancelTextEditorPopupWindow(
-            title,
-            (value) => {
+        openTextEditor(title, owner[propertyName], (styles) => {
 
-                const styles = value.trim();
-
-                if (styles) {
-                    owner[propertyName] = styles;
-                }
-                else {
-
-                    delete owner[propertyName];
-                }
-
-                change();
-            },
-            {
-                initialText: owner[propertyName] ?? "",
-                multiline: false,
-                width: 400,
-                height: 110
+            if (styles) {
+                owner[propertyName] = styles;
             }
-        );
+            else {
+
+                delete owner[propertyName];
+            }
+        });
     };
 
     /**
@@ -980,9 +981,8 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
         if (!layout) return;
 
-        const labelElement = labelElements.get(label.id);
         const box = getTextBox(layout);
-        const width = labelElement.offsetWidth;
+        const { width, height } = getLabelBox(label);
 
         let top = box.top;
 
@@ -990,21 +990,20 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             .filter(other => other !== label)
             .forEach(other => {
 
-                const position = getLabelPosition(other);
-                const otherElement = labelElements.get(other.id);
+                const otherBox = getLabelBox(other);
 
                 // Only those beside the text, above it or overlapping it.
-                const isBeside = position.x < box.left + width &&
-                    position.x + otherElement.offsetWidth > box.left;
+                const isBeside = otherBox.left < box.left + width &&
+                    otherBox.left + otherBox.width > box.left;
 
-                if (!isBeside || position.y >= box.top + box.height) return;
+                if (!isBeside || otherBox.top >= box.top + box.height) return;
 
-                top = Math.min(top, position.y);
+                top = Math.min(top, otherBox.top);
             });
 
         setLabelPosition(label, {
             x: box.left,
-            y: top - BRANCH_LABEL_GAP - labelElement.offsetHeight
+            y: top - BRANCH_LABEL_GAP - height
         });
     };
 
@@ -1117,7 +1116,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             return { id: branchElement.getAttribute("data-branch-id") };
         }
 
-        if (target.closest(".ren-mind-map__centre, .ren-mind-map__centre-outline")) {
+        if (target.closest(CENTRE_SELECTOR)) {
             return { id: null };
         }
 
@@ -1128,6 +1127,12 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
         element.querySelectorAll("." + PICK_TARGET_CLASS_NAME)
             .forEach(pickTarget => pickTarget.classList.remove(PICK_TARGET_CLASS_NAME));
+    };
+
+    const showBranchAsPickTarget = (branchId) => {
+
+        element.querySelectorAll("[data-branch-id='" + CSS.escape(branchId) + "']")
+            .forEach(branchElement => branchElement.classList.add(PICK_TARGET_CLASS_NAME));
     };
 
     const showPickTarget = (pickTarget) => {
@@ -1148,8 +1153,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             return;
         }
 
-        element.querySelectorAll("[data-branch-id='" + CSS.escape(pickTarget.id) + "']")
-            .forEach(branchElement => branchElement.classList.add(PICK_TARGET_CLASS_NAME));
+        showBranchAsPickTarget(pickTarget.id);
     };
 
     const stopPicking = () => {
@@ -1191,27 +1195,25 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         branch.y = Math.round(layout.elbow.y - newAttachPoint.y);
     };
 
-    const startPicking = (branch) => {
+    const startPicking = (hint) => {
 
-        movingBranchId = branch.id;
-        hintElement.textContent =
-            "Click the branch to move \"" + (branch.text ?? "") + "\" onto, or the centre.  " +
-            "Esc cancels.";
+        hintElement.textContent = hint + "  Esc cancels.";
         element.classList.add(PICKING_CLASS_NAME);
         document.addEventListener("keydown", pickingKeyDownHandler, true);
         document.addEventListener("mousedown", pickingMouseDownHandler, true);
         render();
     };
 
+    const startMoving = (branch) => {
+
+        movingBranchId = branch.id;
+        startPicking("Click the branch to move \"" + (branch.text ?? "") + "\" onto, or the centre.");
+    };
+
     const startAttaching = (label) => {
 
         attachingLabelId = label.id;
-        hintElement.textContent = "Click the branch to attach the " +
-            (label.isInfoIcon ? "icon" : "label") + " to.  Esc cancels.";
-        element.classList.add(PICKING_CLASS_NAME);
-        document.addEventListener("keydown", pickingKeyDownHandler, true);
-        document.addEventListener("mousedown", pickingMouseDownHandler, true);
-        render();
+        startPicking("Click the branch to attach the " + (label.isInfoIcon ? "icon" : "label") + " to.");
     };
 
     // --- Dragging ---
@@ -1289,7 +1291,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
             const layout = layouts.get(branch.id);
 
-            branch.bend = Math.round(Geometry.getBendThrough(getUnbentCurve(layout), point));
+            branch.bend = Math.round(Geometry.getBendThrough(getCurve(layout, 0), point));
         });
     };
 
@@ -1300,10 +1302,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
      */
     const getBranchNear = (label) => {
 
-        const labelElement = labelElements.get(label.id);
-        const position = getLabelPosition(label);
-        const right = position.x + labelElement.offsetWidth;
-        const bottom = position.y + labelElement.offsetHeight;
+        const labelBox = getLabelBox(label);
+        const right = labelBox.left + labelBox.width;
+        const bottom = labelBox.top + labelBox.height;
 
         let nearest = null;
         let nearestDistance = Infinity;
@@ -1312,11 +1313,11 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
             const box = getTextBox(layout);
 
-            if (position.x >= box.left + box.width || right <= box.left) return;
+            if (labelBox.left >= box.left + box.width || right <= box.left) return;
 
             // How far above the text the label's bottom is, and below it its top.
             const gapAbove = box.top - bottom;
-            const gapBelow = position.y - (box.top + box.height);
+            const gapBelow = labelBox.top - (box.top + box.height);
 
             if (gapAbove > ATTACH_DISTANCE_ABOVE || gapBelow > ATTACH_DISTANCE_BELOW) return;
 
@@ -1341,19 +1342,18 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
         if (!layout) return Infinity;
 
-        const labelElement = labelElements.get(label.id);
-        const position = getLabelPosition(label);
+        const labelBox = getLabelBox(label);
         const box = getTextBox(layout);
 
         const gapAcross = Math.max(
-            box.left - (position.x + labelElement.offsetWidth),
-            position.x - (box.left + box.width),
+            box.left - (labelBox.left + labelBox.width),
+            labelBox.left - (box.left + box.width),
             0
         );
 
         const gapDown = Math.max(
-            box.top - (position.y + labelElement.offsetHeight),
-            position.y - (box.top + box.height),
+            box.top - (labelBox.top + labelBox.height),
+            labelBox.top - (box.top + box.height),
             0
         );
 
@@ -1364,10 +1364,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
         clearPickTargets();
 
-        if (!branch) return;
-
-        element.querySelectorAll("[data-branch-id='" + CSS.escape(branch.id) + "']")
-            .forEach(branchElement => branchElement.classList.add(PICK_TARGET_CLASS_NAME));
+        if (branch) showBranchAsPickTarget(branch.id);
     };
 
     /**
@@ -1415,8 +1412,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const startMapMove = (e) => {
 
         const startOrigin = { x: origin.x, y: origin.y };
-        const rect = surface.getBoundingClientRect();
-        const scale = surface.offsetWidth ? rect.width / surface.offsetWidth : 1;
+        const scale = getScale(surface.getBoundingClientRect());
 
         startDrag(e, (_point, moveEvent) => {
 
@@ -1497,7 +1493,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
                 startLabelDrag(e, label);
             }
-            else if (target.closest(".ren-mind-map__centre, .ren-mind-map__centre-outline")) {
+            else if (target.closest(CENTRE_SELECTOR)) {
 
                 // The centre's links and controls still work.
                 if (target.closest("a, button, input, select, textarea, label")) return;
@@ -1595,8 +1591,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
                 menuTarget = { kind: "label", label, point };
             }
-            else if (e.target instanceof Element &&
-                e.target.closest(".ren-mind-map__centre, .ren-mind-map__centre-outline")) {
+            else if (e.target instanceof Element && e.target.closest(CENTRE_SELECTOR)) {
 
                 menuTarget = { kind: "centre", point };
             }
@@ -1734,7 +1729,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
                 section: "Branch",
                 text: "Move to another branch...",
                 id: "mind-map-move-branch",
-                action: () => startPicking(branch)
+                action: () => startMoving(branch)
             },
             {
                 section: "Branch",
