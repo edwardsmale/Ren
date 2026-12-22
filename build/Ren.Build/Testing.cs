@@ -10,14 +10,18 @@ internal static class Testing
 
     private static string DotnetSolution => Path.Combine(Repo.Root, "dotnet", "Ren.sln");
 
+    // GitHub sets GITHUB_ACTIONS for every step of a workflow.
+    private static int WorkersPerCore => Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" ? 2 : 1;
+
     /// <summary>
     /// Runs the client tests against what's in dist/, or against the minified build, which
     /// REN_TEST_MINIFIED has the tests load in place of ren.js, ren.esm.js and ren.css.  Any
     /// arguments given (a --filter, say) are passed on to dotnet test.
     ///
     /// The tests run on one worker per core, up to the 16 TestBrowser.cs sets, so that a machine
-    /// with few cores, such as CI's, isn't so busy that tests time out.  Arguments that set
-    /// MSTest.Parallelize.Workers themselves are left to do so.
+    /// with few cores isn't so busy that tests time out.  On GitHub they run on two per core, as
+    /// its runners have only a few and run nothing else; any more than that isn't any quicker.
+    /// Arguments that set MSTest.Parallelize.Workers themselves are left to do so.
     /// </summary>
     public static Task RunClientTestsAsync(bool minified, IEnumerable<string> dotnetTestArgs)
     {
@@ -30,7 +34,7 @@ internal static class Testing
         if (!args.Any(arg => arg.StartsWith("MSTest.Parallelize.Workers=", StringComparison.OrdinalIgnoreCase)))
         {
             if (!args.Contains("--")) args.Add("--");
-            args.Add("MSTest.Parallelize.Workers=" + Math.Min(16, Environment.ProcessorCount));
+            args.Add("MSTest.Parallelize.Workers=" + Math.Min(16, Environment.ProcessorCount * WorkersPerCore));
         }
 
         return TestStep.RunAsync(
