@@ -26,6 +26,45 @@ Ren.TextMeasurement = (() => {
         return Math.ceil(measureText(indicator.text) * 0.8) + 6;
     };
 
+    /**
+     * Gets the width of a cell's formatted value, or 0 if it has none.
+     */
+    const measureCellValue = (formattedCellValue) => {
+
+        if (!formattedCellValue) return 0;
+
+        const width = measureText(formattedCellValue);
+
+        // Add extra width for external links, as these have an icon.
+        const isExternalLink = formattedCellValue.startsWith &&
+            formattedCellValue.startsWith('<a') &&
+            formattedCellValue.includes('target="_blank"');
+
+        return isExternalLink ? width + 16 : width;
+    };
+
+    /**
+     * Gets the greatest of the widths getWidth gives for the indexes below count.  Rather than all
+     * of them, it takes the first 100, and then samples the rest.
+     */
+    const getWidestOfSample = (count, getWidth) => {
+
+        const firstBatch = Math.min(100, count);
+        const remaining = count - firstBatch;
+        const sampleSize = 100;
+        const stride = remaining > 0 ? Math.ceil(remaining / sampleSize) : 1;
+
+        let widest = 0;
+
+        for (let i = 0; i < count; i += i < firstBatch ? 1 : stride) {
+
+            const width = getWidth(i);
+            if (width > widest) widest = width;
+        }
+
+        return widest;
+    };
+
     const calculateColumnWidth = (
         tabularData,
         dataGroupingSettings,
@@ -118,75 +157,21 @@ Ren.TextMeasurement = (() => {
             }
             else {
 
-                // Don't measure all the rows.  Measure the first 100, and then sample the rest.
                 const distinctColumnCVsArray = Array.from(distinctColumnCVs);
-                const totalRows = distinctColumnCVsArray.length;
 
-                // Calculate sampling strategy upfront
-                const firstBatch = Math.min(100, totalRows);
-                const remainingRows = totalRows - firstBatch;
-                const sampleSize = 100;
-                const stride = remainingRows > 0 ? Math.ceil(remainingRows / sampleSize) : 1;
-
-                // Process first batch
-                for (let rowIndex = 0; rowIndex < firstBatch; rowIndex++) {
+                const widestValue = getWidestOfSample(distinctColumnCVsArray.length, (i) => {
 
                     const cellValue = tabularData.CompressionDictionary.decompressValue(
-                        distinctColumnCVsArray[rowIndex],
+                        distinctColumnCVsArray[i],
                         columnIndex
                     );
 
-                    if (!cellValue) continue;
+                    return cellValue
+                        ? measureCellValue(Ren.ValueFormatter.formatValueSimple(cellValue, columnFormat))
+                        : 0;
+                });
 
-                    const formattedCellValue = Ren.ValueFormatter.formatValueSimple(
-                        cellValue,
-                        columnFormat
-                    );
-
-                    if (!formattedCellValue) continue;
-
-                    let width = measureText(formattedCellValue);
-
-                    // Add extra width for external links, as these have an icon.
-                    if (formattedCellValue.startsWith &&
-                        formattedCellValue.startsWith('<a') &&
-                        formattedCellValue.includes('target="_blank"')) {
-
-                        width += 16;
-                    }
-
-                    if (width > columnWidth) columnWidth = width;
-                }
-
-                // Process sampled rows.
-                for (let rowIndex = firstBatch; rowIndex < totalRows; rowIndex += stride) {
-
-                    const cellValue = tabularData.CompressionDictionary.decompressValue(
-                        distinctColumnCVsArray[rowIndex],
-                        columnIndex
-                    );
-
-                    if (!cellValue) continue;
-
-                    const formattedCellValue = Ren.ValueFormatter.formatValueSimple(
-                        cellValue,
-                        columnFormat
-                    );
-
-                    if (!formattedCellValue) continue;
-
-                    let width = measureText(formattedCellValue);
-
-                    // Add extra width for external links, as these have an icon.
-                    if (formattedCellValue.startsWith &&
-                        formattedCellValue.startsWith('<a') &&
-                        formattedCellValue.includes('target="_blank"')) {
-
-                        width += 16;
-                    }
-
-                    if (width > columnWidth) columnWidth = width;
-                }
+                columnWidth = Math.max(columnWidth, widestValue);
             }
         }
 
@@ -213,52 +198,14 @@ Ren.TextMeasurement = (() => {
                 columnIndex
             );
 
-            // Calculate sampling strategy upfront
-            const totalGroups = groupEntries.length;
-            const firstBatch = Math.min(100, totalGroups);
-            const remainingGroups = totalGroups - firstBatch;
-            const sampleSize = 100;
-            const stride = remainingGroups > 0 ? Math.ceil(remainingGroups / sampleSize) : 1;
+            const widestValue = getWidestOfSample(groupEntries.length, (j) => {
 
-            // Process first batch
-            for (let j = 0; j < firstBatch; j++) {
+                const width = measureCellValue(groupEntries[j].formattedRowValues[columnIndex]);
 
-                const formattedCellValue = groupEntries[j].formattedRowValues[columnIndex];
+                return width && width + indicatorWidth;
+            });
 
-                if (!formattedCellValue) continue;
-
-                let width = measureText(formattedCellValue) + indicatorWidth;
-
-                // Add extra width for external links, as these have an icon.
-                if (formattedCellValue.startsWith &&
-                    formattedCellValue.startsWith('<a') &&
-                    formattedCellValue.includes('target="_blank"')) {
-
-                    width += 16;
-                }
-
-                if (width > columnWidth) columnWidth = width;
-            }
-
-            // Process sampled groups.
-            for (let j = firstBatch; j < totalGroups; j += stride) {
-
-                const formattedCellValue = groupEntries[j].formattedRowValues[columnIndex];
-
-                if (!formattedCellValue) continue;
-
-                let width = measureText(formattedCellValue) + indicatorWidth;
-
-                // Add extra width for external links, as these have an icon.
-                if (formattedCellValue.startsWith &&
-                    formattedCellValue.startsWith('<a') &&
-                    formattedCellValue.includes('target="_blank"')) {
-
-                    width += 16;
-                }
-
-                if (width > columnWidth) columnWidth = width;
-            }
+            columnWidth = Math.max(columnWidth, widestValue);
         }
 
         if (columnWidth > 0) {
