@@ -594,6 +594,14 @@ public class ChartXAxisTests : BrowserTest
 
         var choice = Ren.Root.Locator(".qa-ren-chart-browser-choice").Nth(BarChartByCategory);
 
+        await Page.EvaluateAsync("""
+            () => window.Ren.Messages.Events.visualisationContainerResize.handle(
+                (guid, width) => { window.resizedWidth = width; }
+            )
+            """);
+
+        Task<int> ResizedWidthAsync() => Page.EvaluateAsync<int>("() => window.resizedWidth ?? 0");
+
         await choice.HoverAsync();
         await choice.Locator(FocusModeButton).ClickAsync();
 
@@ -602,9 +610,13 @@ public class ChartXAxisTests : BrowserTest
             .ToContain("Bar Chart: Order Lines by Category");
         Expect(await Ren.Root.Locator(".ren-chart-browser").CountAsync()).ToBe(1);
 
+        // The chart is told its new size, there and back.
+        await Poll(ResizedWidthAsync).ToBeGreaterThan(1000);
+
         await Ren.Root.Locator(FocusModeWindow + " " + FocusModeButton).ClickAsync();
 
         await Poll(() => Ren.Root.Locator(FocusModeWindow).CountAsync()).ToBe(0);
+        await Poll(ResizedWidthAsync).ToBeLessThan(1000);
         await Poll(() => choice.Locator(".ren-visualisation").CountAsync()).ToBe(1);
         Expect(await DateValueChart.ChartCountAsync(Ren)).ToBe(SuggestedCharts.Length);
     }

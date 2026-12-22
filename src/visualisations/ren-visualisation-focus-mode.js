@@ -44,25 +44,11 @@ Ren.VisualisationFocusMode = (() => {
 
     /**
      * Tells the visualisation, once the browser has laid it out, that it has a different amount of
-     * room.  A chart rescales itself to its container, and a grid recomputes its dimensions.
+     * room.
      */
     const notifyResized = (visualisation) => {
 
-        requestAnimationFrame(() => {
-
-            const element = visualisation.element;
-
-            if (!element) return;
-
-            Ren.Messages.Events.visualisationContainerResize.notify(
-                visualisation.visualisationGuid,
-                element.clientWidth,
-                element.clientHeight
-            );
-
-            Ren.Messages.Events.columnResized.notify();
-            Ren.Messages.Requests.repaint.notify();
-        });
+        requestAnimationFrame(() => Ren.VisualisationResize.notifyResized(visualisation));
     };
 
     const updateButton = (visualisation) => {

@@ -241,6 +241,7 @@ Ren.VisualisationResize = (() => {
     return {
         isResizable,
         applyDimensions,
+        notifyResized,
         setUpResizing
     };
 })();
