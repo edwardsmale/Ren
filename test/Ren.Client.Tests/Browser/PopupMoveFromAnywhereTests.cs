@@ -43,13 +43,8 @@ public class PopupMoveFromAnywhereTests : BrowserTest
     private async Task DragContentAsync(float deltaX, float deltaY)
     {
         var content = (await Ren.Root.Locator(Content).First.BoundingBoxAsync())!;
-        var x = content.X + content.Width / 2;
-        var y = content.Y + content.Height / 2;
 
-        await Page.Mouse.MoveAsync(x, y);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(x + deltaX, y + deltaY, new() { Steps = 5 });
-        await Page.Mouse.UpAsync();
+        await DragMouseAsync(content.X + content.Width / 2, content.Y + content.Height / 2, deltaX, deltaY);
     }
 
     private async Task OpenAsync()

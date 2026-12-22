@@ -42,14 +42,6 @@ public class PopupSelectionTests : BrowserTest
         return (point[0], point[1]);
     }
 
-    private async Task DragAsync(float fromX, float fromY, float toX, float toY)
-    {
-        await Page.Mouse.MoveAsync(fromX, fromY);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(toX, toY, new() { Steps = 5 });
-        await Page.Mouse.UpAsync();
-    }
-
     private async Task OpenAsync()
     {
         await Ren.OpenAsync(Fixture);
@@ -57,7 +49,7 @@ public class PopupSelectionTests : BrowserTest
     }
 
     // Drags a lasso from below the popups, on the empty page, up and right to the given x.
-    private Task LassoAsync(float toX) => DragAsync(50, 450, toX, 250);
+    private Task LassoAsync(float toX) => DragMouseAsync(50, 450, toX - 50, -200);
 
     [TestMethod("Lasso_DraggedOverPopups_SelectsThoseItTouches")]
     public async Task Lasso_DraggedOverPopups_SelectsThoseItTouches()
@@ -224,7 +216,7 @@ public class PopupSelectionTests : BrowserTest
         var before = await PopupAsync("Chart 2");
 
         var (x, y) = await PointOnChart1Async(".ren-report-popup-window__title-bar-drag-handle");
-        await DragAsync(x, y, x + 40, y + 70);
+        await DragMouseAsync(x, y, 40, 70);
 
         var after = await PopupAsync("Chart 2");
 
@@ -243,7 +235,7 @@ public class PopupSelectionTests : BrowserTest
         // Chart 1's right edge, 300px from the group's left edge, moved 60px right stretches the
         // group across by 1.2 from its left edge, so Chart 2 is 1.2 times as wide and as far.
         var (x, y) = await PointOnChart1Async(".ren-report-popup-window__resize-handle--right");
-        await DragAsync(x, y, x + 60, y);
+        await DragMouseAsync(x, y, 60, 0);
 
         var chart1 = await PopupAsync("Chart 1");
         var chart2 = await PopupAsync("Chart 2");
@@ -262,7 +254,7 @@ public class PopupSelectionTests : BrowserTest
 
         var (x, y) = await PointOnChart1Async(".ren-report-popup-window__resize-handle--right");
         await Page.Mouse.ClickAsync(50, 450);
-        await DragAsync(x, y, x + 60, y);
+        await DragMouseAsync(x, y, 60, 0);
 
         var chart2 = await PopupAsync("Chart 2");
 

@@ -130,6 +130,17 @@ public abstract partial class BrowserTest
     protected Task<T> EvaluateAsync<T>(string expression, object? arg = null) => Page.EvaluateAsAsync<T>(expression, arg);
 
     /// <summary>
+    /// Drags with the mouse from a point by the given distances, moving in the number of steps.
+    /// </summary>
+    protected async Task DragMouseAsync(float x, float y, float deltaX, float deltaY, int steps = 5)
+    {
+        await Page.Mouse.MoveAsync(x, y);
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(x + deltaX, y + deltaY, new() { Steps = steps });
+        await Page.Mouse.UpAsync();
+    }
+
+    /// <summary>
     /// Gets the report's saved settings as JSON.stringify writes them.
     /// </summary>
     protected async Task<string> SavedSettingsTextAsync() => Stringify(await Ren.SavedSettingsAsync());

@@ -50,10 +50,7 @@ public class PopupAspectRatioTests : BrowserTest
     {
         var (x, y) = await PointOnHandleAsync(position);
 
-        await Page.Mouse.MoveAsync(x, y);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(x + deltaX, y + deltaY, new() { Steps = 5 });
-        await Page.Mouse.UpAsync();
+        await DragMouseAsync(x, y, deltaX, deltaY);
     }
 
     private async Task OpenAsync()

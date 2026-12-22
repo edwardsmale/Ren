@@ -86,13 +86,8 @@ public class MindMapTests : BrowserTest
     private async Task DragAsync(ILocator locator, float deltaX, float deltaY)
     {
         var box = await BoxAsync(locator);
-        var x = box.X + box.Width / 2;
-        var y = box.Y + box.Height / 2;
 
-        await Page.Mouse.MoveAsync(x, y);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(x + deltaX, y + deltaY, new() { Steps = 10 });
-        await Page.Mouse.UpAsync();
+        await DragMouseAsync(box.X + box.Width / 2, box.Y + box.Height / 2, deltaX, deltaY, steps: 10);
     }
 
     [TestMethod("a mind map shows its centre, its branches and its labels")]
@@ -1041,13 +1036,8 @@ public class MindMapTests : BrowserTest
         return (viewport.X + 30, viewport.Y + viewport.Height - 30);
     }
 
-    private async Task DragFromAsync((float X, float Y) from, float deltaX, float deltaY)
-    {
-        await Page.Mouse.MoveAsync(from.X, from.Y);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(from.X + deltaX, from.Y + deltaY, new() { Steps = 10 });
-        await Page.Mouse.UpAsync();
-    }
+    private Task DragFromAsync((float X, float Y) from, float deltaX, float deltaY) =>
+        DragMouseAsync(from.X, from.Y, deltaX, deltaY, steps: 10);
 
     // Gets where the centre, a branch's text and a label are, as "x,y x,y x,y".
     private async Task<string> PositionsAsync()

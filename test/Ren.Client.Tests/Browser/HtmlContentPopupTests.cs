@@ -68,13 +68,8 @@ public class HtmlContentPopupTests : BrowserTest
     private async Task DragCornerAsync(float right, float down)
     {
         var handle = (await Page.Locator(Popup + " .ren-report-popup-window__resize-handle--bottom-right").BoundingBoxAsync())!;
-        var x = handle.X + handle.Width / 2;
-        var y = handle.Y + handle.Height / 2;
 
-        await Page.Mouse.MoveAsync(x, y);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(x + right, y + down, new() { Steps = 5 });
-        await Page.Mouse.UpAsync();
+        await DragMouseAsync(handle.X + handle.Width / 2, handle.Y + handle.Height / 2, right, down);
     }
 
     [TestMethod("enlarging a restored popup shows more of its HTML")]
