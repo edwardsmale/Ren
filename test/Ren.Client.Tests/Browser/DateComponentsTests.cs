@@ -64,4 +64,26 @@ public class DateComponentsTests : BrowserTest
 
         await Page.WaitForURLAsync(url => url.Contains("StartDate=2000-01-01"));
     }
+
+    [TestMethod("reloadsPage › changing the dates or a parameter reloads the page with them")]
+    [DataRow("""
+        visualisation => window.Ren.DateSelectorDateUpdater
+            .updateDateRange(visualisation, "2025-01-01", "2025-01-31")
+        """, "StartDate=2025-01-01&EndDate=2025-01-31")]
+    [DataRow("""
+        visualisation => window.Ren.ParametersModuleParameterUpdater
+            .updateParameter(visualisation, "Plot", "4")
+        """, "Plot=4")]
+    public async Task ReloadsPage_ChangingTheDatesOrAParameterReloadsThePageWithThem(string update, string query)
+    {
+        await Ren.OpenAsync("date-components/registered-defaults.html");
+
+        await Page.EvaluateAsync(update, new
+        {
+            containingReportUrl = new Uri(Page.Url).AbsolutePath,
+            reloadsPage = true
+        });
+
+        await Poll(() => Task.FromResult(Page.Url)).ToContain(query);
+    }
 }

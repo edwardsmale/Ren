@@ -6,23 +6,7 @@ Ren.ParametersModuleParameterUpdater = (() => {
 
     const updateParameter = (visualisation, key, value) => {
 
-        const url = Ren.UrlUtils.makeSiteRelativeUrl(visualisation.containingReportUrl);
-
-        // Retain any settingsName and isPreset parameters.
-        let newUrl = Ren.UrlUtils.mergeCurrentQueryStringSettingsParametersIntoUrl(url);
-
-        newUrl = Ren.UrlUtils.upsertQueryParameter(newUrl, key, value);
-        newUrl = Ren.TextUtils.removeTrailing(newUrl, "%23"); // Remove trailing encoded hash.
-
-        // Reloading the page would lose an embedded report, so only its report context reloads.
-        if (visualisation.reloadsPage && !visualisation.isInsideEmbeddedReport) {
-
-            location.href = newUrl;
-        }
-        else {
-
-            Ren.ReportContextUrlUpdater.updateReportUrl(newUrl, visualisation);
-        }
+        Ren.ReportUrlParametersUpdater.updateParameters(visualisation, { [key]: value });
     };
 
     const clearParameter = (visualisation, key) => {
