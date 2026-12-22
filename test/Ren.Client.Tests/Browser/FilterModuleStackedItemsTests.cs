@@ -36,16 +36,21 @@ public class FilterModuleStackedItemsTests : BrowserTest
         }
         """);
 
+    // Measures again until the layout is as expected, as it's fitted over a few frames.
+    private Task ExpectLayoutAsync(Action<Layout> expect) =>
+        ToPassAsync(async () => expect(await MeasureLayoutAsync()), 5000);
+
     [TestMethod("ScrollingItem_RoomForAllItsRows_ShowsThemAllBeneathTheItemAbove")]
     public async Task ScrollingItem_RoomForAllItsRows_ShowsThemAllBeneathTheItemAbove()
     {
         await OpenAtWindowHeightAsync(1080);
 
-        var layout = await MeasureLayoutAsync();
-
-        Expect(layout.BrandLeft).ToBe(layout.CategoryLeft);
-        Expect(layout.ScrollBoxHeight).ToBe(FullScrollBoxHeight);
-        Expect(layout.OverflowsDown).ToBe(false);
+        await ExpectLayoutAsync(layout =>
+        {
+            Expect(layout.BrandLeft).ToBe(layout.CategoryLeft);
+            Expect(layout.ScrollBoxHeight).ToBe(FullScrollBoxHeight);
+            Expect(layout.OverflowsDown).ToBe(false);
+        });
     }
 
     // Rather than taking a column of its own, out to the side of the popup, or overflowing the panel.
@@ -54,13 +59,14 @@ public class FilterModuleStackedItemsTests : BrowserTest
     {
         await OpenAtWindowHeightAsync(800);
 
-        var layout = await MeasureLayoutAsync();
-
-        Expect(layout.BrandLeft).ToBe(layout.CategoryLeft);
-        Expect(layout.ScrollBoxHeight).ToBeLessThan(FullScrollBoxHeight);
-        Expect(layout.ScrollBoxHeight).ToBeGreaterThan(FloorScrollBoxHeight);
-        Expect(layout.OverflowsDown).ToBe(false);
-        Expect(layout.OverflowsAcross).ToBe(false);
+        await ExpectLayoutAsync(layout =>
+        {
+            Expect(layout.BrandLeft).ToBe(layout.CategoryLeft);
+            Expect(layout.ScrollBoxHeight).ToBeLessThan(FullScrollBoxHeight);
+            Expect(layout.ScrollBoxHeight).ToBeGreaterThan(FloorScrollBoxHeight);
+            Expect(layout.OverflowsDown).ToBe(false);
+            Expect(layout.OverflowsAcross).ToBe(false);
+        });
     }
 
     [TestMethod("ScrollingItem_NoRoomForItsFloor_TakesAColumnOfItsOwn")]
@@ -68,9 +74,10 @@ public class FilterModuleStackedItemsTests : BrowserTest
     {
         await OpenAtWindowHeightAsync(420);
 
-        var layout = await MeasureLayoutAsync();
-
-        Expect(layout.BrandLeft).ToBeGreaterThan(layout.CategoryLeft);
-        Expect(layout.ScrollBoxHeight).ToBeGreaterThanOrEqual(FloorScrollBoxHeight);
+        await ExpectLayoutAsync(layout =>
+        {
+            Expect(layout.BrandLeft).ToBeGreaterThan(layout.CategoryLeft);
+            Expect(layout.ScrollBoxHeight).ToBeGreaterThanOrEqual(FloorScrollBoxHeight);
+        });
     }
 }

@@ -141,6 +141,35 @@ public abstract partial class BrowserTest
     }
 
     /// <summary>
+    /// Presses the mouse at a point and moves it by the given distances straight away, by
+    /// dispatching the events together, so that a busy machine can't make it a hold.
+    /// ReleaseMouseAsync lets go of it.
+    /// </summary>
+    protected Task PressAndMoveAtOnceAsync(float x, float y, float deltaX, float deltaY) => Page.EvaluateAsync("""
+        ([x, y, deltaX, deltaY]) => {
+
+            const target = document.elementFromPoint(x, y);
+            const at = (clientX, clientY) => ({ bubbles: true, cancelable: true, button: 0, buttons: 1, clientX, clientY });
+
+            target.dispatchEvent(new PointerEvent("pointerdown", at(x, y)));
+            target.dispatchEvent(new MouseEvent("mousedown", at(x, y)));
+            target.dispatchEvent(new PointerEvent("pointermove", at(x + deltaX, y + deltaY)));
+            target.dispatchEvent(new MouseEvent("mousemove", at(x + deltaX, y + deltaY)));
+        }
+        """, new double[] { x, y, deltaX, deltaY });
+
+    /// <summary>
+    /// Lets go of the mouse pressed by PressAndMoveAtOnceAsync.
+    /// </summary>
+    protected Task ReleaseMouseAsync() => Page.EvaluateAsync("""
+        () => {
+
+            document.body.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+            document.body.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+        }
+        """);
+
+    /// <summary>
     /// Gets the report's saved settings as JSON.stringify writes them.
     /// </summary>
     protected async Task<string> SavedSettingsTextAsync() => Stringify(await Ren.SavedSettingsAsync());

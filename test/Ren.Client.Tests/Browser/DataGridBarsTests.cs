@@ -358,8 +358,13 @@ public class DataGridBarsTests : BrowserTest
         var before = await StatBarBoxAsync();
         var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
 
-        await DragAsync(box.X + box.Width / 2, box.Y + box.Height / 2, -150, -100, false);
+        await PressAndMoveAtOnceAsync(box.X + box.Width / 2, box.Y + box.Height / 2, -150, -100);
+
+        // Longer than the bar is held for to be picked up.
         await Page.WaitForTimeoutAsync(400);
+
+        Expect(await Page.EvaluateAsync<string>("() => document.body.style.cursor")).ToBe("");
+        await ReleaseMouseAsync();
 
         Expect(await StatBarBoxAsync()).ToEqual(before);
     }

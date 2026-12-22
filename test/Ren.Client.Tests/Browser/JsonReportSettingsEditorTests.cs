@@ -46,6 +46,16 @@ public class JsonReportSettingsEditorTests : BrowserTest
     {
         await Ren.OpenAsync(Fixture);
 
+        // Stops the window checking every two seconds, so it's the change's message that shows it.
+        await Page.EvaluateAsync("""
+            () => {
+
+                const setInterval = window.setInterval;
+
+                window.setInterval = (callback, delay) => delay === 2000 ? 0 : setInterval(callback, delay);
+            }
+            """);
+
         await OpenJsonSettingsAsync();
 
         await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(await CurrentSettingsAsync());
@@ -56,10 +66,7 @@ public class JsonReportSettingsEditorTests : BrowserTest
 
         Expect(expected).ToContain(OrderCountSummed);
 
-        // Sooner than the window's first check, so it's the change's message that shows it.
-        await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(
-            expected,
-            new() { Timeout = 1000 });
+        await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(expected);
     }
 
     // A change that sends no message is shown when the window next checks.

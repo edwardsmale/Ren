@@ -316,8 +316,8 @@ public class TabbedModuleTests : BrowserTest
     private async Task<string> TabHeadersAsync(Module module) =>
         string.Join(", ", (await ModuleTabInfoAsync(module.VisualisationGuid)).Headers);
 
-    // Opens a module of three tabs and presses the mouse button on the header of the first.
-    private async Task<Module> OpenAndPressFirstTabAsync()
+    // Opens a module of three tabs, with the second selected.
+    private async Task<Module> OpenThreeTabsAsync()
     {
         await Ren.OpenAsync(HostFixture);
 
@@ -325,6 +325,13 @@ public class TabbedModuleTests : BrowserTest
 
         await QaAsync("selectTab", module.VisualisationGuid, 1);
 
+        return module;
+    }
+
+    // Opens a module of three tabs and presses the mouse button on the header of the first.
+    private async Task<Module> OpenAndPressFirstTabAsync()
+    {
+        var module = await OpenThreeTabsAsync();
         var header = await TabHeaderBoxAsync(module, 0);
 
         await Page.Mouse.MoveAsync(header.X + 5, header.Y + header.Height / 2);
@@ -395,15 +402,17 @@ public class TabbedModuleTests : BrowserTest
     [TestMethod("a tab moved before it's been held for long enough isn't picked up")]
     public async Task ATabMovedBeforeItsBeenHeldForLongEnoughIsntPickedUp()
     {
-        var module = await OpenAndPressFirstTabAsync();
+        var module = await OpenThreeTabsAsync();
+        var first = await TabHeaderBoxAsync(module, 0);
+        var last = await TabHeaderBoxAsync(module, 2);
 
-        await MoveToLastTabAsync(module);
+        await PressAndMoveAtOnceAsync(first.X + 5, first.Y + first.Height / 2, last.X + last.Width - first.X - 8, 0);
 
         // Longer than a tab is held for to be picked up.
         await Page.WaitForTimeoutAsync(700);
 
         await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(0);
-        await Page.Mouse.UpAsync();
+        await ReleaseMouseAsync();
         Expect(await TabHeadersAsync(module)).ToBe("Tab 1, Tab 2, Tab 3");
     }
 }

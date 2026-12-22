@@ -158,11 +158,10 @@ public class RelativePositionTests : BrowserTest
     [TestMethod("a popup positioned relative to a corner isn't seen to move as the other settles")]
     public async Task PopupIsNotSeenToMoveAsTheOtherSettles()
     {
-        // Records where the window is in each frame in which it can be seen, for the first two
-        // seconds, over which the grid's stat bar renders after the grid, making it taller.
+        // Records where the window is in each frame in which it can be seen, including while the
+        // grid's stat bar renders after the grid, making it taller.
         await Page.AddInitScriptAsync("""
             window.relativePositionTops = [];
-            const start = performance.now();
             const record = () => {
                 const popupWindow = document.querySelector(".ren-report-popup-window");
                 if (popupWindow &&
@@ -172,7 +171,7 @@ public class RelativePositionTests : BrowserTest
                         window.relativePositionTops.push(top);
                     }
                 }
-                if (performance.now() - start < 2000) requestAnimationFrame(record);
+                requestAnimationFrame(record);
             };
             requestAnimationFrame(record);
             """);
