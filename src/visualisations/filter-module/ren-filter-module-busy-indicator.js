@@ -16,6 +16,11 @@ Ren.FilterModule_BusyIndicator = (s) => {
     // How many checks in a row must find nothing running before the update counts as finished.
     const QUIET_CHECKS_NEEDED = 2;
 
+    // How many checks in a row must find nothing queued before the update counts as finished
+    // however long the gaps between them, as a slow page's frames can all be further apart than
+    // LONG_TASK_MS.
+    const IDLE_CHECKS_NEEDED = 10;
+
     // By control key, as a re-render replaces the control an update is still under way for.
     const busyControls = new Map(); // { startTime, spinner, runCount }
 
@@ -57,21 +62,25 @@ Ren.FilterModule_BusyIndicator = (s) => {
         requestAnimationFrame(() => setTimeout(callback, 0));
     };
 
-    // Waits for the page to catch up: no messages queued and no long task between frames.
+    // Waits for the page to catch up: no messages or redraws queued, and no long task between
+    // frames, unless nothing has been queued for a while.
     const whenSettled = (callback) => {
 
         let quietChecks = 0;
+        let idleChecks = 0;
         let lastCheckTime = performance.now();
 
         const check = () => {
 
             const now = performance.now();
-            const isQuiet = Ren.MessageBus.isIdle() && now - lastCheckTime < LONG_TASK_MS;
+            const isIdle = Ren.MessageBus.isIdle() && Ren.InViewFirstQueue.isIdle();
+            const isQuiet = isIdle && now - lastCheckTime < LONG_TASK_MS;
 
             lastCheckTime = now;
             quietChecks = isQuiet ? quietChecks + 1 : 0;
+            idleChecks = isIdle ? idleChecks + 1 : 0;
 
-            if (quietChecks >= QUIET_CHECKS_NEEDED) {
+            if (quietChecks >= QUIET_CHECKS_NEEDED || idleChecks >= IDLE_CHECKS_NEEDED) {
 
                 callback();
                 return;

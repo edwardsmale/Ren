@@ -84,8 +84,16 @@ Ren.InViewFirstQueue = (() => {
         scheduleRun(true);
     };
 
+    /**
+     * Gets a value indicating whether no work is waiting to run.
+     *
+     * @returns {boolean}
+     */
+    const isIdle = () => inView.length === 0 && outOfView.length === 0;
+
     return {
         add,
+        isIdle,
         isInView
     };
 })();

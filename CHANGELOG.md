@@ -25,6 +25,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add "Colours..." and "Effects..." to a mind map's menu, as on a chart's, to recolour its branches in a colour scheme and change their hue, brightness and so on.
 - Close the open context menu, or else the most recently opened popup, when Escape is pressed.
 - Add the `disableCloseOnEscape` visualisation setting, which a visualisation type can also set for all its visualisations, so Escape doesn't close its popup.
+- Stop a filter's spinner staying after the filter has been applied, where the page is slow to draw.
 
 ## 2.5.0 (2026-12-15)
 
