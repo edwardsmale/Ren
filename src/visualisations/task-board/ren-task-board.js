@@ -45,15 +45,7 @@ Ren.CreateTaskBoard = (_tabularData, visualisation) => {
         element.classList.add("ren-task-board--read-only");
     }
 
-    if (visualisation.moduleCssClass) {
-
-        const cssClasses = visualisation.moduleCssClass.split(" ");
-
-        for (let index = 0; index < cssClasses.length; index++) {
-
-            if (cssClasses[index]) element.classList.add(cssClasses[index]);
-        }
-    }
+    Ren.HtmlUtils.addClass(element, visualisation.moduleCssClass);
 
     const getLaneHeadingWidth = () =>
         visualisation.laneHeadingWidth || "var(--ren-task-board-lane-heading-width, 11rem)";

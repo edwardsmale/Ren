@@ -20,14 +20,7 @@ Ren.CreateFormatFunctionContentModule = (tabularData, visualisation, rows) => {
     const module = document.createElement("div");
     module.classList.add("ren-format-function-content-module");
 
-    if (visualisation.moduleCssClass) {
-
-        const split = visualisation.moduleCssClass.split(" ");
-        split.forEach((cssClass) => {
-
-            module.classList.add(cssClass);
-        });
-    }
+    Ren.HtmlUtils.addClass(module, visualisation.moduleCssClass);
 
     const formatFunction = Ren.ArrayUtils.ensureArray(Ren.FormatFunctions.createFunction(
         { name: visualisation.formatFunction },

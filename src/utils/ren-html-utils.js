@@ -212,7 +212,7 @@ Ren.HtmlUtils = (() => {
     /**
      * Adds a class name, a space-separated list of them, or a (nested) array of either.
      */
-    const addClassValue = (element, val) => {
+    const addClass = (element, val) => {
 
         if (typeof val === "string") {
 
@@ -224,7 +224,7 @@ Ren.HtmlUtils = (() => {
                     if (classes[ci]) element.classList.add(classes[ci]);
                 }
             }
-            else {
+            else if (val) {
 
                 element.classList.add(val);
             }
@@ -233,7 +233,7 @@ Ren.HtmlUtils = (() => {
 
             for (let i = 0; i < val.length; i++) {
 
-                addClassValue(element, val[i]);
+                addClass(element, val[i]);
             }
         }
     };
@@ -242,7 +242,7 @@ Ren.HtmlUtils = (() => {
 
         for (let i = 0; i < arguments.length; i++) {
 
-            addClassValue(this, arguments[i]);
+            addClass(this, arguments[i]);
         }
         return this;
     }
@@ -713,6 +713,7 @@ Ren.HtmlUtils = (() => {
     };
 
     return {
+        addClass,
         append,
         appendHTML,
         create,

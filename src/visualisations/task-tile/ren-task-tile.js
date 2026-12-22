@@ -541,15 +541,7 @@ Ren.CreateTaskTile = (_tabularData, visualisation) => {
         action: () => setStatus(status)
     });
 
-    if (visualisation.moduleCssClass) {
-
-        const cssClasses = visualisation.moduleCssClass.split(" ");
-
-        for (let i = 0; i < cssClasses.length; i++) {
-
-            if (cssClasses[i]) element.classList.add(cssClasses[i]);
-        }
-    }
+    Ren.HtmlUtils.addClass(element, visualisation.moduleCssClass);
 
     showDetails();
     showText();

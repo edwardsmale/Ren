@@ -16,15 +16,7 @@ Ren.CreateLinkTile = (_tabularData, visualisation) => {
     // edit.
     const isEditable = !Ren.UrlContext.isDownloadedReport();
 
-    if (visualisation.moduleCssClass) {
-
-        const cssClasses = visualisation.moduleCssClass.split(" ");
-
-        for (let i = 0; i < cssClasses.length; i++) {
-
-            if (cssClasses[i]) element.classList.add(cssClasses[i]);
-        }
-    }
+    Ren.HtmlUtils.addClass(element, visualisation.moduleCssClass);
 
     const showTile = () => {
 

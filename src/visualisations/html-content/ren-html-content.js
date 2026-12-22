@@ -7,15 +7,7 @@ Ren.CreateHtmlContent = (_tabularData, visualisation) => {
     const htmlContent = document.createElement("div");
     htmlContent.classList.add("ren-html-content");
 
-    if (visualisation.moduleCssClass) {
-
-        const cssClasses = visualisation.moduleCssClass.split(" ");
-
-        for (let i = 0; i < cssClasses.length; i++) {
-
-            if (cssClasses[i]) htmlContent.classList.add(cssClasses[i]);
-        }
-    }
+    Ren.HtmlUtils.addClass(htmlContent, visualisation.moduleCssClass);
 
     Ren.HtmlUtils.setHTML(htmlContent, visualisation.contentHtml);
 

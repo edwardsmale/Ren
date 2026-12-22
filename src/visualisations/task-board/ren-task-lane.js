@@ -24,15 +24,7 @@ Ren.CreateTaskLane = (_tabularData, visualisation) => {
     // edit.
     const isEditable = !Ren.UrlContext.isDownloadedReport();
 
-    if (visualisation.moduleCssClass) {
-
-        const cssClasses = visualisation.moduleCssClass.split(" ");
-
-        for (let index = 0; index < cssClasses.length; index++) {
-
-            if (cssClasses[index]) element.classList.add(cssClasses[index]);
-        }
-    }
+    Ren.HtmlUtils.addClass(element, visualisation.moduleCssClass);
 
     const showHeading = () => {
 

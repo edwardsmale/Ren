@@ -15,14 +15,7 @@ Ren.CreateContentModule = (tabularData, visualisation) => {
     const contentModule = document.createElement("div");
     contentModule.classList.add("ren-content-module");
 
-    if (visualisation.moduleCssClass) {
-
-        const split = visualisation.moduleCssClass.split(" ");
-        split.forEach((cssClass) => {
-
-            contentModule.classList.add(cssClass);
-        });
-    }
+    Ren.HtmlUtils.addClass(contentModule, visualisation.moduleCssClass);
 
     const formatFunction = Ren.ArrayUtils.ensureArray(Ren.FormatFunctions.createFunction(
         { html: visualisation.formatFunction },
