@@ -78,6 +78,64 @@ public class TileGroupsTests : BrowserTest
         await Poll(GetSavedTilesAsync).ToContain("Brand Sales 2 /BrandSalesByMonth");
     }
 
+    // Gets a saved visualisation's property, or null where it's left out.
+    private Task<string?> GetSavedPropertyAsync(string visualisationTypeName, string propertyName) =>
+        Page.EvaluateAsync<string?>("""
+            ([visualisationTypeName, propertyName]) => window.Ren.ReportSerializer
+                .getReportSettingsObject(false)
+                .visualisations
+                .find(visualisation => visualisation.visualisationTypeName === visualisationTypeName)
+                [propertyName] ?? null
+            """, new[] { visualisationTypeName, propertyName });
+
+    [TestMethod("a link tile's link is trimmed, and removed when it's cleared")]
+    public async Task ALinkTilesLinkIsTrimmedAndRemovedWhenItsCleared()
+    {
+        await Ren.OpenAsync("tile-groups.html");
+
+        var input = Page.Locator(".qa-ren-text-editor-input");
+
+        await GetTile("Brand Sales").ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#link-tile-edit-url").ClickAsync();
+        await Expect(input).ToHaveValueAsync("/BrandSales");
+        await input.FillAsync("  /BrandSalesByMonth  ");
+        await input.PressAsync("Enter");
+        await Poll(GetSavedTilesAsync).ToContain("Brand Sales 2 /BrandSalesByMonth");
+
+        await GetTile("Brand Sales").ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#link-tile-edit-url").ClickAsync();
+        await input.FillAsync("   ");
+        await input.PressAsync("Enter");
+        await Poll(GetSavedTilesAsync).ToContain("Brand Sales 2");
+        await Expect(GetTile("Brand Sales").Locator(".ren-link-tile__link"))
+            .Not.ToHaveAttributeAsync("href", new Regex(".*"));
+    }
+
+    [TestMethod("a tile group's heading is edited from its menu, and removed when it's cleared")]
+    public async Task ATileGroupsHeadingIsEditedFromItsMenuAndRemovedWhenItsCleared()
+    {
+        await Ren.OpenAsync("tile-groups.html");
+
+        var heading = Page.Locator(".ren-tile-group__subheading");
+        var input = Page.Locator(".qa-ren-text-editor-input");
+
+        await heading.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#tile-group-edit-subheading").ClickAsync();
+        await Expect(input).ToHaveValueAsync("reports");
+        await input.FillAsync("  links ");
+        await input.PressAsync("Enter");
+        await Expect(heading).ToHaveTextAsync("links");
+        await Poll(() => GetSavedPropertyAsync("TileGroup", "subheading")).ToBe("links");
+
+        await heading.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#tile-group-edit-subheading").ClickAsync();
+        await input.FillAsync(" ");
+        await input.PressAsync("Enter");
+        await Expect(heading).ToHaveTextAsync("");
+        await Poll(() => GetSavedPropertyAsync("TileGroup", "subheading")).ToBe(null);
+        await Expect(Page.Locator(".ren-tile-group__title")).ToHaveTextAsync("Merchandising");
+    }
+
     // Gets the titles of the saved link tiles that open in a new tab.
     private Task<string[]> GetSavedNewTabTitlesAsync() => Page.EvaluateAsync<string[]>("""
         () => window.Ren.ReportSerializer

@@ -442,25 +442,6 @@ Ren.CreateTaskTile = (_tabularData, visualisation) => {
         notifyChanged();
     };
 
-    /**
-     * Sets one of the task's text properties, removing it when it is cleared.
-     */
-    const setProperty = (propertyName, value) => {
-
-        const trimmedValue = value.trim();
-
-        if (trimmedValue) {
-            visualisation[propertyName] = trimmedValue;
-        }
-        else {
-
-            delete visualisation[propertyName];
-        }
-
-        showDetails();
-        notifyChanged();
-    };
-
     const setSize = (size) => {
 
         visualisation.taskSize = size;
@@ -482,14 +463,14 @@ Ren.CreateTaskTile = (_tabularData, visualisation) => {
 
     const openPropertyEditor = (title, propertyName) => {
 
-        Ren.CreateOkCancelTextEditorPopupWindow(
+        Ren.TextPropertyEditor.open(
             getPopupTitle(title),
-            (value) => setProperty(propertyName, value),
-            {
-                initialText: visualisation[propertyName] ?? "",
-                multiline: false,
-                width: 400,
-                height: 110
+            visualisation,
+            propertyName,
+            () => {
+
+                showDetails();
+                notifyChanged();
             }
         );
     };

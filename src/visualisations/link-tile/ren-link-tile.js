@@ -54,20 +54,7 @@ Ren.CreateLinkTile = (_tabularData, visualisation) => {
         element.classList.toggle("ren-link-tile--without-link", !visualisation.url);
     };
 
-    /**
-     * Sets one of the tile's properties, removing it when it is cleared.
-     */
-    const setProperty = (propertyName, value) => {
-
-        const trimmedValue = value.trim();
-
-        if (trimmedValue) {
-            visualisation[propertyName] = trimmedValue;
-        }
-        else {
-
-            delete visualisation[propertyName];
-        }
+    const showChange = () => {
 
         showTile();
 
@@ -78,15 +65,11 @@ Ren.CreateLinkTile = (_tabularData, visualisation) => {
         section: "Link tile",
         text: text,
         id: id,
-        action: () => Ren.CreateOkCancelTextEditorPopupWindow(
+        action: () => Ren.TextPropertyEditor.open(
             text.replace("...", "") + " - " + (visualisation.title ?? "link tile"),
-            (value) => setProperty(propertyName, value),
-            {
-                initialText: visualisation[propertyName] ?? "",
-                multiline: false,
-                width: 400,
-                height: 110
-            }
+            visualisation,
+            propertyName,
+            showChange
         )
     });
 
@@ -100,9 +83,7 @@ Ren.CreateLinkTile = (_tabularData, visualisation) => {
             visualisation.openInNewTab = true;
         }
 
-        showTile();
-
-        Ren.Messages.Events.visualisationSettingsChanged.notify(visualisation);
+        showChange();
     };
 
     const isArchived = () => visualisation.containerSlot === Ren.CreateTileGroup.ARCHIVED_SLOT;

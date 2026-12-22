@@ -541,40 +541,21 @@ Ren.CreateTaskBoard = (_tabularData, visualisation) => {
         partElement.classList.toggle(EMPTY_CLASS_NAME, !value);
     };
 
-    /**
-     * Sets a column's heading or subheading, removing it when it is cleared.
-     */
-    const setColumnProperty = (column, propertyName, value, partElement) => {
-
-        const trimmedValue = value.trim();
-
-        if (trimmedValue) {
-            column[propertyName] = trimmedValue;
-        }
-        else {
-
-            delete column[propertyName];
-        }
-
-        showPart(partElement, column[propertyName]);
-
-        Ren.Messages.Events.visualisationSettingsChanged.notify(visualisation);
-    };
-
     const addColumnMenuItem = (column, partElement, text, id, propertyName) => {
 
         Ren.AddContextMenuItems(partElement, () => [{
             section: "Task board",
             text: text,
             id: id,
-            action: () => Ren.CreateOkCancelTextEditorPopupWindow(
+            action: () => Ren.TextPropertyEditor.open(
                 text.replace("...", ""),
-                (value) => setColumnProperty(column, propertyName, value, partElement),
-                {
-                    initialText: column[propertyName] ?? "",
-                    multiline: false,
-                    width: 400,
-                    height: 110
+                column,
+                propertyName,
+                () => {
+
+                    showPart(partElement, column[propertyName]);
+
+                    Ren.Messages.Events.visualisationSettingsChanged.notify(visualisation);
                 }
             )
         }]);

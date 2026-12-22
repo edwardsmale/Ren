@@ -51,20 +51,7 @@ Ren.CreateTileGroup = (_tabularData, visualisation) => {
         showPart(subheadingElement, visualisation.subheading);
     };
 
-    /**
-     * Sets the heading or subheading, removing it when it is cleared.
-     */
-    const setProperty = (propertyName, value) => {
-
-        const trimmedValue = value.trim();
-
-        if (trimmedValue) {
-            visualisation[propertyName] = trimmedValue;
-        }
-        else {
-
-            delete visualisation[propertyName];
-        }
+    const showChange = () => {
 
         showHeadings();
 
@@ -77,15 +64,11 @@ Ren.CreateTileGroup = (_tabularData, visualisation) => {
             section: "Tile group",
             text: text,
             id: id,
-            action: () => Ren.CreateOkCancelTextEditorPopupWindow(
+            action: () => Ren.TextPropertyEditor.open(
                 text.replace("...", ""),
-                (value) => setProperty(propertyName, value),
-                {
-                    initialText: visualisation[propertyName] ?? "",
-                    multiline: false,
-                    width: 400,
-                    height: 110
-                }
+                visualisation,
+                propertyName,
+                showChange
             )
         }]);
     };

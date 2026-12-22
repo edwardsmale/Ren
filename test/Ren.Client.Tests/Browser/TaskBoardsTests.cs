@@ -486,6 +486,63 @@ public class TaskBoardsTests : BrowserTest
         Expect(column).ToBe("""{"heading":"Later","id":"next"}""");
     }
 
+    [TestMethod("a column's subheading is removed when it's cleared")]
+    public async Task AColumnsSubheadingIsRemovedWhenItsCleared()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var subheading = Page.Locator(".ren-task-board__subheading").First;
+        var input = Page.Locator(".qa-ren-text-editor-input");
+
+        await subheading.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#task-board-edit-subheading").ClickAsync();
+        await Expect(input).ToHaveValueAsync("self-contained");
+        await input.FillAsync("  ");
+        await input.PressAsync("Enter");
+
+        await Expect(subheading).ToHaveTextAsync("");
+
+        Expect(await Page.EvaluateAsync<bool>("""
+            () => "subheading" in window.Ren.ReportSerializer
+                .getReportSettingsObject(false)
+                .visualisations
+                .find(visualisation => visualisation.visualisationId === "board")
+                .columns[0]
+            """)).ToBe(false);
+    }
+
+    [TestMethod("a task's title is edited from its menu, and removed when it's cleared")]
+    public async Task ATasksTitleIsEditedFromItsMenuAndRemovedWhenItsCleared()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var title = GetTile("A").Locator(".ren-task-tile__title");
+        var input = Page.Locator(".qa-ren-text-editor-input");
+
+        Task<string?> GetSavedTitleAsync() => Page.EvaluateAsync<string?>("""
+            () => window.Ren.ReportSerializer
+                .getReportSettingsObject(false)
+                .visualisations
+                .find(visualisation => visualisation.taskId === "A")
+                .taskTitle ?? null
+            """);
+
+        await title.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#task-tile-edit-title").ClickAsync();
+        await Expect(input).ToHaveValueAsync("Containers");
+        await input.FillAsync("  Nested containers ");
+        await input.PressAsync("Enter");
+        await Expect(title).ToHaveTextAsync("Nested containers");
+        await Poll(GetSavedTitleAsync).ToBe("Nested containers");
+
+        await title.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#task-tile-edit-title").ClickAsync();
+        await input.FillAsync(" ");
+        await input.PressAsync("Enter");
+        await Expect(title).ToHaveTextAsync("");
+        await Poll(GetSavedTitleAsync).ToBe(null);
+    }
+
     [TestMethod("a status is set from the tile's status menu")]
     [DataRow("Tentative", "tentative", "Tentative")]
     [DataRow("AwaitingInput", "awaiting-input", "Awaiting input")]

@@ -114,16 +114,7 @@ Ren.MindMapEditing = (map) => {
      */
     const openStylesEditor = (title, owner, propertyName) => {
 
-        openTextEditor(title, owner[propertyName], (styles) => {
-
-            if (styles) {
-                owner[propertyName] = styles;
-            }
-            else {
-
-                delete owner[propertyName];
-            }
-        });
+        Ren.TextPropertyEditor.open(title, owner, propertyName, change);
     };
 
     /**
