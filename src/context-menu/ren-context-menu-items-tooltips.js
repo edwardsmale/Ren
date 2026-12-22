@@ -176,34 +176,5 @@ Ren.ContextMenuItems_Tooltips = (dataGroupingSettings, tabularData) => {
 
 /**
  * Opens the function editor on a tooltip function.
- *
- * @param {Function} setFunction - (code), called as the code is saved.
- * @param {Function} restoreFunction - Puts back the original function.  Template parameter changes
- *     change the tooltips as they are made, so Cancel calls this.
- * @param {object} tabularData - The grid's data, whose columns the editor suggests.
  */
-Ren.TooltipFunctionEditor = (() => {
-
-    const NEW_FUNCTION_TEMPLATE = "return value;";
-
-    const open = (title, originalFunction, setFunction, restoreFunction, tabularData) => {
-
-        Ren.Messages.Requests.functionEditorWindow.notify(
-            () => originalFunction || NEW_FUNCTION_TEMPLATE,
-            setFunction,
-            null,
-            null,
-            {
-                centred: true,
-                parameterSet: "tooltip",
-                title,
-                restoreFunction,
-                autoComplete: { tabularData }
-            }
-        );
-    };
-
-    return {
-        open
-    };
-})();
+Ren.TooltipFunctionEditor = Ren.CellFunctionEditor("tooltip", "return value;");

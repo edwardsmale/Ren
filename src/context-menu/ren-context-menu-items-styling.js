@@ -123,37 +123,11 @@ Ren.ContextMenuItems_Styling = (
 
 /**
  * Opens the function editor on a style function.
- *
- * @param {Function} setFunction - (code), called as the code is saved.
- * @param {Function} restoreFunction - Puts back the original function(s).  Template parameter
- *     changes restyle the grid as they are made, so Cancel calls this.
- * @param {object} tabularData - The grid's data, whose columns the editor suggests.
  */
-Ren.StyleFunctionEditor = (() => {
-
-    const NEW_FUNCTION_TEMPLATE = "return {\n    \"color\": value < 0 ? \"Red\" : null\n};";
-
-    const open = (title, originalFunction, setFunction, restoreFunction, tabularData) => {
-
-        Ren.Messages.Requests.functionEditorWindow.notify(
-            () => originalFunction || NEW_FUNCTION_TEMPLATE,
-            setFunction,
-            null,
-            null,
-            {
-                centred: true,
-                parameterSet: "style",
-                title,
-                restoreFunction,
-                autoComplete: { tabularData }
-            }
-        );
-    };
-
-    return {
-        open
-    };
-})();
+Ren.StyleFunctionEditor = Ren.CellFunctionEditor(
+    "style",
+    "return {\n    \"color\": value < 0 ? \"Red\" : null\n};"
+);
 
 /**
  * The column down-arrow menu's "Column cell style" item, whose style functions are set for the
