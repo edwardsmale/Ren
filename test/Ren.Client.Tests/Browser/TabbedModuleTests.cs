@@ -303,4 +303,107 @@ public class TabbedModuleTests : BrowserTest
 
         await Poll(async () => (await PopupInfoAsync(popupGuid)).Left).ToBeLessThanOrEqual(viewportWidth - 20);
     }
+
+    private const string DraggedTab = ".ren-tabbed-module__tab--dragging";
+
+    private Task<string[]> SavedTabHeadersAsync(Module module) => EvaluateAsync<string[]>("""
+        guid => window.Ren.VisualisationCollection
+            .getVisualisationByVisualisationGuid(guid)
+            .tabs
+            .map(tab => tab.headerHtml.replace(/<[^>]*>/g, ""))
+        """, module.VisualisationGuid);
+
+    private async Task<string> TabHeadersAsync(Module module) =>
+        string.Join(", ", (await ModuleTabInfoAsync(module.VisualisationGuid)).Headers);
+
+    // Opens a module of three tabs and presses the mouse button on the header of the first.
+    private async Task<Module> OpenAndPressFirstTabAsync()
+    {
+        await Ren.OpenAsync(HostFixture);
+
+        var module = await CreateModuleAsync(3);
+
+        await QaAsync("selectTab", module.VisualisationGuid, 1);
+
+        var header = await TabHeaderBoxAsync(module, 0);
+
+        await Page.Mouse.MoveAsync(header.X + 5, header.Y + header.Height / 2);
+        await Page.Mouse.DownAsync();
+
+        return module;
+    }
+
+    private async Task<Microsoft.Playwright.LocatorBoundingBoxResult> TabHeaderBoxAsync(Module module, int index) =>
+        (await Page.Locator("." + module.VisualisationGuid + " .ren-tabbed-module__tab-header")
+            .Nth(index)
+            .BoundingBoxAsync())!;
+
+    // Moves the mouse to the right of the module's last tab header's middle.
+    private async Task MoveToLastTabAsync(Module module)
+    {
+        var header = await TabHeaderBoxAsync(module, 2);
+
+        await Page.Mouse.MoveAsync(header.X + header.Width - 3, header.Y + header.Height / 2, new() { Steps = 5 });
+    }
+
+    [TestMethod("a tab held then dragged is moved, without being selected")]
+    public async Task ATabHeldThenDraggedIsMovedWithoutBeingSelected()
+    {
+        var module = await OpenAndPressFirstTabAsync();
+
+        await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(1);
+        await MoveToLastTabAsync(module);
+        await Page.Mouse.UpAsync();
+
+        await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(0);
+        await Poll(() => TabHeadersAsync(module)).ToBe("Tab 2, Tab 3, Tab 1");
+        Expect(await SavedTabHeadersAsync(module)).ToEqual(new[] { "Tab 2", "Tab 3", "Tab 1" });
+        Expect((await ModuleTabInfoAsync(module.VisualisationGuid)).SelectedIndex).ToBe(0);
+    }
+
+    [TestMethod("a tab held then released where it was isn't selected, but the next click selects it")]
+    public async Task ATabHeldThenReleasedWhereItWasIsntSelected()
+    {
+        var module = await OpenAndPressFirstTabAsync();
+
+        await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(1);
+        await Page.Mouse.UpAsync();
+
+        await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(0);
+        Expect((await ModuleTabInfoAsync(module.VisualisationGuid)).SelectedIndex).ToBe(1);
+
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.UpAsync();
+
+        await Poll(async () => (await ModuleTabInfoAsync(module.VisualisationGuid)).SelectedIndex).ToBe(0);
+    }
+
+    [TestMethod("Escape puts a dragged tab back")]
+    public async Task EscapePutsADraggedTabBack()
+    {
+        var module = await OpenAndPressFirstTabAsync();
+
+        await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(1);
+        await MoveToLastTabAsync(module);
+        await Page.Keyboard.PressAsync("Escape");
+        await Page.Mouse.UpAsync();
+
+        await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(0);
+        Expect(await TabHeadersAsync(module)).ToBe("Tab 1, Tab 2, Tab 3");
+    }
+
+    [TestMethod("a tab moved before it's been held for long enough isn't picked up")]
+    public async Task ATabMovedBeforeItsBeenHeldForLongEnoughIsntPickedUp()
+    {
+        var module = await OpenAndPressFirstTabAsync();
+
+        await MoveToLastTabAsync(module);
+
+        // Longer than a tab is held for to be picked up.
+        await Page.WaitForTimeoutAsync(700);
+
+        await Expect(Page.Locator(DraggedTab)).ToHaveCountAsync(0);
+        await Page.Mouse.UpAsync();
+        Expect(await TabHeadersAsync(module)).ToBe("Tab 1, Tab 2, Tab 3");
+    }
 }

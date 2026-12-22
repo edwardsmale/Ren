@@ -19,9 +19,6 @@
  */
 Ren.VisualisationContainerEditing = (() => {
 
-    const HOLD_DURATION_MS = 500;
-    const HOLD_MOVE_TOLERANCE_PX = 5;
-
     const DRAGGING_CLASS_NAME = "ren-container-child--dragging";
     const PAGE_DRAGGING_CLASS_NAME = "ren-container-child-dragging";
     const DROP_TARGET_CLASS_NAME = "ren-container-children--drop-target";
@@ -33,7 +30,6 @@ Ren.VisualisationContainerEditing = (() => {
 
     const setUpChildren = new WeakSet();
 
-    let pendingHold = null;
     let drag = null;
 
     const isEditable = () => !Ren.UrlContext.isDownloadedReport();
@@ -545,92 +541,26 @@ Ren.VisualisationContainerEditing = (() => {
         drag = null;
     };
 
-    const cancelPendingHold = () => {
-
-        if (!pendingHold) return;
-
-        clearTimeout(pendingHold.timer);
-        pendingHold = null;
-    };
-
     /**
-     * Swallows the click that follows dropping a child, so it isn't also a click on the child.
+     * Gets the child a pointerdown is on, or null if there isn't one to pick up.
      */
-    const suppressNextClick = () => {
+    const getChildByEvent = (event) => {
 
-        const suppress = (event) => {
-
-            event.stopPropagation();
-            event.preventDefault();
-            document.removeEventListener("click", suppress, true);
-        };
-
-        document.addEventListener("click", suppress, true);
-
-        setTimeout(() => document.removeEventListener("click", suppress, true), 0);
-    };
-
-    document.addEventListener("pointerdown", (event) => {
-
-        if (event.button !== 0 || drag || !isEditable()) return;
-
-        if (event.target.closest?.(INTERACTIVE_SELECTOR)) return;
+        if (!isEditable() || event.target.closest?.(INTERACTIVE_SELECTOR)) return null;
 
         const childElement = event.target.closest?.("[data-container-order]");
-        const child = childElement && getChildByElement(childElement);
 
-        if (!child || !setUpChildren.has(childElement)) return;
+        return childElement && setUpChildren.has(childElement)
+            ? getChildByElement(childElement)
+            : null;
+    };
 
-        cancelPendingHold();
-
-        pendingHold = {
-            startX: event.clientX,
-            startY: event.clientY,
-            timer: setTimeout(() => {
-
-                pendingHold = null;
-                startDrag(child);
-            }, HOLD_DURATION_MS)
-        };
-    });
-
-    document.addEventListener("pointermove", (event) => {
-
-        if (pendingHold) {
-
-            const movedX = Math.abs(event.clientX - pendingHold.startX);
-            const movedY = Math.abs(event.clientY - pendingHold.startY);
-
-            if (movedX > HOLD_MOVE_TOLERANCE_PX || movedY > HOLD_MOVE_TOLERANCE_PX) {
-                cancelPendingHold();
-            }
-
-            return;
-        }
-
-        if (!drag) return;
-
-        event.preventDefault();
-        updateDrag(event.clientX, event.clientY);
-    });
-
-    document.addEventListener("pointerup", () => {
-
-        cancelPendingHold();
-
-        if (!drag) return;
-
-        endDrag(true);
-        suppressNextClick();
-    });
-
-    document.addEventListener("pointercancel", () => {
-
-        cancelPendingHold();
-
-        if (drag) {
-            endDrag(false);
-        }
+    const holdToDrag = Ren.HoldToDrag({
+        getItem: getChildByEvent,
+        startDrag,
+        isDragging: () => !!drag,
+        updateDrag,
+        endDrag
     });
 
     const endShifting = (event) => {
@@ -646,25 +576,8 @@ Ren.VisualisationContainerEditing = (() => {
     // Stops the browser dragging a link or image itself, which would end the pointer's events.
     document.addEventListener("dragstart", (event) => {
 
-        if (pendingHold || drag) {
+        if (holdToDrag.isHeldOrDragging()) {
             event.preventDefault();
-        }
-    });
-
-    document.addEventListener("keydown", (event) => {
-
-        if (event.key !== "Escape" || !drag) return;
-
-        endDrag(false);
-    });
-
-    // A button released outside the window never reaches the document, so give up on the drag.
-    window.addEventListener("blur", () => {
-
-        cancelPendingHold();
-
-        if (drag) {
-            endDrag(false);
         }
     });
 

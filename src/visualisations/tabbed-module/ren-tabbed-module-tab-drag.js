@@ -9,10 +9,6 @@
  */
 Ren.TabbedModuleTabDrag = (() => {
 
-    const HOLD_DURATION_MS = 500;
-    const HOLD_MOVE_TOLERANCE_PX = 5;
-
-    let pendingHold = null;
     let drag = null;
 
     /**
@@ -39,14 +35,6 @@ Ren.TabbedModuleTabDrag = (() => {
         return guid
             ? Ren.VisualisationCollection.getVisualisationByVisualisationGuid(guid)
             : null;
-    };
-
-    const cancelPendingHold = () => {
-
-        if (!pendingHold) return;
-
-        clearTimeout(pendingHold.timer);
-        pendingHold = null;
     };
 
     const getTabHeader = (tabElement) =>
@@ -95,7 +83,7 @@ Ren.TabbedModuleTabDrag = (() => {
         }
     };
 
-    const startDrag = (tabElement, moduleElement) => {
+    const startDrag = ({ tabElement, moduleElement }) => {
 
         const tabs = getModuleTabs(moduleElement);
 
@@ -212,25 +200,6 @@ Ren.TabbedModuleTabDrag = (() => {
         }
     };
 
-    /**
-     * Swallows the click that follows releasing the mouse button, so dropping a tab does not
-     * also select it.
-     */
-    const suppressNextClick = () => {
-
-        const suppress = (event) => {
-
-            event.stopPropagation();
-            event.preventDefault();
-            document.removeEventListener("click", suppress, true);
-        };
-
-        document.addEventListener("click", suppress, true);
-
-        // A drop outside the header produces no click, so do not let the listener linger.
-        setTimeout(() => document.removeEventListener("click", suppress, true), 0);
-    };
-
     const endDrag = (commit) => {
 
         if (commit) {
@@ -245,85 +214,27 @@ Ren.TabbedModuleTabDrag = (() => {
         drag = null;
     };
 
-    document.addEventListener("pointerdown", (event) => {
-
-        if (event.button !== 0 || drag) return;
+    /**
+     * Gets the tab whose header a pointerdown is on, and its module, or null if it isn't on one.
+     */
+    const getTabByEvent = (event) => {
 
         const header = event.target.closest?.(".ren-tabbed-module__tab-header");
         const tabElement = header?.parentElement;
         const moduleElement = tabElement?.parentElement;
 
-        if (!tabElement?.classList.contains("ren-tabbed-module__tab")) return;
-        if (!moduleElement?.classList.contains("ren-tabbed-module")) return;
+        if (!tabElement?.classList.contains("ren-tabbed-module__tab")) return null;
+        if (!moduleElement?.classList.contains("ren-tabbed-module")) return null;
 
-        cancelPendingHold();
+        return { tabElement, moduleElement };
+    };
 
-        pendingHold = {
-            startX: event.clientX,
-            startY: event.clientY,
-            timer: setTimeout(() => {
-
-                pendingHold = null;
-                startDrag(tabElement, moduleElement);
-            }, HOLD_DURATION_MS)
-        };
-    });
-
-    document.addEventListener("pointermove", (event) => {
-
-        if (pendingHold) {
-
-            const movedX = Math.abs(event.clientX - pendingHold.startX);
-            const movedY = Math.abs(event.clientY - pendingHold.startY);
-
-            if (movedX > HOLD_MOVE_TOLERANCE_PX || movedY > HOLD_MOVE_TOLERANCE_PX) {
-                cancelPendingHold();
-            }
-
-            return;
-        }
-
-        if (!drag) return;
-
-        event.preventDefault();
-        updateDrag(event.clientX);
-    });
-
-    document.addEventListener("pointerup", () => {
-
-        cancelPendingHold();
-
-        if (!drag) return;
-
-        endDrag(true);
-        suppressNextClick();
-    });
-
-    document.addEventListener("pointercancel", () => {
-
-        cancelPendingHold();
-
-        if (drag) {
-            endDrag(false);
-        }
-    });
-
-    document.addEventListener("keydown", (event) => {
-
-        if (event.key !== "Escape" || !drag) return;
-
-        endDrag(false);
-        suppressNextClick();
-    });
-
-    // A button released outside the window never reaches the document, so give up on the drag.
-    window.addEventListener("blur", () => {
-
-        cancelPendingHold();
-
-        if (drag) {
-            endDrag(false);
-        }
+    Ren.HoldToDrag({
+        getItem: getTabByEvent,
+        startDrag,
+        isDragging: () => !!drag,
+        updateDrag,
+        endDrag
     });
 
     return {};
