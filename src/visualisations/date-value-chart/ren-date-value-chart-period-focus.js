@@ -155,6 +155,9 @@ Ren.DateValueChart_PeriodFocus = (() => {
 
         if (KEYS.indexOf(event.key) === -1) return;
 
+        // With no period highlighted, Escape is left to close the popup.
+        if (event.key === "Escape" && (props.focusedPeriodIndex ?? null) === null) return;
+
         const count = getRows(props).length;
         const index = getTargetIndex(props.focusedPeriodIndex ?? null, count, event.key);
 

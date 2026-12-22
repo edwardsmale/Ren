@@ -451,7 +451,11 @@ Ren.CreateTaskBoard = (_tabularData, visualisation) => {
 
         const onKeyDown = (event) => {
 
-            if (event.key === "Escape") endDrag(false);
+            if (event.key !== "Escape") return;
+
+            // Used here, so it doesn't also close a popup.
+            event.preventDefault();
+            endDrag(false);
         };
 
         const endDrag = (isCommitted) => {

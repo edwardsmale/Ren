@@ -394,7 +394,11 @@ Ren.PopupSelection = (() => {
 
     document.addEventListener("keydown", e => {
 
-        if (e.key === "Escape" && selectedWindows.length) clear();
+        if (e.key !== "Escape" || !selectedWindows.length) return;
+
+        // Used here, so it doesn't also close a popup.
+        e.preventDefault();
+        clear();
     });
 
     return {

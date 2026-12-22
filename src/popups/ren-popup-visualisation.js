@@ -174,6 +174,8 @@ Ren.ShowPopupVisualisation = (visualisation, container) => {
             disableWheelZoom: () => visualisation.disableZoom === true
                 || (visualisation.visualisationTypeName === "Chart"
                     && !Ren.DateValueChart_MultiChart.isMultiChart(visualisation)),
+            // Asked on each press, so changing the setting takes effect while the popup is open.
+            disableCloseOnEscape: () => visualisation.disableCloseOnEscape === true,
             onPopInChanged,
             place,
             allowOffscreen: true,

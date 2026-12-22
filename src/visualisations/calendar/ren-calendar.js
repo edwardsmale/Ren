@@ -784,12 +784,14 @@ Ren.CreateCalendar = (_tabularData, visualisation) => {
         renderMonths();
     });
 
-    Ren.Messages.Events.escapeKey.handle(() => {
+    Ren.Messages.Events.keyDown.handle((e) => {
 
         if (visualisation.isDestroyed) return false;
 
-        if (pickStart === null) return;
+        if (e.key !== "Escape" || pickStart === null) return;
 
+        // Used here, so it doesn't also close the calendar's popup.
+        e.preventDefault();
         pickStart = null;
         hoverDate = null;
 

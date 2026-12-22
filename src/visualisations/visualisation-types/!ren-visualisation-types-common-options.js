@@ -29,6 +29,12 @@ Ren.VisualisationTypes_CommonOptions = [{
     dataGroupingSettingsGroup: "String",
 
     /**
+     * When true, Escape doesn't close the visualisation's popup.  A type can set it in its
+     * defaultOptions for all of its visualisations, and a visualisation can set it for itself.
+     */
+    disableCloseOnEscape: "Boolean",
+
+    /**
      * When true, Ctrl + mouse wheel doesn't zoom the visualisation's popup, and a zoom saved for
      * it isn't restored.  A type that isn't generally to be zoomed can set it in its
      * defaultOptions for all of its visualisations, and a visualisation can set it for itself.
@@ -191,6 +197,7 @@ Ren.VisualisationTypes_CommonOptions = [{
 }];
 
 Ren.VisualisationTypes_CommonDefaultOptions = [{
+    disableCloseOnEscape: false,
     disableZoom: false,
     doNotSerializeIfPopup: false,
     effectBrightness: 100,

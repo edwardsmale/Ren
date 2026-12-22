@@ -1,5 +1,6 @@
 /**
- * Global next z-index for popup windows, and which popup window has focus.
+ * Global next z-index for popup windows, which popup window has focus, and the order they were
+ * opened in.
  */
 Ren.PopupWindowOrder = (() => {
 
@@ -102,6 +103,49 @@ Ren.PopupWindowOrder = (() => {
         focus(_window);
     };
 
+    let openedCount = 0;
+
+    // Kept on the popup rather than in a list here, which would keep closed windows alive.
+    const markOpened = (popup) => {
+
+        openedCount++;
+        popup.openedOrder = openedCount;
+    };
+
+    /**
+     * Gets a value indicating whether Escape can close the window.  One popped in is part of the
+     * page, and one in a tab not showing can't be seen to close.
+     */
+    const isClosableByEscape = (_window) => {
+
+        const popup = _window.popup;
+
+        return !!popup && popup.closesOnEscape() && !popup.isPoppedIn &&
+            _window.getClientRects().length > 0 &&
+            window.getComputedStyle(_window).visibility !== "hidden";
+    };
+
+    /**
+     * Closes the popup window opened last, of those Escape can close.
+     */
+    const closeLastOpened = () => {
+
+        let lastOpened = null;
+
+        document.querySelectorAll(".ren-report-popup-window").forEach(_window => {
+
+            if (!isClosableByEscape(_window)) return;
+
+            if (!lastOpened || _window.popup.openedOrder > lastOpened.openedOrder) {
+                lastOpened = _window.popup;
+            }
+        });
+
+        if (lastOpened) lastOpened.closeWindow(false);
+
+        return lastOpened !== null;
+    };
+
     document.addEventListener("mousedown", focusWindowContainingEventTarget, true);
     document.addEventListener("focusin", focusWindowContainingEventTarget, true);
 
@@ -111,6 +155,8 @@ Ren.PopupWindowOrder = (() => {
         raiseToDragLayer,
         endDrag,
         focus,
-        releaseFocus
+        releaseFocus,
+        markOpened,
+        closeLastOpened
     };
 })();

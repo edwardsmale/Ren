@@ -50,6 +50,8 @@
             verticalScrollbar: true,
             isVisibleInitially: true,
             closeWhenFocusLost: false,
+            // Asked on each press of Escape, whether it leaves the window open.
+            disableCloseOnEscape: () => false,
             // Called as the window starts to close, before the visualisations in it are destroyed.
             onClosing: null,
             onClose: null,
@@ -82,7 +84,7 @@
             popupReuseId: null,
             delayOpacityMs: null,
             // Fills the browser window, hiding the page's scroll bars, with no title bar, and can
-            // be neither moved nor resized, so only its content can close it.
+            // be neither moved nor resized, so only its content or Escape can close it.
             isFullScreen: false
         };
 
@@ -118,6 +120,7 @@
 
                 Ren.PopupWindowOrder.bringToFront(existing._window);
                 Ren.PopupWindowOrder.focus(existing._window);
+                Ren.PopupWindowOrder.markOpened(existing.popup);
 
                 // The window keeps its size, rather than taking the new content's initial one,
                 // until it is refitted to the new content.
@@ -282,6 +285,9 @@
         const popup = {
             closeWindow,
             isPoppedIn: false,
+            // A window the user is given no other way to close is left open.
+            closesOnEscape: () => !options.disableCloseOnEscape() &&
+                (options.showTitleBarButtons || options.closeWhenFocusLost || options.isFullScreen),
             showPopoutButton: options.showPopoutButton ?? false,
             resizePopupToFitDataGrid
         };
@@ -289,6 +295,7 @@
         // Held on the element so that a caller with only the element can close the window through
         // closeWindow rather than removing it from the DOM.
         _window.popup = popup;
+        Ren.PopupWindowOrder.markOpened(popup);
 
         const titleBar = Ren.PopupWindow_TitleBar(
             _window,

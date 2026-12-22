@@ -79,6 +79,26 @@ Ren.WebReports = (() => {
         });
     };
 
+    /**
+     * Closes the open context menu, or with none open the popup opened last, unless something else
+     * has used the key press, such as a drag it cancelled.
+     */
+    const handleEscape = (e) => {
+
+        // Holding the key down doesn't close one popup after another.
+        if (e.defaultPrevented || e.repeat || e.isComposing) return;
+
+        if (Ren.ContextMenuRenderer.isOpen()) {
+
+            Ren.ContextMenuRenderer.close();
+            e.preventDefault();
+        }
+        else if (Ren.PopupWindowOrder.closeLastOpened()) {
+
+            e.preventDefault();
+        }
+    };
+
     Ren.Messages.Events.pageLoaded.handle(() => {
 
         window.addEventListener("resize", () => {
@@ -102,7 +122,12 @@ Ren.WebReports = (() => {
             if (!Ren.EventScope.isKeyboardEventInScope(e)) return;
 
             Ren.Messages.Events.keyDown.notifyImmediately(e);
-            if (e.key === "Escape") Ren.Messages.Events.escapeKey.notify();
+
+            if (e.key === "Escape") {
+
+                Ren.Messages.Events.escapeKey.notify();
+                handleEscape(e);
+            }
 
             // Ctrl+S saves the report's settings in place of the browser saving the page, unless
             // the page has turned that off with the saveShortcut feature flag.

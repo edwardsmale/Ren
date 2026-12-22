@@ -245,6 +245,8 @@ Ren.CreateTaskLane = (_tabularData, visualisation) => {
             }
             else if (event.key === "Escape") {
 
+                // Used here, so it doesn't also close a popup.
+                event.preventDefault();
                 stopEditingHeading(false);
             }
         });

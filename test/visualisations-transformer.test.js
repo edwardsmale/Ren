@@ -50,6 +50,17 @@ describe("Ren.VisualisationsTransformer", () => {
         expect(chartDataGroupingSettings.groupings.entries[0].groupByColumnIndexes).toEqual([3]);
     });
 
+    test("transform_DisableCloseOnEscape_SavedOnlyWhenTrue", () => {
+
+        const transformWith = (properties) =>
+            transform({ visualisationTypeName: "Chart", ...properties });
+
+        expect(transformWith({}).hasOwnProperty("disableCloseOnEscape")).toBe(false);
+        expect(transformWith({ disableCloseOnEscape: false }).hasOwnProperty("disableCloseOnEscape"))
+            .toBe(false);
+        expect(transformWith({ disableCloseOnEscape: true }).disableCloseOnEscape).toBe(true);
+    });
+
     test("transform_MarkupOptionNames_LeftOut", () => {
 
         const transformed = transform({

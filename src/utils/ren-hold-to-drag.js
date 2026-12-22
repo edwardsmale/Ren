@@ -117,6 +117,8 @@ Ren.HoldToDrag = (handlers) => {
 
         if (event.key !== "Escape" || !isDragging()) return;
 
+        // Used here, so it doesn't also close a popup.
+        event.preventDefault();
         endDrag(false);
     });
 
