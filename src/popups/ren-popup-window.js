@@ -367,11 +367,6 @@
             contentScale = Ren.PopupWindow_ContentScale(_window, contentContainer, options);
         }
 
-        _window.classList.toggle(
-            "ren-report-popup-window--move-from-anywhere",
-            !!options.moveFromAnywhere
-        );
-
         // Caught before the content sees it, so the drag moves the window rather than doing what
         // pressing the mouse on the content would otherwise do.  The content's scroll bars are
         // left to scroll it, and a popped-in window stays where it is on the page.
@@ -1079,6 +1074,8 @@
             options.moveFromAnywhere = !!shouldMove;
             _window.classList.toggle("ren-report-popup-window--move-from-anywhere", !!shouldMove);
         };
+
+        popup.setMoveFromAnywhere(options.moveFromAnywhere);
 
         popup.hide = () => {
 
