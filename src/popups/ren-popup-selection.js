@@ -131,16 +131,17 @@ Ren.PopupSelection = (() => {
     const measureForDrag = (_window) => {
 
         const style = window.getComputedStyle(_window);
+        const rect = measure(_window);
 
         return {
             _window,
-            rect: measure(_window),
+            rect,
             styleLeft: parseFloat(style.left) || 0,
             styleTop: parseFloat(style.top) || 0,
 
             // A zoomed window's border box is bigger on screen than its style says.
-            scaleX: _window.offsetWidth ? _window.getBoundingClientRect().width / _window.offsetWidth : 1,
-            scaleY: _window.offsetHeight ? _window.getBoundingClientRect().height / _window.offsetHeight : 1
+            scaleX: _window.offsetWidth ? rect.width / _window.offsetWidth : 1,
+            scaleY: _window.offsetHeight ? rect.height / _window.offsetHeight : 1
         };
     };
 
