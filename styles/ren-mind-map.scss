@@ -45,10 +45,17 @@
         stroke-linecap: round;
     }
 
-    &__centre-outline
+    &__centre-background
     {
         fill: white;
+    }
+
+    // Over the centre's background, and dragged and right-clicked in its place.
+    &__centre-outline
+    {
+        fill: none;
         stroke-width: 4;
+        pointer-events: all;
     }
 
     &__centre

@@ -88,6 +88,21 @@ describe("MindMapBranches", () => {
         expect(Branches.getColour(branches(), "d")).toBe(Branches.PALETTE[1]);
     });
 
+    test("a main branch takes the colour scheme's colour for its place among them", () => {
+
+        const schemes = Branches.getColourSchemes();
+
+        expect(schemes.length).toBe(Ren.ColourSchemes.length);
+        expect(schemes[0].palette).toEqual(Branches.PALETTE);
+
+        for (let i = 0; i < schemes.length; i++) {
+
+            expect(Branches.getColour(branches(), "b", i)).toBe(schemes[i].palette[0]);
+            expect(Branches.getColour(branches(), "d", i)).toBe(schemes[i].palette[1]);
+            expect(Branches.getColour(branches(), "e", i)).toBe("#123456");
+        }
+    });
+
     test("a branch turned round goes to the other side, its line, set or not, and its bend too", () => {
 
         const turned = { x: -40, y: 30, bend: 12, side: "Left" };

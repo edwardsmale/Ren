@@ -424,6 +424,75 @@ public class MindMapTests : BrowserTest
         Expect(colour).ToBe("rgb(17, 34, 51)");
     }
 
+    // Gets one of the saved map's own properties, as a string.
+    private Task<string?> GetSavedMapPropertyAsync(string property) => Page.EvaluateAsync<string?>("""
+        (property) => {
+            const value = window.Ren.ReportSerializer.getReportSettingsObject(false).visualisations
+                .find(visualisation => visualisation.visualisationTypeName === "MindMap")[property];
+            return value === undefined || value === null ? null : String(value);
+        }
+        """, property);
+
+    private Task<string> BranchColourAsync(string id) => Page.EvaluateAsync<string>(
+        "(id) => getComputedStyle(document.querySelector(`g[data-branch-id='${id}']`)).color", id);
+
+    [TestMethod("a mind map's colour scheme is chosen from its menu, recolouring every branch")]
+    public async Task AMindMapsColourSchemeIsChosenFromItsMenu()
+    {
+        await OpenAsync();
+
+        // Held as long as a real click, so that the press is announced before the window opens.  It
+        // would otherwise count as a click outside the window, which closes it.
+        await Centre.ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator("#mind-map-colour-scheme").ClickAsync(new() { Delay = 100 });
+
+        var slider = Page.Locator(".qa-ren-colour-scheme-slider");
+
+        await Expect(Page.Locator(".ren-colour-scheme-popup__swatch")).ToHaveCountAsync(6);
+        await slider.FillAsync("1");
+
+        // Shown while the window is open: the Ocean scheme's first two colours, Pond giving up its
+        // own.
+        Expect(await BranchColourAsync("mint")).ToBe("rgb(3, 4, 94)");
+        Expect(await BranchColourAsync("fish")).ToBe("rgb(0, 119, 182)");
+
+        await slider.PressAsync("Enter");
+        await Expect(slider).ToHaveCountAsync(0);
+
+        await Poll(() => GetSavedMapPropertyAsync("colourScheme")).ToBe("1");
+        Expect(await GetSavedBranchPropertyAsync("Pond", "colour")).ToBeNull();
+    }
+
+    [TestMethod("a mind map's effects reach its branches and its centre's outline, and are kept")]
+    public async Task AMindMapsEffectsAreSetFromItsMenu()
+    {
+        await OpenAsync();
+
+        // Offered once, not again with the visualisation's own items.
+        await Centre.ClickAsync(new() { Button = MouseButton.Right });
+        await Expect(Page.Locator("#visualisation-effects")).ToHaveCountAsync(1);
+        await Page.Locator("#visualisation-effects").ClickAsync();
+
+        await Page.Locator(".js-ren-visualisation-effects-popup-input").Last.FillAsync("100");
+
+        Task<string[]> FiltersAsync() => Page.EvaluateAsync<string[]>("""
+            () => [
+                document.querySelector(".ren-mind-map__branch").parentNode,
+                document.querySelector(".ren-mind-map__centre-outline"),
+                document.querySelector(".ren-mind-map__centre-background")
+            ].map(element => element.style.filter)
+            """);
+
+        Expect(string.Join("|", await FiltersAsync())).ToBe("invert(100%)|invert(100%)|");
+        await Poll(() => GetSavedMapPropertyAsync("effectInvert")).ToBe("100");
+
+        // Kept as the map is drawn again.
+        await Page.Keyboard.PressAsync("Escape");
+        await DragAsync(Text("Roses"), 20, 10);
+
+        Expect(string.Join("|", await FiltersAsync())).ToBe("invert(100%)|invert(100%)|");
+    }
+
     [TestMethod("removing a branch with branches off it asks first, and removes them too")]
     public async Task RemovingABranchWithBranchesOffItAsksFirst()
     {

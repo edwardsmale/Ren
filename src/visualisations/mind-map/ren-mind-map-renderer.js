@@ -29,6 +29,20 @@ Ren.MindMapRenderer = (map) => {
         layOutBranches
     } = map.layout;
 
+    // The visualisation's effects reach the branches and the centre's outline, but not the centre's
+    // background, which its text is read against.
+    const effectsClassName = Ren.VisualisationEffects.EFFECTS_APPLY_CLASS_NAME;
+
+    const mapGroup = Ren.Svg.append(svg, "g", {});
+    const branchesGroup = Ren.Svg.append(mapGroup, "g", { "class": effectsClassName });
+    const centreBackground = Ren.Svg.append(mapGroup, "ellipse", {
+        "class": "ren-mind-map__centre-background"
+    });
+    const centreOutline = Ren.Svg.append(mapGroup, "ellipse", {
+        "class": "ren-mind-map__centre-outline " + effectsClassName,
+        stroke: CENTRE_OUTLINE_COLOUR
+    });
+
     let centreHtmlShown = null;
 
     const showCentre = () => {
@@ -162,17 +176,15 @@ Ren.MindMapRenderer = (map) => {
 
     const drawBranches = (centreRadii, outlines) => {
 
-        svg.textContent = "";
+        branchesGroup.textContent = "";
         svg.setAttribute("width", map.surfaceSize.width);
         svg.setAttribute("height", map.surfaceSize.height);
 
-        const group = Ren.Svg.create("g", {
-            transform: "translate(" + map.origin.x + " " + map.origin.y + ")"
-        });
+        mapGroup.setAttribute("transform", "translate(" + map.origin.x + " " + map.origin.y + ")");
 
         map.layouts.forEach((layout, id) => {
 
-            const branchGroup = Ren.Svg.append(group, "g", {
+            const branchGroup = Ren.Svg.append(branchesGroup, "g", {
                 "class": "ren-mind-map__branch",
                 "data-branch-id": id
             });
@@ -208,16 +220,11 @@ Ren.MindMapRenderer = (map) => {
             }
         });
 
-        Ren.Svg.append(group, "ellipse", {
-            "class": "ren-mind-map__centre-outline",
-            cx: 0,
-            cy: 0,
-            rx: centreRadii.x,
-            ry: centreRadii.y,
-            stroke: CENTRE_OUTLINE_COLOUR
-        });
+        [centreBackground, centreOutline].forEach(ellipse => {
 
-        svg.appendChild(group);
+            ellipse.setAttribute("rx", centreRadii.x);
+            ellipse.setAttribute("ry", centreRadii.y);
+        });
     };
 
     const placeTexts = () => {

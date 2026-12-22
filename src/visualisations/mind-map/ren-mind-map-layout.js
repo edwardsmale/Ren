@@ -17,7 +17,7 @@ Ren.MindMapLayout = (map) => {
     const MIN_CENTRE_RADIUS_X = 70;
     const MIN_CENTRE_RADIUS_Y = 40;
 
-    const { centreElement, textElements, getBranches, getLabels } = map;
+    const { visualisation, centreElement, textElements, getBranches, getLabels } = map;
     const { getAttachedLabels, getLabelBox, mirrorLabel } = map.labels;
 
     // The outline of each branch from the last render, by ID (see getOutline).
@@ -106,7 +106,8 @@ Ren.MindMapLayout = (map) => {
                 attachPoint,
                 lineEnd: { x: elbow.x + side * lineLength, y: elbow.y },
                 lineWidth: Geometry.getLineWidth(depth),
-                colour: branch.colour || parentLayout?.colour || Branches.getColour(branches, branch.id),
+                colour: branch.colour || parentLayout?.colour ||
+                    Branches.getColour(branches, branch.id, visualisation.colourScheme),
                 textWidth,
                 textHeight: textElement.offsetHeight
             });

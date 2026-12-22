@@ -7,6 +7,7 @@ Ren.VisualisationTypes_MindMap = {
     visualisationTypeName: "MindMap",
     tagName: "ren-mind-map",
     renderImmediately: true,
+    supportsEffects: true,
     standaloneCreation: {
         text: "Mind map"
     },
@@ -52,6 +53,12 @@ Ren.VisualisationTypes_MindMap = {
         mindMapCentreLeft: "Number",
         mindMapCentreTop: "Number",
 
+        /**
+         * The index of the scheme the main branches' default colours come from (see
+         * Ren.MindMapBranches.getColourSchemes), 0 by default.
+         */
+        colourScheme: "Number",
+
         moduleCssClass: "String"
     },
     synchronisedOptions: {},
@@ -74,7 +81,11 @@ Ren.VisualisationTypes_MindMap = {
         },
         "mindMapLabelStyles",
         "mindMapCentreLeft",
-        "mindMapCentreTop"
+        "mindMapCentreTop",
+        {
+            name: "colourScheme",
+            transform: (colourScheme) => colourScheme ? colourScheme : undefined
+        }
     ],
     defaultOptions: {
         visualisationWidth: "60rem",

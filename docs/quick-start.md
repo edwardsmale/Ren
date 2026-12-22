@@ -142,14 +142,17 @@ a label just above or below a branch's text, or use "Attach to branch..." on its
 moves with that branch, until it's dropped a long way from it.  "Add info icon" adds an icon in place of a label, which
 shows more information in a popup when it's clicked.  The information is HTML, and an image pasted
 into its editor is embedded in it.  "Info popup theme" on the icon's menu shows its popup in
-light or dark colours.  The element's own HTML is the map's centre:
+light or dark colours.  "Colours..." on the map's menu recolours all its branches in a colour scheme,
+and "Effects..." changes their hue, brightness, contrast and so on.  The element's own HTML is
+the map's centre:
 
 ```html
 <ren-mind-map settings-id="Plans">Garden <b>plans</b></ren-mind-map>
 ```
 
-Its branches, its labels and where it was moved to are saved with the report settings, in
-`mindMapBranches`, `mindMapLabels`, `mindMapCentreLeft` and `mindMapCentreTop`.  "Create > Mind map" on the page's menu adds one in a popup.
+Its branches, its labels, where it was moved to and its colour scheme are saved with the report
+settings, in `mindMapBranches`, `mindMapLabels`, `mindMapCentreLeft`, `mindMapCentreTop` and
+`colourScheme`.  "Create > Mind map" on the page's menu adds one in a popup.
 
 Preformatted text, such as notes about code, goes in a `ren-pre`.  It keeps its line breaks and
 spaces, as a `<pre>` does, but wraps long lines, and colours names (such as `FirstName`), dotted

@@ -21,6 +21,7 @@ Ren.MindMapMenu = (map) => {
         addBranchLabel,
         removeBranch,
         removeLabel,
+        applyColourScheme,
         openColourPicker,
         centreMap
     } = map.editing;
@@ -214,6 +215,16 @@ Ren.MindMapMenu = (map) => {
         ];
     };
 
+    const appearanceMenuItems = [
+        Ren.ContextMenuItems_ColourScheme.getMenuItem(visualisation, {
+            id: "mind-map-colour-scheme",
+            schemes: Ren.MindMapBranches.getColourSchemes(),
+            applyScheme: applyColourScheme,
+            onChanged: change
+        }),
+        Ren.ContextMenuItems_VisualisationEffects.getAppearanceMenuItem(visualisation)
+    ];
+
     const getMenuItems = () => {
 
         if (isPicking()) return [];
@@ -266,7 +277,8 @@ Ren.MindMapMenu = (map) => {
                 text: "Centre the map",
                 id: "mind-map-centre-map",
                 action: () => centreMap()
-            }] : [])
+            }] : []),
+            ...appearanceMenuItems
         );
 
         return items;

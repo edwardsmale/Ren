@@ -283,6 +283,17 @@ Ren.MindMapEditing = (map) => {
 
     // --- Colours ---
 
+    /**
+     * Shows the map in a colour scheme's colours, its branches giving up any of their own.  The
+     * change is left to the caller to save.
+     */
+    const applyColourScheme = (schemeIndex) => {
+
+        visualisation.colourScheme = schemeIndex;
+        getBranches().forEach(branch => { delete branch.colour; });
+        render();
+    };
+
     const colourPickerGroupPrefix = "mind-map-" + visualisation.visualisationGuid + "-";
 
     const openColourPicker = (branch) => {
@@ -290,7 +301,7 @@ Ren.MindMapEditing = (map) => {
         Ren.Messages.Requests.colourPickerWindow.notify(
             colourPickerGroupPrefix + branch.id,
             "Branch colour",
-            Branches.getColour(getBranches(), branch.id),
+            Branches.getColour(getBranches(), branch.id, visualisation.colourScheme),
             textElements.get(branch.id) ?? element
         );
     };
@@ -347,6 +358,7 @@ Ren.MindMapEditing = (map) => {
         addBranchLabel,
         removeBranch,
         removeLabel,
+        applyColourScheme,
         openColourPicker,
         centreMap
     };

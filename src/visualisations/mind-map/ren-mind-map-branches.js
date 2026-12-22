@@ -4,7 +4,8 @@
  */
 Ren.MindMapBranches = (() => {
 
-    // The colours main branches are given in turn, where they have none of their own.
+    // The colours main branches are given in turn, where they have none of their own and the map
+    // has no other colour scheme.
     const PALETTE = ["#3F5FBF", "#D6204F", "#3DB83D", "#8E44AD", "#E67E22", "#16A085"];
 
     const getById = (branches, id) => branches.find(branch => branch.id === id) ?? null;
@@ -111,10 +112,29 @@ Ren.MindMapBranches = (() => {
     };
 
     /**
-     * Gets the colour a branch is drawn in: its own, or else its parent's, or for a main branch
-     * the palette's colour for its place among them.
+     * Gets the colour schemes a map's colourScheme chooses from: Ren.ColourSchemes, but with the
+     * map's own palette as the default.
      */
-    const getColour = (branches, id) => {
+    const getColourSchemes = () =>
+        [{ name: "Standard", palette: PALETTE }].concat(Ren.ColourSchemes.slice(1));
+
+    /**
+     * Gets a main branch's default colour, by its place among them and the map's colour scheme.
+     */
+    const getDefaultColour = (index, colourScheme) => {
+
+        const schemeIndex = Ren.ColourSchemeColours.getSchemeIndex(colourScheme);
+
+        return schemeIndex === 0
+            ? PALETTE[index % PALETTE.length]
+            : Ren.ColourSchemeColours.getDefaultColour(index, schemeIndex);
+    };
+
+    /**
+     * Gets the colour a branch is drawn in: its own, or else its parent's, or for a main branch
+     * the colour scheme's colour for its place among them.
+     */
+    const getColour = (branches, id, colourScheme) => {
 
         let branch = getById(branches, id);
         let steps = 0;
@@ -127,13 +147,13 @@ Ren.MindMapBranches = (() => {
 
                 const index = getChildren(branches, null).indexOf(branch);
 
-                return PALETTE[Math.max(index, 0) % PALETTE.length];
+                return getDefaultColour(Math.max(index, 0), colourScheme);
             }
 
             branch = getById(branches, branch.parentId);
         }
 
-        return PALETTE[0];
+        return getDefaultColour(0, colourScheme);
     };
 
     /**
@@ -173,6 +193,7 @@ Ren.MindMapBranches = (() => {
         getDescendantIds,
         getInDrawingOrder,
         canMove,
+        getColourSchemes,
         getColour,
         mirror,
         remove
