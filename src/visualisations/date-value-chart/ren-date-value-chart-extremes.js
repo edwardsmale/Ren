@@ -23,8 +23,6 @@ Ren.DateValueChart_Extremes = (() => {
     // the bar's end, in screen pixels.
     const OUTSIDE_REACH_ATTRIBUTE = "data-outside-reach";
 
-    const isNumber = value => typeof value === "number" && isFinite(value);
-
     /**
      * Gets the indexes of the highest and lowest values, as { highest, lowest }, the first of any
      * that tie.  Either is null where there are no values, and lowest is null where every value
@@ -37,7 +35,7 @@ Ren.DateValueChart_Extremes = (() => {
 
         for (let i = 0; i < values.length; i++) {
 
-            if (!isNumber(values[i])) continue;
+            if (!Number.isFinite(values[i])) continue;
 
             if (highest === null || values[i] > values[highest]) highest = i;
 

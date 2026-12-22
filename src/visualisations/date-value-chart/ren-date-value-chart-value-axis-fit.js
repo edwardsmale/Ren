@@ -10,8 +10,6 @@
  */
 Ren.DateValueChart_ValueAxisFit = (() => {
 
-    const isNumber = value => typeof value === "number" && isFinite(value);
-
     /**
      * Gets the names of the axes whose series are drawn to an axis' scale.
      */
@@ -91,7 +89,7 @@ Ren.DateValueChart_ValueAxisFit = (() => {
             const heading = props.valueHeadings[seriesIndexes[i]];
             const min = Ren.ArrayUtils.extent(data || [], row => row[heading])[0];
 
-            if (isNumber(min)) lowest = Math.min(lowest, min);
+            if (Number.isFinite(min)) lowest = Math.min(lowest, min);
         }
 
         Ren.DateValueChart_ValueLines.extendAxisMins(props, axisMins);

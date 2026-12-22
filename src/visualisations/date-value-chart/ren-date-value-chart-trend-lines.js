@@ -18,8 +18,6 @@ Ren.DateValueChart_TrendLines = (() => {
     const DARK_LIGHTNESS = 0.25;
     const SHADE_FRACTION = 0.45;
 
-    const isNumber = value => typeof value === "number" && isFinite(value);
-
     /**
      * Gets the straight line best fitting the points by least squares, as { slope, intercept }, or
      * null where fewer than two points, or all of them at the one x, leave no line to fit.
@@ -84,7 +82,7 @@ Ren.DateValueChart_TrendLines = (() => {
 
             for (let j = i - periods + 1; j <= i; j++) {
 
-                if (isNumber(values[j])) {
+                if (Number.isFinite(values[j])) {
 
                     sum += values[j];
                     count++;
@@ -107,7 +105,7 @@ Ren.DateValueChart_TrendLines = (() => {
 
         for (let i = 0; i < values.length; i++) {
 
-            if (isNumber(values[i])) {
+            if (Number.isFinite(values[i])) {
 
                 sum += values[i];
                 count++;
@@ -132,7 +130,9 @@ Ren.DateValueChart_TrendLines = (() => {
 
                 const value = rows[i][heading];
 
-                if (isNumber(value)) points.push({ x: getDate(rows[i]).getTime(), y: value });
+                if (!Number.isFinite(value)) continue;
+
+                points.push({ x: getDate(rows[i]).getTime(), y: value });
             }
 
             const fit = getLinearFit(points);
@@ -150,7 +150,7 @@ Ren.DateValueChart_TrendLines = (() => {
 
         if (trendLine === AVERAGE) {
 
-            const valued = rows.filter(row => isNumber(row[heading]));
+            const valued = rows.filter(row => Number.isFinite(row[heading]));
             const average = getAverage(valued.map(row => row[heading]));
 
             if (average === null) return [];

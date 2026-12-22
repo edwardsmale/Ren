@@ -16,8 +16,6 @@ Ren.DateValueChart_ValueLines = (() => {
     const LABEL_FONT_SIZE = 11;
     const LABEL_GAP = 3;
 
-    const isNumber = value => typeof value === "number" && isFinite(value);
-
     /**
      * Gets the chart's value lines that have a value to be drawn at.
      */
@@ -25,7 +23,7 @@ Ren.DateValueChart_ValueLines = (() => {
 
         const lines = Array.isArray(props.valueLines) ? props.valueLines : [];
 
-        return lines.filter(line => line && isNumber(line.value));
+        return lines.filter(line => line && Number.isFinite(line.value));
     };
 
     /**
@@ -40,7 +38,7 @@ Ren.DateValueChart_ValueLines = (() => {
 
             const band = bands[i];
 
-            if (!band || !isNumber(band.from) || !isNumber(band.to)) continue;
+            if (!band || !Number.isFinite(band.from) || !Number.isFinite(band.to)) continue;
 
             result.push(Object.assign({}, band, {
                 from: Math.min(band.from, band.to),
