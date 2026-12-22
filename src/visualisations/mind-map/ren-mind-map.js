@@ -18,8 +18,6 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const Geometry = Ren.MindMapGeometry;
     const Branches = Ren.MindMapBranches;
 
-    const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-
     // The space kept clear around the map, inside its scrolling area, which it can be moved up to.
     // The area scrolls only when the map comes closer to its edge than this.
     const EDGE_GAP = 8;
@@ -63,11 +61,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     // Scrolls the map where it is bigger than the visualisation, with the hint held below it.
     const viewport = Ren.HtmlUtils.create("div")._addClass("ren-mind-map__viewport");
     const surface = Ren.HtmlUtils.create("div")._addClass("ren-mind-map__surface");
-    const svg = document.createElementNS(SVG_NAMESPACE, "svg");
+    const svg = Ren.Svg.create("svg", { "class": "ren-mind-map__branches" });
     const centreElement = Ren.HtmlUtils.create("div")._addClass("ren-mind-map__centre");
     const hintElement = Ren.HtmlUtils.create("div")._addClass("ren-mind-map__hint");
-
-    svg.setAttribute("class", "ren-mind-map__branches");
 
     surface.appendChild(svg);
     surface.appendChild(centreElement);
@@ -144,18 +140,6 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
     const notifyChanged = () => Ren.Messages.Events.visualisationSettingsChanged.notify(visualisation);
 
-    const createSvgElement = (tagName, attributes) => {
-
-        const svgElement = document.createElementNS(SVG_NAMESPACE, tagName);
-        const names = Object.keys(attributes);
-
-        for (let i = 0; i < names.length; i++) {
-            svgElement.setAttribute(names[i], attributes[names[i]]);
-        }
-
-        return svgElement;
-    };
-
     // --- Rendering ---
 
     const showCentre = () => {
@@ -230,25 +214,20 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const createInfoButton = () => {
 
         const button = Ren.HtmlUtils.create("button")._addClass("ren-mind-map__info-button");
-        const icon = createSvgElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+        const icon = Ren.Svg.create("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
 
         button.type = "button";
         button.title = "Show more information";
         button.setAttribute("aria-label", "Show more information");
 
-        icon.appendChild(createSvgElement("circle", {
-            cx: 12,
-            cy: 12,
-            r: 11,
-            fill: "currentColor"
-        }));
-        icon.appendChild(createSvgElement("circle", { cx: 12, cy: 7, r: 1.6, fill: "white" }));
-        icon.appendChild(createSvgElement("path", {
+        Ren.Svg.append(icon, "circle", { cx: 12, cy: 12, r: 11, fill: "currentColor" });
+        Ren.Svg.append(icon, "circle", { cx: 12, cy: 7, r: 1.6, fill: "white" });
+        Ren.Svg.append(icon, "path", {
             d: "M 12 11 V 17.5",
             stroke: "white",
             "stroke-width": 2.6,
             "stroke-linecap": "round"
-        }));
+        });
 
         button.appendChild(icon);
 
@@ -673,13 +652,13 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         svg.setAttribute("width", surfaceSize.width);
         svg.setAttribute("height", surfaceSize.height);
 
-        const group = createSvgElement("g", {
+        const group = Ren.Svg.create("g", {
             transform: "translate(" + origin.x + " " + origin.y + ")"
         });
 
         layouts.forEach((layout, id) => {
 
-            const branchGroup = createSvgElement("g", {
+            const branchGroup = Ren.Svg.append(group, "g", {
                 "class": "ren-mind-map__branch",
                 "data-branch-id": id
             });
@@ -688,43 +667,41 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
             if (id === movingBranchId) branchGroup.classList.add(MOVING_CLASS_NAME);
 
-            branchGroup.appendChild(createSvgElement("path", {
+            Ren.Svg.append(branchGroup, "path", {
                 "class": "ren-mind-map__branch-curve",
                 d: outlines.get(id).path
-            }));
+            });
 
-            branchGroup.appendChild(createSvgElement("line", {
+            Ren.Svg.append(branchGroup, "line", {
                 "class": "ren-mind-map__branch-line",
                 x1: layout.elbow.x,
                 y1: layout.elbow.y,
                 x2: layout.lineEnd.x,
                 y2: layout.lineEnd.y,
                 "stroke-width": layout.lineWidth
-            }));
+            });
 
             if (isEditable) {
 
                 const middle = getCurve(layout).middle;
 
-                branchGroup.appendChild(createSvgElement("circle", {
+                Ren.Svg.append(branchGroup, "circle", {
                     "class": "ren-mind-map__bend-handle",
                     cx: middle.x,
                     cy: middle.y,
                     r: 5
-                }));
+                });
             }
-
-            group.appendChild(branchGroup);
         });
 
-        group.appendChild(createSvgElement("ellipse", {
+        Ren.Svg.append(group, "ellipse", {
             "class": "ren-mind-map__centre-outline",
             cx: 0,
             cy: 0,
             rx: centreRadii.x,
             ry: centreRadii.y,
             stroke: CENTRE_OUTLINE_COLOUR
-        }));
+        });
 
         svg.appendChild(group);
     };

@@ -1,5 +1,5 @@
 /**
- * The few DOM helpers the charts draw their SVG with.
+ * The few DOM helpers that SVG is drawn with, by the charts and others.
  */
 Ren.Svg = (() => {
 
@@ -51,6 +51,9 @@ Ren.Svg = (() => {
         return element;
     };
 
+    /**
+     * Creates an SVG element, with the attributes given.
+     */
     const create = (tag, attrs) => {
 
         const element = document.createElementNS(NAMESPACE, tag);
@@ -239,6 +242,7 @@ Ren.Svg = (() => {
         NAMESPACE,
         setAttrs,
         setStyles,
+        create,
         append,
         appendDiv,
         insertBefore,

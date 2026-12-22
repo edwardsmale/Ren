@@ -11,8 +11,6 @@ Ren.PopupRelativePositioningDrag = (() => {
     // How close the mouse must come to a corner, in pixels, to be over its circle.
     const CIRCLE_RADIUS = 10;
 
-    const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
-
     const overlayClass = "ren-relative-position-overlay";
     const circleClass = "ren-relative-position-overlay__circle";
     const pickedCircleClass = "ren-relative-position-overlay__circle--picked";
@@ -140,18 +138,6 @@ Ren.PopupRelativePositioningDrag = (() => {
         return nearest;
     };
 
-    const createSvgElement = (tagName, attributes) => {
-
-        const element = document.createElementNS(SVG_NAMESPACE, tagName);
-        const names = Object.keys(attributes);
-
-        for (let index = 0; index < names.length; index++) {
-            element.setAttribute(names[index], attributes[names[index]]);
-        }
-
-        return element;
-    };
-
     /**
      * Creates the overlay the circles and arrow are drawn on, above every popup.
      */
@@ -171,10 +157,10 @@ Ren.PopupRelativePositioningDrag = (() => {
             overlay.appendChild(circle.element);
         }
 
-        const svg = createSvgElement("svg", { "class": overlayClass + "__arrow" });
-        const defs = createSvgElement("defs", {});
+        const svg = Ren.Svg.append(overlay, "svg", { "class": overlayClass + "__arrow" });
+        const defs = Ren.Svg.append(svg, "defs");
 
-        const marker = createSvgElement("marker", {
+        const marker = Ren.Svg.append(defs, "marker", {
             id: "ren-relative-position-arrow-head",
             viewBox: "0 0 10 10",
             refX: "9",
@@ -184,17 +170,12 @@ Ren.PopupRelativePositioningDrag = (() => {
             orient: "auto-start-reverse"
         });
 
-        marker.appendChild(createSvgElement("path", { d: "M 0 0 L 10 5 L 0 10 z" }));
-        defs.appendChild(marker);
-        svg.appendChild(defs);
+        Ren.Svg.append(marker, "path", { d: "M 0 0 L 10 5 L 0 10 z" });
 
-        const line = createSvgElement("line", {
+        const line = Ren.Svg.append(svg, "line", {
             "class": overlayClass + "__arrow-line",
             "marker-end": "url(#ren-relative-position-arrow-head)"
         });
-
-        svg.appendChild(line);
-        overlay.appendChild(svg);
 
         Ren.HtmlUtils.getBody().appendChild(overlay);
 
