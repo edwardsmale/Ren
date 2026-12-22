@@ -219,9 +219,7 @@ Ren.ContextMenuItems_Aggregation = (tabularData, dataGroupingSettings) => {
             const currentAggregationType =
                 currentGrouping?.columns?.[columnIdOrHeading]?.aggregationType;
 
-            return currentAggregationType === aggregationTypes.First
-                || currentAggregationType === aggregationTypes.Last
-                || currentAggregationType === aggregationTypes.Median;
+            return aggregationTypes.IsOrdered(currentAggregationType);
         };
 
         // "With respect to" serves two purposes, according to the aggregation it accompanies.

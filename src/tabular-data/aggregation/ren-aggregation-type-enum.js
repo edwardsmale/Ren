@@ -23,4 +23,27 @@ Ren.AggregationTypeEnum = Ren.DefineEnum({
     First: 18,
     Last: 19,
     Median: 20
+}, {
+
+    // The aggregation types that read the "with respect to" column as an ordering, rather than as a
+    // column to deduplicate rows by.
+    IsOrdered: (value) => {
+
+        return value === Ren.AggregationTypeEnum.First
+            || value === Ren.AggregationTypeEnum.Last
+            || value === Ren.AggregationTypeEnum.Median;
+    },
+
+    // The aggregation types that make one value of a group's data rows, such as their sum.
+    HasSingleResult: (value) => {
+
+        return value === Ren.AggregationTypeEnum.Sum
+            || value === Ren.AggregationTypeEnum.Average
+            || value === Ren.AggregationTypeEnum.Count
+            || value === Ren.AggregationTypeEnum.CountDistinct
+            || value === Ren.AggregationTypeEnum.Min
+            || value === Ren.AggregationTypeEnum.Max
+            || value === Ren.AggregationTypeEnum.MostCommon
+            || Ren.AggregationTypeEnum.IsOrdered(value);
+    }
 });

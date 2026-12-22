@@ -463,7 +463,7 @@ Ren.FilterModule_Menu = (s) => {
     // Gets a value indicating whether an aggregation orders by its "with respect to" column rather
     // than deduplicating by it, as only First, Last and Median do.
     const usesWithRespectToAsOrdering = (aggregationType) =>
-        aggregationType === "First" || aggregationType === "Last" || aggregationType === "Median";
+        Ren.AggregationTypeEnum.IsOrdered(Ren.AggregationTypeEnum[aggregationType]);
 
     // Gets the "with respect to" text, which says so where the column is an ordering.
     const getWithRespectToText = (aggregationType) =>

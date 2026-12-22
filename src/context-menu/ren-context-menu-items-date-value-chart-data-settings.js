@@ -250,14 +250,8 @@ Ren.ContextMenuItems_DateValueChart_DataSettings = (chart) => {
      * Median, the aggregations that read the "with respect to" column as an ordering rather than
      * as a column to deduplicate rows by.
      */
-    const usesWithRespectToAsOrdering = () => {
-
-        const aggregationType = getTargetAggregationType();
-
-        return aggregationType === Ren.AggregationTypeEnum.First
-            || aggregationType === Ren.AggregationTypeEnum.Last
-            || aggregationType === Ren.AggregationTypeEnum.Median;
-    };
+    const usesWithRespectToAsOrdering = () =>
+        Ren.AggregationTypeEnum.IsOrdered(getTargetAggregationType());
 
     /**
      * Builds the "with respect to" submenu.

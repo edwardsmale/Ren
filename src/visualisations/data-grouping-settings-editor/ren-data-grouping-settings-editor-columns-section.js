@@ -84,12 +84,9 @@ Ren.DataGroupingSettingsEditorColumnsSection = (editor) => {
         // Gets a value indicating whether an aggregation type reads the "with respect to" column as
         // an order to pick a value by.  A settings file may hold the type by name or enum value.
         const ordersByWithRespectTo = (aggregationType) =>
-            aggregationType === "First"
-            || aggregationType === "Last"
-            || aggregationType === "Median"
-            || aggregationType === Ren.AggregationTypeEnum.First
-            || aggregationType === Ren.AggregationTypeEnum.Last
-            || aggregationType === Ren.AggregationTypeEnum.Median;
+            Ren.AggregationTypeEnum.IsOrdered(
+                Ren.AggregationTypeEnum[aggregationType] ?? aggregationType
+            );
 
         const hasNonDefaultSettings = (columnSettings) =>
             !!columnSettings && Object.keys(columnSettings).length > 0;

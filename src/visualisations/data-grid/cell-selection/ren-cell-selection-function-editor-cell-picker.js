@@ -11,20 +11,6 @@ Ren.DataGridCellSelection_FunctionEditorCellPicker = (parts) => {
 
     const DATA_ROWS_LEVEL = -1;
 
-    // The aggregation types giving one value, which the summary statistics are read by.
-    const STATS_AGGREGATION_TYPES = new Set([
-        Ren.AggregationTypeEnum.Sum,
-        Ren.AggregationTypeEnum.Average,
-        Ren.AggregationTypeEnum.Count,
-        Ren.AggregationTypeEnum.CountDistinct,
-        Ren.AggregationTypeEnum.Min,
-        Ren.AggregationTypeEnum.Max,
-        Ren.AggregationTypeEnum.MostCommon,
-        Ren.AggregationTypeEnum.First,
-        Ren.AggregationTypeEnum.Last,
-        Ren.AggregationTypeEnum.Median
-    ]);
-
     /**
      * Gets the row index (excluding headings) of a cell element.
      */
@@ -85,7 +71,8 @@ Ren.DataGridCellSelection_FunctionEditorCellPicker = (parts) => {
 
         const aggregationType = grouping.getColumnAggregationType(columnIndex);
 
-        if (!STATS_AGGREGATION_TYPES.has(aggregationType)) return null;
+        // The summary statistics are read by the aggregation types giving one value.
+        if (!Ren.AggregationTypeEnum.HasSingleResult(aggregationType)) return null;
 
         return Ren.TextUtils.makeFirstCharLowerCase(
             Ren.AggregationTypeEnum.AsString(aggregationType)

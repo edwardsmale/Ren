@@ -445,18 +445,6 @@ Ren.DateValueChart_GroupingApplyer = (() => {
     let _aggFns = null;
 
     /**
-     * Gets a value indicating whether the aggregation type is one of those that read the "with
-     * respect to" column as an ordering (First, Last and Median) rather than as a column to
-     * deduplicate rows by.
-     */
-    const isOrderedAggregation = (aggregationType) => {
-
-        return aggregationType === Ren.AggregationTypeEnum.First
-            || aggregationType === Ren.AggregationTypeEnum.Last
-            || aggregationType === Ren.AggregationTypeEnum.Median;
-    };
-
-    /**
      * Gets the subset of rows to aggregate, deduplicating by wrtColumn when specified.
      * The first row encountered for each distinct wrtColumn value is kept.
      */
@@ -578,7 +566,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
 
             // First, Last and Median order the rows by the "with respect to" column rather than
             // collapsing duplicates by it, so they keep every row and pass it as the ordering.
-            const ordersByWithRespectTo = isOrderedAggregation(aggregationType);
+            const ordersByWithRespectTo = Ren.AggregationTypeEnum.IsOrdered(aggregationType);
 
             const rowsToAggregate = ordersByWithRespectTo
                 ? rows
@@ -1112,7 +1100,7 @@ Ren.DateValueChart_GroupingApplyer = (() => {
 
         const firstConfig = groupingEntry.columns[gatheredHeadings[0]];
         const aggregationType = firstConfig?.aggregationType;
-        const isOrdered = isOrderedAggregation(aggregationType);
+        const isOrdered = Ren.AggregationTypeEnum.IsOrdered(aggregationType);
         const pooledRows = [];
 
         for (let h = 0; h < gatheredHeadings.length; h++) {

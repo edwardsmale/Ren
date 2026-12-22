@@ -21,18 +21,6 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
     };
 
     /**
-     * Gets a value indicating whether the aggregation type is one of those that read the "with
-     * respect to" column as an ordering (First, Last and Median) rather than as a column to
-     * deduplicate rows by.
-     */
-    const isOrderedAggregation = (aggType) => {
-
-        return aggType === Ren.AggregationTypeEnum.First
-            || aggType === Ren.AggregationTypeEnum.Last
-            || aggType === Ren.AggregationTypeEnum.Median;
-    };
-
-    /**
      * Checks if a column has a calcFunction defined in the dataRows section of settings.
      * @param {number} columnIndex - The column index to check.
      * @returns {boolean} True if the column has a data row calc function.
@@ -895,7 +883,7 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
 
         // First, Last and Median read the "with respect to" column as the order to pick a value
         // from, rather than as a column to collapse duplicate rows by.
-        if (wrtColumnIndex != null && isOrderedAggregation(aggType)) {
+        if (wrtColumnIndex != null && Ren.AggregationTypeEnum.IsOrdered(aggType)) {
 
             return getCompressedValuesToAggregate_ordered(columnIndex, wrtColumnIndex, group, compiledFilter, isOutermostGrouping, hasFilter);
         }

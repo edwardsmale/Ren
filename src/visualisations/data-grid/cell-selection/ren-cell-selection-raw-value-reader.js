@@ -26,20 +26,6 @@ Ren.DataGridCellSelection_RawValueReader = (tabularData, dataGroupingSettings) =
         return null;
     };
 
-    // The aggregation types that make one value of a group's data rows, such as their sum.
-    const SINGLE_RESULT_AGGREGATION_TYPES = new Set([
-        Ren.AggregationTypeEnum.Sum,
-        Ren.AggregationTypeEnum.Average,
-        Ren.AggregationTypeEnum.Count,
-        Ren.AggregationTypeEnum.CountDistinct,
-        Ren.AggregationTypeEnum.Min,
-        Ren.AggregationTypeEnum.Max,
-        Ren.AggregationTypeEnum.MostCommon,
-        Ren.AggregationTypeEnum.First,
-        Ren.AggregationTypeEnum.Last,
-        Ren.AggregationTypeEnum.Median
-    ]);
-
     // The aggregation types that give the value a group's data rows share, and a blank or a
     // placeholder, such as the expand button, where they do not share one.
     const SHARED_VALUE_AGGREGATION_TYPES = new Set([
@@ -75,7 +61,7 @@ Ren.DataGridCellSelection_RawValueReader = (tabularData, dataGroupingSettings) =
 
         const aggregationType = grouping.getColumnAggregationType(columnIndex);
 
-        if (SINGLE_RESULT_AGGREGATION_TYPES.has(aggregationType)) return value;
+        if (Ren.AggregationTypeEnum.HasSingleResult(aggregationType)) return value;
 
         return getSharedAggregateValue(grouping, columnIndex, value);
     };
