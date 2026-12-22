@@ -29,16 +29,17 @@ Ren.VisualisationTypes_MindMap = {
         mindMapBranches: "Array",
 
         /**
-         * The labels placed on the map, each { id, x, y, html, branchId, styles }, x and y being
-         * its top-left from the middle of the centre, or, for a label attached to a branch, which
-         * then moves with it, from the branch's elbow.  styles is CSS declarations given to the
-         * label, such as "color: red; padding: 4px".
+         * The labels placed on the map, each { id, x, y, html, branchId, styles, isInfoIcon }, x
+         * and y being its top-left from the middle of the centre, or, for a label attached to a
+         * branch, which then moves with it, from the branch's elbow.  styles is CSS declarations
+         * given to the label, such as "color: red; padding: 4px".  isInfoIcon makes the label an
+         * icon, which shows the HTML in a popup when clicked, and isn't given styles.
          */
         mindMapLabels: "Array",
 
         /**
-         * CSS declarations given to all the labels, before each label's own styles, which win
-         * over them.
+         * CSS declarations given to all the labels but info icons, before each label's own styles,
+         * which win over them.
          */
         mindMapLabelStyles: "String",
 

@@ -1,15 +1,17 @@
 /**
- * Draws a mind map: a centre showing HTML, with branches coming off it that branch again, each
- * with its text sitting on a flat line, and labels showing HTML placed anywhere on the map.  Main
+ * Draws a mind map: a centre showing HTML, with branches coming off it that branch again, each with
+ * its text sitting on a flat line, and labels showing HTML placed anywhere on the map.  Main
  * branches are thickest and flare out of the centre, and each level is thinner than the one it
- * comes off.  The map scrolls where it is bigger than its visualisation.
- * Unless the report is downloaded, everything is edited on the page. Each part's context menu edits
- * its text, adds branches to it, colours it, shapes its curve, points it left or right, moves it
- * onto another parent, sets a label's styles, or removes it.  Dragging a branch's text moves its elbow, with the branches
- * off it, dragging the handle halfway along its curve bends it, dragging a label moves it, and
- * dragging the centre moves the whole map.  A label let go just above or below a branch's text, or
- * attached to it from its menu, moves with that branch, until it is let go a long way from it.
- * Double-clicking a branch, a label or the centre edits it.
+ * comes off.  The map scrolls where it is bigger than its visualisation.  Unless the report is
+ * downloaded, everything is edited on the page.  Each part's context menu edits its text, adds
+ * branches to it, colours it, shapes its curve, points it left or right, moves it onto another
+ * parent, sets a label's styles, or removes it.  Dragging a branch's text moves its elbow, with the
+ * branches off it, dragging the handle halfway along its curve bends it, dragging a label moves it,
+ * and dragging the centre moves the whole map.  A label let go just above or below a branch's text,
+ * or attached to it from its menu, moves with that branch, until it is let go a long way from it.
+ * Double-clicking a branch, a label or the centre edits it.  An info icon is a label that shows an
+ * icon in place of its HTML, which clicking the icon shows in a popup.  It is moved and attached as
+ * any other label is.
  */
 Ren.CreateMindMap = (_tabularData, visualisation) => {
 
@@ -88,6 +90,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const textElements = new Map();
     const labelElements = new Map();
     const labelHtmlShown = new Map();
+
+    // The popup open for each info icon, as { popup, content }, by the icon's label's ID.
+    const infoPopups = new Map();
 
     let centreHtmlShown = null;
 
@@ -204,6 +209,71 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         }
     };
 
+    const showLabelHtml = (htmlElement, label) => {
+
+        Ren.HtmlUtils.setHTML(htmlElement, label.html ?? "");
+        Ren.ShowDataLinks.setUpElements(htmlElement);
+    };
+
+    /**
+     * Creates the button an info icon is: an "i" in a circle.
+     */
+    const createInfoButton = () => {
+
+        const button = Ren.HtmlUtils.create("button")._addClass("ren-mind-map__info-button");
+        const icon = createSvgElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
+
+        button.type = "button";
+        button.title = "Show more information";
+        button.setAttribute("aria-label", "Show more information");
+
+        icon.appendChild(createSvgElement("circle", {
+            cx: 12,
+            cy: 12,
+            r: 11,
+            fill: "currentColor"
+        }));
+        icon.appendChild(createSvgElement("circle", { cx: 12, cy: 7, r: 1.6, fill: "white" }));
+        icon.appendChild(createSvgElement("path", {
+            d: "M 12 11 V 17.5",
+            stroke: "white",
+            "stroke-width": 2.6,
+            "stroke-linecap": "round"
+        }));
+
+        button.appendChild(icon);
+
+        return button;
+    };
+
+    /**
+     * Shows an info icon's HTML in a popup, bringing the popup to the front where it is open.
+     */
+    const openInfoPopup = (label) => {
+
+        let content = null;
+
+        const popup = Ren.PopupWindow(
+            "ren-mind-map-info-popup",
+            (contentContainer) => {
+
+                content = Ren.HtmlUtils.create("div")._addClass("ren-mind-map-info");
+                showLabelHtml(content, label);
+                contentContainer.appendChild(content);
+            },
+            "Information",
+            {
+                width: 680,
+                height: 400,
+                centred: true,
+                popupReuseId: "mind-map-info-" + visualisation.visualisationGuid + "-" + label.id,
+                onClose: () => infoPopups.delete(label.id)
+            }
+        );
+
+        infoPopups.set(label.id, { popup, content });
+    };
+
     /**
      * Makes the label elements match the labels, leaving out those of labels gone.
      */
@@ -219,6 +289,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             labelElement.remove();
             labelElements.delete(id);
             labelHtmlShown.delete(id);
+            infoPopups.get(id)?.popup.closeWindow();
         });
 
         for (let i = 0; i < labels.length; i++) {
@@ -228,7 +299,12 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
             if (!labelElement) {
 
-                labelElement = Ren.HtmlUtils.create("div")._addClass("ren-mind-map__label");
+                labelElement = Ren.HtmlUtils.create("div")._addClass(
+                    label.isInfoIcon ? "ren-mind-map__info-icon" : "ren-mind-map__label"
+                );
+
+                if (label.isInfoIcon) labelElement.appendChild(createInfoButton());
+
                 labelElement.setAttribute("data-label-id", label.id);
                 surface.appendChild(labelElement);
                 labelElements.set(label.id, labelElement);
@@ -239,10 +315,14 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             if (labelHtmlShown.get(label.id) !== (label.html ?? "")) {
 
                 labelHtmlShown.set(label.id, label.html ?? "");
-                Ren.HtmlUtils.setHTML(labelElement, label.html ?? "");
-                Ren.ShowDataLinks.setUpElements(labelElement);
-            }
 
+                // An info icon's HTML shows in its popup, if that is open.
+                const htmlElement = label.isInfoIcon
+                    ? infoPopups.get(label.id)?.content
+                    : labelElement;
+
+                if (htmlElement) showLabelHtml(htmlElement, label);
+            }
         }
 
         showLabelStyles(labels);
@@ -765,7 +845,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const openLabelEditor = (label, afterEdit) => {
 
         Ren.CreateTextEditorPopupWindow(
-            "Edit label",
+            label.isInfoIcon ? "Edit information" : "Edit label",
             label.html ?? "",
             (html) => {
 
@@ -781,7 +861,11 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             },
             {
                 width: 640,
-                height: 320
+                height: 320,
+                ...(label.isInfoIcon ? {
+                    label: "HTML to show in the popup.  Paste an image to embed it.",
+                    allowPastedImages: true
+                } : {})
             }
         );
     };
@@ -867,13 +951,18 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         openBranchTextEditor(branch);
     };
 
-    const addLabel = (point) => {
+    // What a new label, or a new info icon, has besides its ID and position.
+    const getNewLabelContent = (isInfoIcon) => isInfoIcon
+        ? { html: "", isInfoIcon: true }
+        : { html: "Label" };
+
+    const addLabel = (point, isInfoIcon) => {
 
         const label = {
             id: createId("label"),
             x: Math.round(point.x),
             y: Math.round(point.y),
-            html: "Label"
+            ...getNewLabelContent(isInfoIcon)
         };
 
         getLabels().push(label);
@@ -924,17 +1013,17 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     };
 
     /**
-     * Adds a label attached to a branch, above its text, and opens its editor.  It is put there
-     * again once its HTML is entered, as that sets its size.
+     * Adds a label, or an info icon, attached to a branch, above its text, and opens its editor.  A
+     * label is put there again once its HTML is entered, as that sets its size.
      */
-    const addBranchLabel = (branch) => {
+    const addBranchLabel = (branch, isInfoIcon) => {
 
         const label = {
             id: createId("label"),
             branchId: branch.id,
             x: 0,
             y: 0,
-            html: "Label"
+            ...getNewLabelContent(isInfoIcon)
         };
 
         getLabels().push(label);
@@ -942,7 +1031,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         placeAboveBranchText(label);
         change();
 
-        openLabelEditor(label, () => placeAboveBranchText(label));
+        openLabelEditor(label, isInfoIcon ? null : () => placeAboveBranchText(label));
     };
 
     const removeBranch = (branch) => {
@@ -1121,7 +1210,8 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const startAttaching = (label) => {
 
         attachingLabelId = label.id;
-        hintElement.textContent = "Click the branch to attach the label to.  Esc cancels.";
+        hintElement.textContent = "Click the branch to attach the " +
+            (label.isInfoIcon ? "icon" : "label") + " to.  Esc cancels.";
         element.classList.add(PICKING_CLASS_NAME);
         document.addEventListener("keydown", pickingKeyDownHandler, true);
         document.addEventListener("mousedown", pickingMouseDownHandler, true);
@@ -1129,6 +1219,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     };
 
     // --- Dragging ---
+
+    // Whether the click about to come is from letting go of a drag.
+    let isClickFromDrag = false;
 
     /**
      * Follows the mouse from a press until it is let go, once it has moved far enough to be a
@@ -1167,6 +1260,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             document.removeEventListener("mouseup", mouseUpHandler);
 
             if (!isDragging) return;
+
+            isClickFromDrag = true;
+            setTimeout(() => { isClickFromDrag = false; }, 0);
 
             onEnd?.();
 
@@ -1436,6 +1532,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
             const label = getLabelOf(e.target);
 
+            // An info icon's clicks open its popup.
+            if (label?.isInfoIcon) return;
+
             if (label) {
 
                 openLabelEditor(label);
@@ -1512,6 +1611,25 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         });
     }
 
+    // Info icons open in downloaded reports too.
+    element.addEventListener("click", (e) => {
+
+        if (isClickFromDrag) return;
+
+        const label = getLabelOf(e.target);
+
+        if (!label?.isInfoIcon) return;
+
+        // One with nothing to show yet is given something.
+        if (isEditable && !label.html?.trim()) {
+
+            openLabelEditor(label);
+            return;
+        }
+
+        openInfoPopup(label);
+    });
+
     // --- Menus ---
 
     const curves = ["Straight", "Smooth", "Loose"];
@@ -1537,7 +1655,13 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
                 section: "Branch",
                 text: "Add label",
                 id: "mind-map-add-branch-label",
-                action: () => addBranchLabel(branch)
+                action: () => addBranchLabel(branch, false)
+            },
+            {
+                section: "Branch",
+                text: "Add info icon",
+                id: "mind-map-add-branch-info-icon",
+                action: () => addBranchLabel(branch, true)
             },
             {
                 section: "Branch",
@@ -1625,6 +1749,60 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         ];
     };
 
+    const getLabelMenuItems = (label) => {
+
+        const section = label.isInfoIcon ? "Info icon" : "Label";
+
+        return [
+            {
+                section,
+                text: label.isInfoIcon ? "Edit information..." : "Edit label...",
+                id: "mind-map-edit-label",
+                action: () => openLabelEditor(label)
+            },
+            ...(label.isInfoIcon ? [] : [
+                {
+                    section,
+                    text: "Set label styles...",
+                    id: "mind-map-label-styles",
+                    action: () => openStylesEditor("Label styles", label, "styles")
+                },
+                {
+                    section,
+                    text: "Set all label styles...",
+                    id: "mind-map-all-label-styles",
+                    action: () => openStylesEditor(
+                        "All label styles",
+                        visualisation,
+                        "mindMapLabelStyles"
+                    )
+                }
+            ]),
+            {
+                section,
+                text: "Attach to branch...",
+                id: "mind-map-attach-label",
+                action: () => startAttaching(label)
+            },
+            ...(label.branchId ? [{
+                section,
+                text: "Detach from branch",
+                id: "mind-map-detach-label",
+                action: () => {
+
+                    attachLabel(label, null);
+                    change();
+                }
+            }] : []),
+            {
+                section,
+                text: label.isInfoIcon ? "Remove info icon" : "Remove label",
+                id: "mind-map-remove-label",
+                action: () => removeLabel(label)
+            }
+        ];
+    };
+
     const getMenuItems = () => {
 
         if (isPicking()) return [];
@@ -1638,52 +1816,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         }
         else if (target.kind === "label") {
 
-            items.push(
-                {
-                    section: "Label",
-                    text: "Edit label...",
-                    id: "mind-map-edit-label",
-                    action: () => openLabelEditor(target.label)
-                },
-                {
-                    section: "Label",
-                    text: "Set label styles...",
-                    id: "mind-map-label-styles",
-                    action: () => openStylesEditor("Label styles", target.label, "styles")
-                },
-                {
-                    section: "Label",
-                    text: "Set all label styles...",
-                    id: "mind-map-all-label-styles",
-                    action: () => openStylesEditor(
-                        "All label styles",
-                        visualisation,
-                        "mindMapLabelStyles"
-                    )
-                },
-                {
-                    section: "Label",
-                    text: "Attach to branch...",
-                    id: "mind-map-attach-label",
-                    action: () => startAttaching(target.label)
-                },
-                ...(target.label.branchId ? [{
-                    section: "Label",
-                    text: "Detach from branch",
-                    id: "mind-map-detach-label",
-                    action: () => {
-
-                        attachLabel(target.label, null);
-                        change();
-                    }
-                }] : []),
-                {
-                    section: "Label",
-                    text: "Remove label",
-                    id: "mind-map-remove-label",
-                    action: () => removeLabel(target.label)
-                }
-            );
+            items.push(...getLabelMenuItems(target.label));
         }
         else if (target.kind === "centre") {
 
@@ -1702,13 +1835,21 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
                 id: "mind-map-add-main-branch",
                 action: () => addBranch(null, target.kind === "map" ? target.point : null)
             },
-            // A branch's own Add label stands in for it on a branch.
-            ...(target.kind === "branch" ? [] : [{
-                section: "Mind map",
-                text: "Add label",
-                id: "mind-map-add-label",
-                action: () => addLabel(target.point)
-            }]),
+            // A branch's own Add label and Add info icon stand in for these on a branch.
+            ...(target.kind === "branch" ? [] : [
+                {
+                    section: "Mind map",
+                    text: "Add label",
+                    id: "mind-map-add-label",
+                    action: () => addLabel(target.point, false)
+                },
+                {
+                    section: "Mind map",
+                    text: "Add info icon",
+                    id: "mind-map-add-info-icon",
+                    action: () => addLabel(target.point, true)
+                }
+            ]),
             ...(hasSavedPosition() ? [{
                 section: "Mind map",
                 text: "Centre the map",

@@ -171,9 +171,11 @@ Ren.CreateOkCancelTextEditorPopupWindow = (title, onOk, options) => {
 
 /**
  * Creates a non-modal popup window containing a textarea with OK, Apply, and Cancel buttons.
- * Options: { width, height, centred, isResizable, label, validate }
+ * Options: { width, height, centred, isResizable, label, validate, allowPastedImages }
  * label is shown above the textarea.  validate(text) gets an error message, or null where the text
  * may be applied: while it gets one, the message shows beneath the textarea and nothing is applied.
+ * allowPastedImages, for text that is HTML, embeds images pasted into it (see
+ * Ren.TextEditorEmbeddedImages).
  */
 Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
 
@@ -202,7 +204,21 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
         }
 
         const textarea = document.createElement("textarea");
-        textarea.value = initialText || "";
+
+        const embeddedImages = options && options.allowPastedImages
+            ? Ren.TextEditorEmbeddedImages.setUp(textarea)
+            : null;
+
+        const getText = () => embeddedImages ? embeddedImages.getHtml() : textarea.value;
+
+        if (embeddedImages) {
+            embeddedImages.setHtml(initialText || "");
+        }
+        else {
+
+            textarea.value = initialText || "";
+        }
+
         textarea.style.cssText = `
             flex: 1;
             min-height: 0;
@@ -228,14 +244,15 @@ Ren.CreateTextEditorPopupWindow = (title, initialText, onApply, options) => {
         // Applies the text unless validate finds an error in it, which is shown instead.
         const tryApply = () => {
 
-            const error = validate ? validate(textarea.value) : null;
+            const text = getText();
+            const error = validate ? validate(text) : null;
 
             errorDiv.textContent = error || "";
             errorDiv.style.display = error ? "" : "none";
 
             if (error) return false;
 
-            onApply(textarea.value);
+            onApply(text);
 
             return true;
         };

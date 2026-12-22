@@ -139,8 +139,9 @@ a branch, a label or an empty part of it to add branches and labels, edit their 
 branch, change its curve and direction, or move it onto another branch.  Drag a branch's text to
 move it, the handle halfway along its curve to bend it, or its centre to move the whole map.  Drop
 a label just above or below a branch's text, or use "Attach to branch..." on its menu, and it
-moves with that branch, until it's dropped a long way from it.  The element's own HTML is its
-centre:
+moves with that branch, until it's dropped a long way from it.  "Add info icon" adds an icon in place of a label, which
+shows more information in a popup when it's clicked.  The information is HTML, and an image pasted
+into its editor is embedded in it.  The element's own HTML is the map's centre:
 
 ```html
 <ren-mind-map settings-id="Plans">Garden <b>plans</b></ren-mind-map>

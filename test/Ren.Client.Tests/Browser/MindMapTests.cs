@@ -770,6 +770,150 @@ public class MindMapTests : BrowserTest
         Expect(Math.Round(secondMoved.Y - secondBox.Y)).ToBe(30);
     }
 
+    private ILocator InfoIcon => Page.Locator(".ren-mind-map__info-icon");
+
+    private ILocator InfoPopup => Page.Locator(".ren-mind-map-info-popup");
+
+    private ILocator InfoEditor => Page.Locator(".ren-text-editor-popup textarea");
+
+    // Gets the saved HTML of the map's info icon.
+    private Task<string> SavedInfoAsync() => Page.EvaluateAsync<string>("""
+        () => window.Ren.ReportSerializer.getReportSettingsObject(false).visualisations
+            .find(visualisation => visualisation.visualisationTypeName === "MindMap").mindMapLabels
+            .find(label => label.isInfoIcon).html
+        """);
+
+    // Pastes a 3 by 2 pixel PNG into the open editor, with text beside it on the clipboard if given.
+    private Task PasteImageAsync(string? text = null) => InfoEditor.EvaluateAsync("""
+        async (textarea, text) => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 3;
+            canvas.height = 2;
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+            const clipboardData = new DataTransfer();
+            clipboardData.items.add(new File([blob], "image.png", { type: "image/png" }));
+            if (text) clipboardData.setData("text/plain", text);
+            textarea.dispatchEvent(new ClipboardEvent("paste",
+                { clipboardData, bubbles: true, cancelable: true }));
+        }
+        """, text);
+
+    [TestMethod("an info icon shows its HTML in a popup when clicked, but not when dragged, and is kept")]
+    public async Task AnInfoIconShowsItsHtmlInAPopup()
+    {
+        await OpenAsync();
+
+        await RightClickAndChooseAsync(Text("Fish"), "mind-map-add-branch-info-icon");
+        await EnterHtmlAsync("<u>Feed daily</u>");
+
+        await Expect(InfoIcon).ToHaveCountAsync(1);
+        await Expect(InfoIcon).ToHaveTextAsync("");
+
+        var before = await BoxAsync(InfoIcon);
+
+        await DragAsync(InfoIcon, 30, 0);
+
+        Expect(Math.Round((await BoxAsync(InfoIcon)).X - before.X)).ToBe(30);
+        await Expect(InfoPopup).ToHaveCountAsync(0);
+
+        // It moves with its branch, as a label does.
+        await DragAsync(Text("Fish"), 20, 0);
+
+        Expect(Math.Round((await BoxAsync(InfoIcon)).X - before.X)).ToBe(50);
+
+        var settings = await Ren.SavedSettingsAsync();
+
+        await Ren.OpenWithSettingsAsync(Fixture, settings);
+
+        await InfoIcon.ClickAsync();
+        await Expect(InfoPopup.Locator("u")).ToHaveTextAsync("Feed daily");
+    }
+
+    [TestMethod("an info icon's open popup shows edits to its HTML, and closes when the icon is removed")]
+    public async Task AnInfoIconsPopupFollowsTheIcon()
+    {
+        await OpenAsync();
+
+        await RightClickAndChooseAsync(Text("Fish"), "mind-map-add-branch-info-icon");
+        await EnterHtmlAsync("<u>Feed daily</u>");
+
+        // Opened from the keyboard, and only once however often it is opened.
+        await InfoIcon.Locator("button").PressAsync("Enter");
+        await InfoIcon.Locator("button").PressAsync("Enter");
+        await Expect(InfoPopup).ToHaveCountAsync(1);
+
+        await InfoIcon.DispatchEventAsync("contextmenu", new { bubbles = true, button = 2 });
+        await Expect(Page.Locator("#mind-map-label-styles")).ToHaveCountAsync(0);
+        await Page.Locator("#mind-map-edit-label").ClickAsync();
+        await InfoEditor.FillAsync("<u>Feed weekly</u>");
+        await InfoEditor.PressAsync("Control+Enter");
+
+        await Expect(InfoPopup.Locator("u")).ToHaveTextAsync("Feed weekly");
+
+        await InfoIcon.DispatchEventAsync("contextmenu", new { bubbles = true, button = 2 });
+        await Page.Locator("#mind-map-remove-label").ClickAsync();
+
+        await Expect(InfoIcon).ToHaveCountAsync(0);
+        await Expect(InfoPopup).ToHaveCountAsync(0);
+    }
+
+    [TestMethod("an image pasted into an info icon's editor is embedded in its HTML, under a short name in the editor")]
+    public async Task AnImagePastedIntoAnInfoIconsEditorIsEmbedded()
+    {
+        await OpenAsync();
+
+        await RightClickAndChooseAsync(Text("Fish"), "mind-map-add-branch-info-icon");
+        await InfoEditor.FillAsync("<p>Pond</p>");
+        await PasteImageAsync();
+        await Expect(InfoEditor).ToHaveValueAsync("<p>Pond</p><img src=\"embedded-image-1\">");
+        await InfoEditor.PressAsync("Control+Enter");
+
+        var saved = await SavedInfoAsync();
+
+        Expect(saved.StartsWith("<p>Pond</p><img src=\"data:image/png;base64,")).ToBe(true);
+
+        var settings = await Ren.SavedSettingsAsync();
+
+        await Ren.OpenWithSettingsAsync(Fixture, settings);
+
+        await InfoIcon.ClickAsync();
+        await Poll(() => InfoPopup.Locator("img").EvaluateAsync<int>("image => image.naturalWidth")).ToBe(3);
+        await InfoPopup.EvaluateAsync("element => element.popup.closeWindow()");
+
+        // Edited again, the image is shown by its name, and kept.
+        await RightClickAndChooseAsync(InfoIcon, "mind-map-edit-label");
+        await Expect(InfoEditor).ToHaveValueAsync("<p>Pond</p><img src=\"embedded-image-1\">");
+
+        // Copied, it has the image in it.
+        var copied = await InfoEditor.EvaluateAsync<string>("""
+            textarea => {
+                textarea.select();
+                const clipboardData = new DataTransfer();
+                textarea.dispatchEvent(new ClipboardEvent("copy", { clipboardData, cancelable: true }));
+                return clipboardData.getData("text/plain");
+            }
+            """);
+
+        Expect(copied).ToBe(saved);
+
+        await InfoEditor.PressAsync("Control+Enter");
+
+        Expect(await SavedInfoAsync()).ToBe(saved);
+    }
+
+    [TestMethod("text pasted into an info icon's editor with an image beside it isn't taken as the image")]
+    public async Task TextPastedWithAnImageIsntTakenAsTheImage()
+    {
+        await OpenAsync();
+
+        await RightClickAndChooseAsync(Text("Fish"), "mind-map-add-branch-info-icon");
+
+        // Text with an image embedded in it is pasted with the image's name.
+        await PasteImageAsync("<b>x</b><img src='data:image/png;base64,AAAA'>");
+
+        await Expect(InfoEditor).ToHaveValueAsync("<b>x</b><img src='embedded-image-1'>");
+    }
+
     [TestMethod("a mind map's edits are kept when the report is reloaded")]
     public async Task AMindMapsEditsAreKept()
     {

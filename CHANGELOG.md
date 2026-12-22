@@ -19,6 +19,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Show a value of HTML, such as an email, as its text, line by line, in the key/value grid a double-clicked row opens, rather than as the first link in it.
 - Show a grid cell's HTML that reads as more than one line, such as an email, as its text, line by line, in the cell's tooltip, without its `<style>` rules.
 - Add "Set label styles..." and "Set all label styles..." to a mind map label's menu, which give the label, or all the labels, CSS declarations entered on one line, kept as the label's `styles` and the map's `mindMapLabelStyles`, a label's own winning.
+- Add info icons to mind maps, which show HTML in a popup when clicked, with images pasted into their editor embedded in it.
 
 ## 2.5.0 (2026-12-15)
 
