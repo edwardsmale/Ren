@@ -39,6 +39,7 @@ Ren.VisualisationTypes = (() => {
         "ren-filters-bar",
         "ren-html-content",
         "ren-mind-map",
+        "ren-pre",
         "ren-tabbed-module"
     ];
 
@@ -68,6 +69,7 @@ Ren.VisualisationTypes = (() => {
         Ren.VisualisationTypes_MindMap,
         Ren.VisualisationTypes_PagingBar,
         Ren.VisualisationTypes_ParametersModule,
+        Ren.VisualisationTypes_Pre,
         Ren.VisualisationTypes_StatBar,
         Ren.VisualisationTypes_TaskBoard,
         Ren.VisualisationTypes_TaskLane,

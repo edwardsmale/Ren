@@ -1,0 +1,24 @@
+// Preformatted text (see Ren.CreatePre).  A mind map's dark info popups have their own colours for it.
+.ren-pre
+{
+    margin: 0;
+    padding: 0.75rem;
+    background-color: #F5F5F5;
+    color: #222222;
+
+    // Long lines wrap rather than scrolling sideways.
+    white-space: pre-wrap;
+
+    // The names found in the text (see Ren.PreHighlighter).
+    &__pascal-case-name,
+    &__capitalised-word,
+    &__dotted-expression
+    {
+        color: #4A50A8;
+    }
+
+    &__file-line
+    {
+        color: #A34E1B;
+    }
+}

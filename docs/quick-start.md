@@ -103,7 +103,7 @@ __The elements__
 The visualisations are `ren-grid`, `ren-key-value-grid`, `ren-chart`, `ren-calendar`,
 `ren-word-cloud`, `ren-change-chart`, `ren-stat-bar`, `ren-filter-module`, `ren-filters-bar`,
 `ren-paging-bar`, `ren-date-selector`, `ren-date-range-summary`, `ren-content-module`,
-`ren-format-function-content-module`, `ren-html-content`, `ren-mind-map`, `ren-tabbed-module`,
+`ren-format-function-content-module`, `ren-html-content`, `ren-mind-map`, `ren-pre`, `ren-tabbed-module`,
 `ren-expandable-module`, `ren-embedded-report`, `ren-parameters-module`,
 `ren-uploaded-files-module`, `ren-tile-group`, `ren-link-tile`, `ren-task-board`, `ren-task-lane`
 and `ren-task-tile`.  (The last five are containers or their children, which are easier to write
@@ -141,7 +141,8 @@ move it, the handle halfway along its curve to bend it, or its centre to move th
 a label just above or below a branch's text, or use "Attach to branch..." on its menu, and it
 moves with that branch, until it's dropped a long way from it.  "Add info icon" adds an icon in place of a label, which
 shows more information in a popup when it's clicked.  The information is HTML, and an image pasted
-into its editor is embedded in it.  The element's own HTML is the map's centre:
+into its editor is embedded in it.  "Info popup theme" on the icon's menu shows its popup in
+light or dark colours.  The element's own HTML is the map's centre:
 
 ```html
 <ren-mind-map settings-id="Plans">Garden <b>plans</b></ren-mind-map>
@@ -149,6 +150,18 @@ into its editor is embedded in it.  The element's own HTML is the map's centre:
 
 Its branches, its labels and where it was moved to are saved with the report settings, in
 `mindMapBranches`, `mindMapLabels`, `mindMapCentreLeft` and `mindMapCentreTop`.  "Create > Mind map" on the page's menu adds one in a popup.
+
+Preformatted text, such as notes about code, goes in a `ren-pre`.  It keeps its line breaks and
+spaces, as a `<pre>` does, but wraps long lines, and colours names (such as `FirstName`), dotted
+expressions (such as `Pond.FishName`) and filenames with line numbers (such as
+`PondCleaner.cs:40-52`).  It can also be used in the HTML of a mind map's info icon:
+
+```html
+<ren-pre>
+PondCleaner.cs:40-52 sets Pond.FishName
+    from the FirstName given.
+</ren-pre>
+```
 
 ### Report contexts
 

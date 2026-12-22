@@ -914,6 +914,86 @@ public class MindMapTests : BrowserTest
         await Expect(InfoEditor).ToHaveValueAsync("<b>x</b><img src='embedded-image-1'>");
     }
 
+    [TestMethod("a ren-pre in an info popup is shown, follows edits and is saved as entered, and a pre is left alone")]
+    public async Task ARenPreInAnInfoPopupIsShown()
+    {
+        const string html = "<pre>uses FirstName</pre><ren-pre>uses LastName</ren-pre>";
+
+        await OpenAsync();
+
+        await RightClickAndChooseAsync(Text("Fish"), "mind-map-add-branch-info-icon");
+        await EnterHtmlAsync(html);
+        await InfoIcon.ClickAsync();
+
+        await Expect(InfoPopup.Locator("pre span")).ToHaveTextAsync(new[] { "LastName" });
+        Expect(await StyleAsync(InfoPopup.Locator("pre").First, "white-space")).ToBe("pre");
+        Expect(await SavedInfoAsync()).ToBe(html);
+
+        // Closed and opened again, it's shown again.
+        await InfoPopup.EvaluateAsync("element => element.popup.closeWindow()");
+        await InfoIcon.ClickAsync();
+        await Expect(InfoPopup.Locator("pre span")).ToHaveTextAsync(new[] { "LastName" });
+
+        // Edited while it's open, the one shown before is gone.
+        await RightClickAndChooseAsync(InfoIcon, "mind-map-edit-label");
+        await EnterHtmlAsync("<ren-pre>uses FishName</ren-pre>");
+        await Expect(InfoPopup.Locator("pre span")).ToHaveTextAsync(new[] { "FishName" });
+        Expect(await Page.EvaluateAsync<int>("() => Ren.VisualisationCollection.getVisualisations('Pre').length"))
+            .ToBe(1);
+    }
+
+    [TestMethod("an info popup is light until its icon's menu makes it dark, which is kept")]
+    public async Task AnInfoPopupsThemeIsSetFromItsIconsMenu()
+    {
+        const string light = "rgb(255, 255, 255)";
+        const string dark = "rgb(19, 19, 19)";
+
+        var theme = Page.Locator("#mind-map-info-popup-theme");
+        var lightItem = Page.Locator("#mind-map-info-popup-theme-light");
+        var darkItem = Page.Locator("#mind-map-info-popup-theme-dark");
+        var name = InfoPopup.Locator(".ren-pre__pascal-case-name");
+        var ticked = new Regex("ren-is-checked");
+
+        async Task OpenThemeMenuAsync()
+        {
+            await InfoIcon.DispatchEventAsync("contextmenu", new { bubbles = true, button = 2 });
+            await theme.HoverAsync();
+        }
+
+        await OpenAsync();
+
+        await RightClickAndChooseAsync(Text("Fish"), "mind-map-add-branch-info-icon");
+        await EnterHtmlAsync("<ren-pre>uses FirstName</ren-pre>");
+        await InfoIcon.ClickAsync();
+
+        Expect(await StyleAsync(InfoPopup, "background-color")).ToBe(light);
+        Expect(await StyleAsync(name, "color")).ToBe("rgb(74, 80, 168)");
+
+        await OpenThemeMenuAsync();
+        await Expect(theme).ToContainTextAsync("Info popup theme");
+        await Expect(lightItem).ToHaveClassAsync(ticked);
+        await Expect(darkItem).Not.ToHaveClassAsync(ticked);
+
+        // The open popup changes straight away.
+        await darkItem.ClickAsync();
+        await Poll(() => StyleAsync(InfoPopup, "background-color")).ToBe(dark);
+        Expect(await StyleAsync(name, "color")).ToBe("rgb(145, 151, 203)");
+        Expect(await StyleAsync(InfoPopup.Locator(".ren-pre"), "color")).ToBe("rgb(204, 204, 204)");
+        Expect(await StyleAsync(InfoPopup.Locator(".ren-report-popup-window__title-bar"), "background-color"))
+            .ToBe("rgb(52, 131, 105)");
+
+        var settings = await Ren.SavedSettingsAsync();
+
+        await Ren.OpenWithSettingsAsync(Fixture, settings);
+        await InfoIcon.ClickAsync();
+        Expect(await StyleAsync(InfoPopup, "background-color")).ToBe(dark);
+
+        await OpenThemeMenuAsync();
+        await Expect(darkItem).ToHaveClassAsync(ticked);
+        await lightItem.ClickAsync();
+        await Poll(() => StyleAsync(InfoPopup, "background-color")).ToBe(light);
+    }
+
     [TestMethod("a mind map's edits are kept when the report is reloaded")]
     public async Task AMindMapsEditsAreKept()
     {

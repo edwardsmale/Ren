@@ -217,4 +217,55 @@
         max-width: 100%;
         height: auto;
     }
+
+    // On the popup's own background, so spaced as a <pre> is rather than padded.
+    .ren-pre
+    {
+        margin: 1em 0;
+        padding: 0;
+        background-color: transparent;
+    }
+}
+
+// The popup of an info icon whose theme is Dark, dark however little of it its content fills.
+.ren-report-popup-window.ren-mind-map-info-popup--dark
+{
+    background-color: #131313;
+
+    // The same whether or not the window is focused, which has a rule of its own to win over.
+    .ren-report-popup-window__title-bar,
+    &.ren-report-popup-window--focused .ren-report-popup-window__title-bar
+    {
+        background-color: #348369;
+    }
+
+    .ren-report-popup-window__content-container
+    {
+        scrollbar-width: thin;
+        scrollbar-color: #4A4A4A #131313;
+    }
+
+    .ren-mind-map-info,
+    .ren-pre
+    {
+        color: #CCCCCC;
+    }
+
+    // A link's usual blue can't be read on the dark background.
+    .ren-mind-map-info a
+    {
+        color: inherit;
+    }
+
+    .ren-pre__pascal-case-name,
+    .ren-pre__capitalised-word,
+    .ren-pre__dotted-expression
+    {
+        color: #9197CB;
+    }
+
+    .ren-pre__file-line
+    {
+        color: #C8794A;
+    }
 }

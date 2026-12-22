@@ -53,6 +53,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     const PICKING_CLASS_NAME = "ren-mind-map--picking";
     const PICK_TARGET_CLASS_NAME = "ren-mind-map__pick-target";
     const MOVING_CLASS_NAME = "ren-mind-map__moving";
+    const DARK_INFO_POPUP_CLASS_NAME = "ren-mind-map-info-popup--dark";
 
     // Downloaded reports cannot save their settings back, so there would be nothing to keep an
     // edit.
@@ -211,8 +212,16 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
     const showLabelHtml = (htmlElement, label) => {
 
+        // Those made from <ren-*> elements in the HTML being replaced.
+        Ren.VisualisationCollection.destroyAllVisualisationsInsideContainer(htmlElement);
+
         Ren.HtmlUtils.setHTML(htmlElement, label.html ?? "");
         Ren.ShowDataLinks.setUpElements(htmlElement);
+
+        // <ren-*> elements, such as a <ren-pre>, are only made into visualisations by a scan.
+        if (htmlElement.querySelector(Ren.VisualisationTypes.tagNames.join(","))) {
+            Ren.Messages.Events.reportAddedToDom.notify();
+        }
     };
 
     /**
@@ -247,6 +256,15 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     };
 
     /**
+     * Shows an info icon's popup, if it is open, in the icon's theme.
+     */
+    const showInfoPopupTheme = (label) => {
+
+        infoPopups.get(label.id)?.content.closest(".ren-mind-map-info-popup")
+            ?.classList.toggle(DARK_INFO_POPUP_CLASS_NAME, label.popupTheme === "Dark");
+    };
+
+    /**
      * Shows an info icon's HTML in a popup, bringing the popup to the front where it is open.
      */
     const openInfoPopup = (label) => {
@@ -272,6 +290,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         );
 
         infoPopups.set(label.id, { popup, content });
+        showInfoPopupTheme(label);
     };
 
     /**
@@ -1760,7 +1779,24 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
                 id: "mind-map-edit-label",
                 action: () => openLabelEditor(label)
             },
-            ...(label.isInfoIcon ? [] : [
+            ...(label.isInfoIcon ? [
+                {
+                    section,
+                    text: "Info popup theme",
+                    id: "mind-map-info-popup-theme",
+                    submenu: ["Light", "Dark"].map(theme => ({
+                        text: theme,
+                        id: "mind-map-info-popup-theme-" + theme.toLowerCase(),
+                        ticked: () => (label.popupTheme ?? "Light") === theme,
+                        action: () => {
+
+                            label.popupTheme = theme;
+                            showInfoPopupTheme(label);
+                            change();
+                        }
+                    }))
+                }
+            ] : [
                 {
                     section,
                     text: "Set label styles...",
