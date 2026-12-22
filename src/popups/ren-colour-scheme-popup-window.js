@@ -1,27 +1,27 @@
 /**
- * Creates a small non-modal popup window of a slider choosing a date/value chart's colour scheme
- * (see Ren.DateValueChart_ColourSchemes), which recolours the chart as it is slid.  There is no
- * OK button: the window is closed by its title bar, a click outside it, or Enter or Escape, and
- * onClose is called as it closes.
+ * Creates a small non-modal popup window of a slider choosing a visualisation's colour scheme (see
+ * Ren.ColourSchemes), which recolours the visualisation as it is slid.  There is no OK button: the
+ * window is closed by its title bar, a click outside it, or Enter or Escape, and onClose is called
+ * as it closes.
  *
- * @param {number} schemeIndex - The index of the scheme the chart has now.
- * @param {function} applyScheme - Recolours the chart in the scheme at the index passed.
+ * @param {object[]} schemes - The schemes to choose from, each { name, palette }.
+ * @param {number} schemeIndex - The index of the scheme the visualisation has now.
+ * @param {function} applyScheme - Recolours the visualisation in the scheme at the index passed.
  * @param {function} onClose - Called as the window closes, with whether the scheme was changed.
  */
-Ren.CreateDateValueChartColourSchemePopupWindow = (
+Ren.CreateColourSchemePopupWindow = (
+    schemes,
     schemeIndex,
     applyScheme,
     onClose,
     centredOnPoint) => {
-
-    const schemes = Ren.DateValueChart_ColourSchemes;
 
     let hasChanged = false;
 
     const renderContent = (contentContainer, popup) => {
 
         const content = Ren.HtmlTemplateFunctions.reifyHtmlTemplate(
-            "DateValueChartColourSchemePopup",
+            "ColourSchemePopup",
             { max: schemes.length - 1 }
         );
 
@@ -42,7 +42,7 @@ Ren.CreateDateValueChartColourSchemePopupWindow = (
 
                 const swatch = document.createElement("span");
 
-                swatch.className = "ren-date-value-chart-colour-scheme-popup__swatch";
+                swatch.className = "ren-colour-scheme-popup__swatch";
                 swatch.style.backgroundColor = scheme.palette[i];
                 swatchesElement.appendChild(swatch);
             }
@@ -81,7 +81,7 @@ Ren.CreateDateValueChartColourSchemePopupWindow = (
     };
 
     Ren.PopupWindow(
-        "ren-date-value-chart-colour-scheme-popup",
+        "ren-colour-scheme-popup",
         renderContent,
         "Colours",
         {

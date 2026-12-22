@@ -62,7 +62,7 @@ Ren.DateValueChart_SeriesSettings = (() => {
                     props.valueColumnFormats[index],
                     props.valueColumnFormats
                 ),
-                colour: Ren.DateValueChart_SeriesColours.getDefaultColour(
+                colour: Ren.ColourSchemeColours.getDefaultColour(
                     index,
                     visualisation.colourScheme
                 ),
@@ -237,7 +237,7 @@ Ren.DateValueChart_SeriesSettings = (() => {
             );
 
             let defaultChartType = Ren.SeriesChartTypeEnum.Bar;
-            const defaultColour = Ren.DateValueChart_SeriesColours.getDefaultColour(
+            const defaultColour = Ren.ColourSchemeColours.getDefaultColour(
                 i,
                 visualisation.colourScheme
             );

@@ -1156,18 +1156,8 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             reinstateOtherSeriesMenuItem
         ];
 
-        // Offered with the rest of how the chart looks rather than at the top of the menu, where
-        // every visualisation's own copy sorts.  Its ID replaces that copy, so it is shown exactly
-        // where that copy is: on a visualisation that is not virtual.
-        const effectsMenuItem = Object.assign(
-            {},
-            Ren.ContextMenuItems_VisualisationEffects.getMenuItems(visualisation)[0],
-            {
-                section: "Appearance",
-                positionAtEndOfSection: true,
-                visible: () => !!visualisation.element && !visualisation.isVirtual
-            }
-        );
+        const effectsMenuItem =
+            Ren.ContextMenuItems_VisualisationEffects.getAppearanceMenuItem(visualisation);
 
         /**
          * Recolours every series, drawn or saved for later, in a colour scheme's colours, giving up
@@ -1186,7 +1176,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             for (let seriesIndex = 1; seriesIndex <= schemeProps.seriesCount; seriesIndex++) {
 
                 const colour =
-                    Ren.DateValueChart_SeriesColours.getDefaultColour(seriesIndex - 1, schemeIndex);
+                    Ren.ColourSchemeColours.getDefaultColour(seriesIndex - 1, schemeIndex);
 
                 writeSeriesPropertyOn(schemeProps, seriesIndex, "colour", colour);
                 writeSeriesPropertyOn(schemeProps, seriesIndex, "standardColour", null);
@@ -1207,35 +1197,26 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
                 if (!savedSeries[i]) continue;
 
                 savedSeries[i].colour =
-                    Ren.DateValueChart_SeriesColours.getDefaultColour(i, schemeIndex);
+                    Ren.ColourSchemeColours.getDefaultColour(i, schemeIndex);
                 savedSeries[i].standardColour = null;
             }
         };
 
         // Previewed as the slider moves, then redrawn once it closes, settling what is worked out
         // from the colours as the chart is drawn, such as the value labels' contrast.
-        const colourSchemeMenuItem = {
-            section: "Appearance",
-            text: "Colours...",
+        const colourSchemeMenuItem = Ren.ContextMenuItems_ColourScheme.getMenuItem(visualisation, {
             id: "chart-colour-scheme",
-            positionAtEndOfSection: true,
-            action: () => Ren.CreateDateValueChartColourSchemePopupWindow(
-                Ren.DateValueChart_SeriesColours.getSchemeIndex(visualisation.colourScheme),
-                applyColourScheme,
-                hasChanged => {
+            schemes: Ren.ColourSchemes,
+            applyScheme: applyColourScheme,
+            onChanged: () => {
 
-                    if (hasChanged) {
-
-                        Ren.DateValueChart_StyleUpdater.clearPreview(props);
-                        Ren.VisualisationSettingsSynchroniser.commitChange(
-                            visualisation,
-                            props.redrawChart
-                        );
-                    }
-                },
-                Ren.LastRightClickPosition
-            )
-        };
+                Ren.DateValueChart_StyleUpdater.clearPreview(props);
+                Ren.VisualisationSettingsSynchroniser.commitChange(
+                    visualisation,
+                    props.redrawChart
+                );
+            }
+        });
 
         // What the series are drawn as and how they're labelled lead with the series' own items,
         // then the whole chart's, so on a series' menu they're with the rest of the series' own,

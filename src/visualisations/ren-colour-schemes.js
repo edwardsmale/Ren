@@ -1,14 +1,15 @@
 /**
- * The colour schemes a date/value chart's series take their default colours from, chosen by the
- * chart's colourScheme, the index of one of these.  Scheme 0 is the default.
+ * The colour schemes a date/value chart's series and a mind map's main branches take their default
+ * colours from, chosen by the visualisation's colourScheme, the index of one of these.  Scheme 0 is
+ * the default, in place of which a mind map has its own (see Ren.MindMapBranches).
  *
  * Each scheme's palette colours the first series, in order.  A chart with more series than that
  * carries on with colours drawn from an OKLCH grid of the scheme's candidate lightnesses and
- * chromas (see Ren.DateValueChart_SeriesColours), so the extra series keep the scheme's feel.
- * Lightness stops short of the extremes so that every colour shows against the chart's white
- * background and its own value labels.
+ * chromas (see Ren.ColourSchemeColours), so the extra series keep the scheme's feel.  Lightness
+ * stops short of the extremes so that every colour shows against the chart's white background and
+ * its own value labels.
  */
-Ren.DateValueChart_ColourSchemes = [
+Ren.ColourSchemes = [
     {
         name: "Standard",
         palette: ["#3046b8", "#ED7014", "#4CAF50", "#FFC107", "#9C27B0", "#00BCD4"],

@@ -126,7 +126,7 @@ Ren.VisualisationTypes_DateValueChart = {
         // over it.
         series: "Array",
 
-        // The index of the scheme in Ren.DateValueChart_ColourSchemes the series' default colours
+        // The index of the scheme in Ren.ColourSchemes the series' default colours
         // come from, 0 by default.
         colourScheme: "Number",
 

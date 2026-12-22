@@ -1,8 +1,8 @@
-describe("DateValueChart_SeriesColours", () => {
+describe("ColourSchemeColours", () => {
 
-    const schemes = () => Ren.DateValueChart_ColourSchemes;
+    const schemes = () => Ren.ColourSchemes;
     const getDefaultColour = (seriesIndex, colourScheme) =>
-        Ren.DateValueChart_SeriesColours.getDefaultColour(seriesIndex, colourScheme);
+        Ren.ColourSchemeColours.getDefaultColour(seriesIndex, colourScheme);
 
     test("getDefaultColour_NoScheme_GivesStandardPalette", () => {
 
@@ -45,7 +45,7 @@ describe("DateValueChart_SeriesColours", () => {
 
     test("getSchemeIndex_OutOfRangeOrUnset_GivesZero", () => {
 
-        const getSchemeIndex = Ren.DateValueChart_SeriesColours.getSchemeIndex;
+        const getSchemeIndex = Ren.ColourSchemeColours.getSchemeIndex;
 
         expect(getSchemeIndex(undefined)).toBe(0);
         expect(getSchemeIndex(null)).toBe(0);

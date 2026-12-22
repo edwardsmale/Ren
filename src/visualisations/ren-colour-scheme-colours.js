@@ -1,6 +1,6 @@
 /**
- * The colour a date/value chart's series is given by default, by its index and the chart's colour
- * scheme (see Ren.DateValueChart_ColourSchemes).
+ * The colour a date/value chart's series, or a mind map's main branch, is given by default, by its
+ * index and the visualisation's colour scheme (see Ren.ColourSchemes).
  *
  * The first few come from the scheme's fixed palette, picked to be readable side by side.
  * Splitting the data produces a series per value of a column, which can be more series than the
@@ -9,7 +9,7 @@
  * two series end up looking alike the way evenly spaced hues do (the greens alone span a third of
  * the hue wheel).
  */
-Ren.DateValueChart_SeriesColours = (() => {
+Ren.ColourSchemeColours = (() => {
 
     const CANDIDATE_HUE_STEP_DEGREES = 10;
 
@@ -139,21 +139,21 @@ Ren.DateValueChart_SeriesColours = (() => {
     };
 
     /**
-     * Gets the index of the scheme a chart's colourScheme setting names, scheme 0 where it names
-     * none.
+     * Gets the index of the scheme a visualisation's colourScheme setting names, scheme 0 where it
+     * names none.
      */
     const getSchemeIndex = (colourScheme) => {
 
         const index = Math.round(Number(colourScheme));
 
-        return index >= 0 && index < Ren.DateValueChart_ColourSchemes.length ? index : 0;
+        return index >= 0 && index < Ren.ColourSchemes.length ? index : 0;
     };
 
     const getSchemeState = (schemeIndex) => {
 
         if (!schemeStates[schemeIndex]) {
 
-            const scheme = Ren.DateValueChart_ColourSchemes[schemeIndex];
+            const scheme = Ren.ColourSchemes[schemeIndex];
 
             schemeStates[schemeIndex] = {
                 scheme,
@@ -166,10 +166,11 @@ Ren.DateValueChart_SeriesColours = (() => {
     };
 
     /**
-     * Gets a series' default colour.
+     * Gets the default colour of a series, or of whatever else is coloured by its index.
      *
      * @param {number} seriesIndex - The 0-based index of the series.
-     * @param {number} [colourScheme] - The chart's colourScheme setting, scheme 0 where unset.
+     * @param {number} [colourScheme] - The visualisation's colourScheme setting, scheme 0 where
+     *   unset.
      */
     const getDefaultColour = (seriesIndex, colourScheme) => {
 

@@ -625,7 +625,7 @@ Ren.DateValueChart_RenderChartSetup = (() => {
         for (let i = 0; i < props.seriesCount; i++) {
 
             const colour = props.series[i].colour
-                || Ren.DateValueChart_SeriesColours.getDefaultColour(
+                || Ren.ColourSchemeColours.getDefaultColour(
                     i,
                     props.visualisation?.colourScheme
                 );

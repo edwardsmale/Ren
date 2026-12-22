@@ -416,7 +416,7 @@ Ren.ContextMenuItems_DateValueChart_SeriesColumns = (chart) => {
             const newSeries = {
                 column: column,
                 valueAxis: "leftAxis",
-                colour: Ren.DateValueChart_SeriesColours.getDefaultColour(
+                colour: Ren.ColourSchemeColours.getDefaultColour(
                     newIndex,
                     visualisation.colourScheme
                 ),

@@ -30,7 +30,7 @@ Ren.DateValueChart_StyleBuilders = (() => {
 
     const getSeriesColour = (props, seriesIndex) =>
         props.series[seriesIndex].colour
-            || Ren.DateValueChart_SeriesColours.getDefaultColour(
+            || Ren.ColourSchemeColours.getDefaultColour(
                 seriesIndex,
                 props.visualisation?.colourScheme
             );

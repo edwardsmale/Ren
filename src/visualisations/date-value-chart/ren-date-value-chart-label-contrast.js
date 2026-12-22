@@ -112,7 +112,7 @@ Ren.DateValueChart_LabelContrast = (() => {
         const seriesIndex = context.seriesIndex === -1 ? 0 : context.seriesIndex;
         const series = props.series && props.series[seriesIndex];
         const colour = (series && series.colour)
-            || Ren.DateValueChart_SeriesColours.getDefaultColour(
+            || Ren.ColourSchemeColours.getDefaultColour(
                 seriesIndex,
                 props.visualisation?.colourScheme
             );
