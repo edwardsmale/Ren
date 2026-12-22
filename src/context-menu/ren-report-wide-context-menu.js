@@ -221,6 +221,27 @@ Ren.ReportWideContextMenu = (() => {
             }
         }]);
 
+        /**
+         * Creates an item that turns a setting of a visualisation shown in a popup window on and
+         * off.  apply, if given, is called with the popup, and whether the setting is now on.
+         */
+        const createWindowToggleItem = (text, settingName, apply) => ({
+            text,
+            ticked: () => !!getPopupWindowVisualisation()?.[settingName],
+            visible: () => !!getPopupWindowVisualisation()?.popup,
+            action: () => {
+
+                const visualisation = getPopupWindowVisualisation();
+
+                if (!visualisation?.popup) return;
+
+                visualisation[settingName] = !visualisation[settingName];
+                apply?.(visualisation.popup, visualisation[settingName]);
+
+                Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
+            }
+        });
+
         // How a visualisation shown in a popup window sits, gathered into one item to keep the
         // menu short, and shown while any of them is.
         const windowMenuItems = [
@@ -305,55 +326,19 @@ Ren.ReportWideContextMenu = (() => {
                 }
             },
 
-            {
-                text: "Scale content to fit",
-                ticked: () => !!getPopupWindowVisualisation()?.scalePopupContentToFit,
-                visible: () => !!getPopupWindowVisualisation()?.popup,
-                action: () => {
+            createWindowToggleItem(
+                "Scale content to fit",
+                "scalePopupContentToFit",
+                (popup, isOn) => popup.setScaleContentToFit(isOn)
+            ),
 
-                    const visualisation = getPopupWindowVisualisation();
+            createWindowToggleItem("Maintain aspect ratio", "maintainAspectRatio"),
 
-                    if (!visualisation?.popup) return;
-
-                    visualisation.scalePopupContentToFit = !visualisation.scalePopupContentToFit;
-                    visualisation.popup.setScaleContentToFit(visualisation.scalePopupContentToFit);
-
-                    Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
-                }
-            },
-
-            {
-                text: "Maintain aspect ratio",
-                ticked: () => !!getPopupWindowVisualisation()?.maintainAspectRatio,
-                visible: () => !!getPopupWindowVisualisation()?.popup,
-                action: () => {
-
-                    const visualisation = getPopupWindowVisualisation();
-
-                    if (!visualisation?.popup) return;
-
-                    visualisation.maintainAspectRatio = !visualisation.maintainAspectRatio;
-
-                    Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
-                }
-            },
-
-            {
-                text: "Move from anywhere",
-                ticked: () => !!getPopupWindowVisualisation()?.moveFromAnywhere,
-                visible: () => !!getPopupWindowVisualisation()?.popup,
-                action: () => {
-
-                    const visualisation = getPopupWindowVisualisation();
-
-                    if (!visualisation?.popup) return;
-
-                    visualisation.moveFromAnywhere = !visualisation.moveFromAnywhere;
-                    visualisation.popup.setMoveFromAnywhere(visualisation.moveFromAnywhere);
-
-                    Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
-                }
-            },
+            createWindowToggleItem(
+                "Move from anywhere",
+                "moveFromAnywhere",
+                (popup, isOn) => popup.setMoveFromAnywhere(isOn)
+            ),
 
             {
                 text: "Fill tab",
