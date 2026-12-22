@@ -59,21 +59,39 @@ Ren.MindMapBranches = (() => {
      */
     const getInDrawingOrder = (branches) => {
 
-        const ordered = [];
-        const pending = [null];
+        const childrenByParentId = new Map();
 
-        while (pending.length) {
+        for (let i = 0; i < branches.length; i++) {
 
-            const children = getChildren(branches, pending.shift());
+            const parentId = branches[i].parentId ?? null;
+            const siblings = childrenByParentId.get(parentId);
 
-            for (let i = 0; i < children.length; i++) {
+            if (siblings) {
+                siblings.push(branches[i]);
+            }
+            else {
 
-                if (ordered.includes(children[i])) continue;
-
-                ordered.push(children[i]);
-                pending.push(children[i].id);
+                childrenByParentId.set(parentId, [branches[i]]);
             }
         }
+
+        const ordered = [];
+
+        const addChildren = (parentId) => {
+
+            const children = childrenByParentId.get(parentId);
+
+            if (!children) return;
+
+            // Added once, even where two branches have the same ID.
+            childrenByParentId.delete(parentId);
+            ordered.push(...children);
+        };
+
+        addChildren(null);
+
+        // Goes on to the branches added along the way.
+        for (let i = 0; i < ordered.length; i++) addChildren(ordered[i].id);
 
         return ordered;
     };

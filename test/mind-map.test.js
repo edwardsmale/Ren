@@ -36,6 +36,32 @@ describe("MindMapBranches", () => {
         expect(order.indexOf("c")).toBeLessThan(order.indexOf("e"));
     });
 
+    test("branches are drawn a level at a time, each parent's in the order they are listed", () => {
+
+        const list = [
+            { id: "e", parentId: "c" },
+            { id: "d" },
+            { id: "f", parentId: "d" },
+            { id: "a", parentId: null },
+            { id: "c", parentId: "a" },
+            { id: "b", parentId: "a" }
+        ];
+
+        expect(Branches.getInDrawingOrder(list).map(branch => branch.id))
+            .toEqual(["d", "a", "f", "c", "b", "e"]);
+    });
+
+    test("branches that go round in a loop are left out of the drawing", () => {
+
+        const order = Branches.getInDrawingOrder([
+            { id: "x", parentId: "y" },
+            { id: "y", parentId: "x" },
+            { id: "a" }
+        ]);
+
+        expect(order.map(branch => branch.id)).toEqual(["a"]);
+    });
+
     test("branches whose parent is missing are left out of the drawing", () => {
 
         const order = Branches.getInDrawingOrder([{ id: "x", parentId: "gone" }, { id: "a" }]);

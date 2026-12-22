@@ -100,6 +100,9 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     // The layout of each branch from the last render, by ID.
     let layouts = new Map();
 
+    // The outline of each branch from the last render, by ID (see getOutline).
+    let outlines = new Map();
+
     // Whether the last render turned any branches round with their parents (see layOutBranches).
     let hasMirrored = false;
 
@@ -496,7 +499,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             const textElement = textElements.get(branch.id);
             const textWidth = textElement.offsetWidth;
             const lineLength = Math.max(textWidth + TEXT_INSET * 2, MIN_LINE_LENGTH);
-            const depth = Branches.getDepth(branches, branch.id);
+            const depth = parentLayout ? parentLayout.depth + 1 : 0;
 
             newLayouts.set(branch.id, {
                 branch,
@@ -508,7 +511,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
                 attachPoint,
                 lineEnd: { x: elbow.x + side * lineLength, y: elbow.y },
                 lineWidth: Geometry.getLineWidth(depth),
-                colour: Branches.getColour(branches, branch.id),
+                colour: branch.colour || parentLayout?.colour || Branches.getColour(branches, branch.id),
                 textWidth,
                 textHeight: textElement.offsetHeight
             });
@@ -527,9 +530,60 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
     );
 
     /**
+     * Gets a branch's outline, as { path, points, middle, drawnFrom }, middle being the middle of
+     * its curve: the last render's where it would be the same, as working it out is slow and
+     * dragging a branch changes few of them.
+     */
+    const getOutline = (id, layout, centreRadii) => {
+
+        const curve = getCurve(layout, Number(layout.branch.bend) || 0);
+        const startWidth = Geometry.getStartWidth(layout.depth);
+        const centre = layout.depth === 0 ? centreRadii : null;
+
+        const drawnFrom = [
+            curve.start.x,
+            curve.start.y,
+            curve.control1.x,
+            curve.control1.y,
+            curve.control2.x,
+            curve.control2.y,
+            curve.end.x,
+            curve.end.y,
+            startWidth,
+            layout.lineWidth,
+            centre?.x,
+            centre?.y
+        ];
+
+        const last = outlines.get(id);
+
+        if (last && last.drawnFrom.every((value, index) => value === drawnFrom[index])) return last;
+
+        return {
+            ...Geometry.getTaperedOutline(curve, startWidth, layout.lineWidth, centre),
+            middle: curve.middle,
+            drawnFrom
+        };
+    };
+
+    /**
+     * Gets the outline of each branch, by ID.
+     */
+    const getOutlines = (centreRadii) => {
+
+        const newOutlines = new Map();
+
+        layouts.forEach((layout, id) => newOutlines.set(id, getOutline(id, layout, centreRadii)));
+
+        outlines = newOutlines;
+
+        return outlines;
+    };
+
+    /**
      * Gets the box around everything on the map, in its own coordinates.
      */
-    const getBounds = (centreRadii, outlines) => {
+    const getBounds = (centreRadii, branchOutlines) => {
 
         const bounds = {
             left: -centreRadii.x,
@@ -552,7 +606,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
             include(layout.elbow.x, layout.elbow.y - layout.textHeight - layout.lineWidth);
         });
 
-        outlines.forEach(outline => outline.points.forEach(point => include(point.x, point.y)));
+        branchOutlines.forEach(outline => outline.points.forEach(point => include(point.x, point.y)));
 
         const labels = getLabels();
 
@@ -644,9 +698,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
         }
     };
 
-    const drawBranches = (outlines) => {
-
-        const centreRadii = getCentreRadii();
+    const drawBranches = (centreRadii, outlines) => {
 
         svg.textContent = "";
         svg.setAttribute("width", surfaceSize.width);
@@ -683,7 +735,7 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
             if (isEditable) {
 
-                const middle = getCurve(layout, Number(layout.branch.bend) || 0).middle;
+                const middle = outlines.get(id).middle;
 
                 Ren.Svg.append(branchGroup, "circle", {
                     "class": "ren-mind-map__bend-handle",
@@ -763,17 +815,12 @@ Ren.CreateMindMap = (_tabularData, visualisation) => {
 
         layouts = layOutBranches(orderedBranches, centreRadii);
 
-        const outlines = new Map();
+        const outlines = getOutlines(centreRadii);
 
-        layouts.forEach((layout, id) => outlines.set(id, Geometry.getTaperedOutline(
-            getCurve(layout, Number(layout.branch.bend) || 0),
-            Geometry.getStartWidth(layout.depth),
-            layout.lineWidth,
-            layout.depth === 0 ? centreRadii : null
-        )));
-
+        // Everything is measured by now, as measuring anything once the map is being drawn would
+        // have the browser lay the page out again.
         placeOrigin(getBounds(centreRadii, outlines));
-        drawBranches(outlines);
+        drawBranches(centreRadii, outlines);
         placeTexts();
     };
 
