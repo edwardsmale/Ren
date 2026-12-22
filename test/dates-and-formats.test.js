@@ -111,6 +111,40 @@ describe("ValueFormatter", () => {
             .toBe("05/03/2024 13:04:05");
     });
 
+    // Dates in other than the format SQL sends them in.
+    test("formatDates_OtherDateFormats_ReadTheirParts", () => {
+
+        const formatDate = ValueFormatter.formatDate_dd_MMM_yyyy;
+        const formatDateTime = ValueFormatter.formatDate_ddMMyyyy_HHmmss;
+
+        // Twice, the second time from the cache.
+        for (let i = 0; i < 2; i++) {
+
+            expect(formatDate("05/03/2024")).toBe("05 Mar 2024");
+            expect(formatDate("05/03/2024 13:04:05")).toBe("05 Mar 2024");
+            expect(formatDate("2024-03-05T13:04:05")).toBe("05 Mar 2024");
+
+            expect(formatDateTime("05/03/2024")).toBe("05/03/2024 00:00:00");
+            expect(formatDateTime("05/03/2024 13:04:05")).toBe("05/03/2024 13:04:05");
+            expect(formatDateTime("5/3/2024 0013:04:05")).toBe("05/03/2024 0013:04:05");
+            expect(formatDateTime("05/03/2024 00013:04")).toBe("05/03/2024 00013:04:00");
+        }
+
+        expect(formatDate(new Date(2024, 2, 5, 13, 4, 5))).toBe("05 Mar 2024");
+        expect(formatDateTime(new Date(2024, 2, 5, 13, 4, 5))).toBe("05/03/2024 13:04:05");
+    });
+
+    test("formatDates_NotADate_ReturnItUnchanged", () => {
+
+        const values = ["", "2024-03", "not a date", "ten letter", "05.03.2024", 20240305];
+
+        for (let i = 0; i < values.length; i++) {
+
+            expect(ValueFormatter.formatDate_dd_MMM_yyyy(values[i])).toBe(values[i]);
+            expect(ValueFormatter.formatDate_ddMMyyyy_HHmmss(values[i])).toBe(values[i]);
+        }
+    });
+
     test("formatValue_EachColumnFormat_FormatsByIt", () => {
 
         expect(ValueFormatter.formatValue(1234.5, 0, Format.Currency)).toBe("£1,234.50");

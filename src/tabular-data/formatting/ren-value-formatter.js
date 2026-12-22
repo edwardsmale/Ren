@@ -104,6 +104,25 @@ Ren.ValueFormatter = (() => {
 
     const ensureTwoDigits = value => value == null ? "00" : String(value).padStart(2, "0");
 
+    /**
+     * Splits a "yyyy-MM-dd" or "dd/MM/yyyy" date into its day, month and year, which are left out
+     * of anything else.
+     */
+    const splitDate = date => {
+
+        const parts = date.split("-");
+
+        if (parts.length === 3) {
+            return [ensureTwoDigits(parts[2].substring(0, 2)), ensureTwoDigits(parts[1]), parts[0]];
+        }
+
+        const slashParts = date.split("/");
+
+        return slashParts.length === 3
+            ? [ensureTwoDigits(slashParts[0]), ensureTwoDigits(slashParts[1]), slashParts[2]]
+            : [];
+    };
+
     const parseDateParts = date => {
 
         if (typeof date === "string" && ISO_DATE_PATTERN.test(date)) {
@@ -124,25 +143,8 @@ Ren.ValueFormatter = (() => {
         else if (typeof date === "string" && (date.length === 10 || date.length === 19)) {
 
             const [datePart] = date.split(" ");
-            const parts = datePart.split("-");
 
-            if (parts.length === 3) {
-
-                d = ensureTwoDigits(parts[2].substring(0, 2));
-                m = ensureTwoDigits(parts[1]);
-                y = parts[0];
-            }
-            else {
-
-                const slashParts = datePart.split("/");
-
-                if (slashParts.length === 3) {
-
-                    d = ensureTwoDigits(slashParts[0]);
-                    m = ensureTwoDigits(slashParts[1]);
-                    y = slashParts[2];
-                }
-            }
+            [d, m, y] = splitDate(datePart);
         }
 
         if (d && m && y) {
@@ -187,25 +189,8 @@ Ren.ValueFormatter = (() => {
         else if (typeof date === "string" && (date.length === 10 || date.length === 19)) {
 
             const [datePart, timePart] = date.split(" ");
-            const parts = datePart.split("-");
 
-            if (parts.length === 3) {
-
-                d = ensureTwoDigits(parts[2].substring(0, 2));
-                m = ensureTwoDigits(parts[1]);
-                y = parts[0];
-            }
-            else {
-
-                const slashParts = datePart.split("/");
-
-                if (slashParts.length === 3) {
-
-                    d = ensureTwoDigits(slashParts[0]);
-                    m = ensureTwoDigits(slashParts[1]);
-                    y = slashParts[2];
-                }
-            }
+            [d, m, y] = splitDate(datePart);
 
             if (timePart) {
 
