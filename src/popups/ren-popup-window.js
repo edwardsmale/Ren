@@ -381,12 +381,7 @@
 
             if (_window.classList.contains("ren-report-popup-window--popped-in")) return;
 
-            if (e.target === contentContainer &&
-                (e.offsetX >= contentContainer.clientWidth ||
-                    e.offsetY >= contentContainer.clientHeight)) {
-
-                return;
-            }
+            if (e.target === contentContainer && Ren.DomEventUtils.isOnScrollBar(e)) return;
 
             e.stopPropagation();
             titleBar.startDrag(e, "grabbing");

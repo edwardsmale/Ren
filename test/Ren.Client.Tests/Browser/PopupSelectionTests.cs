@@ -169,6 +169,19 @@ public class PopupSelectionTests : BrowserTest
         await ExpectNoLassoFromAsync();
     }
 
+    // Chrome hides scroll bars when headless, so borders stand in for them: they too are part of the
+    // element past its client width and height.
+    [TestMethod]
+    [DataRow("border-right: 270px solid grey", DisplayName = "Lasso_DraggedFromAVerticalScrollBar_DoesNotStart")]
+    [DataRow("border-bottom: 70px solid grey", DisplayName = "Lasso_DraggedFromAHorizontalScrollBar_DoesNotStart")]
+    public async Task Lasso_DraggedFromAScrollBar_DoesNotStart(string border)
+    {
+        await OpenAsync();
+        await AddElementUnderTheLassoAsync("box-sizing: border-box; " + border);
+
+        await ExpectNoLassoFromAsync();
+    }
+
     [TestMethod("Lasso_DraggedFromAnElementThatTakesThePress_DoesNotStart")]
     public async Task Lasso_DraggedFromAnElementThatTakesThePress_DoesNotStart()
     {

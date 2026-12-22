@@ -79,6 +79,30 @@ public class PopupMoveFromAnywhereTests : BrowserTest
         Expect(after.Height).ToBe(before.Height);
     }
 
+    // Chrome hides scroll bars when headless, so borders stand in for them: they too are part of the
+    // container past its client width and height.
+    [TestMethod("MoveFromAnywhere_ContentsScrollBarsDragged_LeavesThePopup")]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task MoveFromAnywhere_ContentsScrollBarsDragged_LeavesThePopup(bool isVertical)
+    {
+        await OpenAsync();
+        await Ren.Root.Locator(Content).First.EvaluateAsync("""
+            (container, side) => { container.style[side] = "40px solid grey"; }
+            """, isVertical ? "borderRight" : "borderBottom");
+
+        var before = await PopupBoxAsync();
+        var content = (await Ren.Root.Locator(Content).First.BoundingBoxAsync())!;
+
+        await DragMouseAsync(
+            content.X + (isVertical ? content.Width - 20 : content.Width / 2),
+            content.Y + (isVertical ? content.Height / 2 : content.Height - 20),
+            -120,
+            60);
+
+        Expect(await PopupBoxAsync()).ToEqual(before);
+    }
+
     [TestMethod("MoveFromAnywhere_TurnedOff_DraggingTheContentLeavesThePopup")]
     public async Task MoveFromAnywhere_TurnedOff_DraggingTheContentLeavesThePopup()
     {

@@ -36,9 +36,17 @@ Ren.DomEventUtils = (() => {
         element.addEventListener("mousedown", (event) => event.stopPropagation());
     };
 
+    /**
+     * Gets a value indicating whether the mouse is on the scroll bars of the element an event is
+     * on, which are beyond its client width and height.
+     */
+    const isOnScrollBar = (event) =>
+        event.offsetX >= event.target.clientWidth || event.offsetY >= event.target.clientHeight;
+
     return {
         onClickWithoutSelectingContainer,
         stopClickSelectingContainer,
-        stopMouseDownReachingContainer
+        stopMouseDownReachingContainer,
+        isOnScrollBar
     };
 })();

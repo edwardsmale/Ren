@@ -109,13 +109,8 @@ Ren.PopupSelection = (() => {
         if (e.clientX >= root.clientWidth || e.clientY >= root.clientHeight) return false;
 
         // An element's own scroll bars.
-        if (e.target !== root && e.target !== document.body &&
-            (e.offsetX >= e.target.clientWidth || e.offsetY >= e.target.clientHeight)) {
-
-            return false;
-        }
-
-        return true;
+        return e.target === root || e.target === document.body ||
+            !Ren.DomEventUtils.isOnScrollBar(e);
     };
 
     // The page position of a window's border box, measured on screen.
