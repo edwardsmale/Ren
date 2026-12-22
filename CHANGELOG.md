@@ -21,6 +21,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add "Set label styles..." and "Set all label styles..." to a mind map label's menu, which give the label, or all the labels, CSS declarations entered on one line, kept as the label's `styles` and the map's `mindMapLabelStyles`, a label's own winning.
 - Add info icons to mind maps, which show HTML in a popup when clicked, with images pasted into their editor embedded in it, and "Info popup theme" on their menu to show it in light or dark colours.
 - Add the preformatted text visualisation (`ren-pre`), which wraps long lines and colours names, dotted expressions and filenames with line numbers, and can be used in a mind map's info popups.
+- Let HTML content in a popup loaded from saved settings resize with the popup, and scroll when it's taller, rather than staying the size it was saved at.
 
 ## 2.5.0 (2026-12-15)
 

@@ -11,6 +11,10 @@ Ren.VisualisationTypes_HtmlContent = {
     // Rendered as soon as the actuizer creates it, so that visualisations later in the report
     // settings can target the elements its markup holds (see Ren.VisualisationActuizer).
     renderOnCreation: true,
+
+    // Not fixed at the size its popup was saved with, so the HTML is laid out afresh as the popup
+    // is resized, and scrolls when it is taller than the popup (see Ren.VisualisationCreator).
+    followsPopupSize: true,
     standaloneCreation: {
         text: "HTML content",
         getOptions: () => ({ contentHtml: "<p>New content</p>" })
@@ -34,7 +38,8 @@ Ren.VisualisationTypes_HtmlContent = {
         }
     ],
     defaultOptions: {
-        suppressLoadingAnimation: true
+        suppressLoadingAnimation: true,
+        verticalScrollbar: true
     },
     applyNestedHTML: (visualisation, _parameters, html) => {
 

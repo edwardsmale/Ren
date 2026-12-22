@@ -78,7 +78,7 @@ Ren.VisualisationCreator = (() => {
 
         if (visualisation.isPopup) {
 
-            if (!visualisation.fillAvailableSpace) {
+            if (!visualisation.fillAvailableSpace && !visualisationType.followsPopupSize) {
 
                 if (visualisation.popupWidth) {
 
