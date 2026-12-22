@@ -63,10 +63,13 @@ public class RelativePositionTests : BrowserTest
         return (float.Parse(parts[0]), float.Parse(parts[1]));
     }
 
+    // Waits for the popup to be shown, too, which it isn't until the grid it's positioned by has
+    // stopped changing size, as until then a click where it is goes to the page behind it.
     private async Task OpenFixtureAsync(string fixture)
     {
         await Ren.OpenAsync(fixture);
         await Expect(Page.Locator(".ren-filter-module")).ToHaveCountAsync(1);
+        await Expect(Page.Locator(".ren-report-popup-window--awaiting-anchor")).ToHaveCountAsync(0);
     }
 
     // Corners are offered only in the report's edit mode, and only then can a popped-in window be

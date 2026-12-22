@@ -43,11 +43,16 @@ public class FilterModuleInlineHeadingTests : BrowserTest
         Expect(await HeadingsInFirstStripAsync()).ToBe(1);
 
         var strip = Ren.Root.Locator(FirstStrip);
-        var headingBox = await strip.Locator(".qa-ren-filter-module-item-heading").BoundingBoxAsync();
-        var operatorBox = await strip.Locator(".qa-ren-compare-filter-operator").First.BoundingBoxAsync();
 
-        Expect(headingBox!.X + headingBox.Width <= operatorBox!.X).ToBe(true);
-        Expect(Math.Abs((headingBox.Y + headingBox.Height / 2) - (operatorBox.Y + operatorBox.Height / 2)) < 4).ToBe(true);
+        // Read again until it's so, as the item is laid out again once its new width is measured.
+        await ToPassAsync(async () =>
+        {
+            var headingBox = await strip.Locator(".qa-ren-filter-module-item-heading").BoundingBoxAsync();
+            var operatorBox = await strip.Locator(".qa-ren-compare-filter-operator").First.BoundingBoxAsync();
+
+            Expect(headingBox!.X + headingBox.Width <= operatorBox!.X).ToBe(true);
+            Expect(Math.Abs((headingBox.Y + headingBox.Height / 2) - (operatorBox.Y + operatorBox.Height / 2)) < 4).ToBe(true);
+        }, 5000);
 
         // The heading's own panel goes, leaving the compare filter's at the top of the item.
         var item = strip.Locator("xpath=ancestor::*[contains(@class, 'qa-ren-filter-module-item')][1]");

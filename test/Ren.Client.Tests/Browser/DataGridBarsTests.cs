@@ -307,13 +307,17 @@ public class DataGridBarsTests : BrowserTest
         return new(Math.Round(box.X), Math.Round(box.Y), Math.Round(box.Width));
     }
 
-    // Presses the mouse down at a point, waits, then moves it by the distance given and releases it.
-    private async Task DragAsync(float x, float y, float dx, float dy, int holdMs)
+    private Task ExpectCursorAsync(string cursor) =>
+        Poll(() => Page.EvaluateAsync<string>("() => document.body.style.cursor")).ToBe(cursor);
+
+    // Presses the mouse down at a point, holds it there until the stat bar is picked up, where
+    // asked, then moves it by the distance given and releases it.
+    private async Task DragAsync(float x, float y, float dx, float dy, bool hold)
     {
         await Page.Mouse.MoveAsync(x, y);
         await Page.Mouse.DownAsync();
 
-        if (holdMs > 0) await Page.WaitForTimeoutAsync(holdMs);
+        if (hold) await ExpectCursorAsync("grabbing");
 
         await Page.Mouse.MoveAsync(x + dx, y + dy, new() { Steps = 5 });
         await Page.Mouse.UpAsync();
@@ -324,7 +328,7 @@ public class DataGridBarsTests : BrowserTest
     {
         var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
 
-        await DragAsync(box.X + box.Width / 2, box.Y + box.Height / 2, dx, dy, 400);
+        await DragAsync(box.X + box.Width / 2, box.Y + box.Height / 2, dx, dy, true);
     }
 
     [TestMethod("holding the mouse down on the stat bar, then dragging, moves it")]
@@ -337,9 +341,7 @@ public class DataGridBarsTests : BrowserTest
 
         await Page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
         await Page.Mouse.DownAsync();
-        await Page.WaitForTimeoutAsync(400);
-
-        Expect(await Page.EvaluateAsync<string>("() => document.body.style.cursor")).ToBe("grabbing");
+        await ExpectCursorAsync("grabbing");
 
         await Page.Mouse.MoveAsync(box.X + box.Width / 2 - 150, box.Y + box.Height / 2 - 100, new() { Steps = 5 });
         await Page.Mouse.UpAsync();
@@ -356,7 +358,7 @@ public class DataGridBarsTests : BrowserTest
         var before = await StatBarBoxAsync();
         var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
 
-        await DragAsync(box.X + box.Width / 2, box.Y + box.Height / 2, -150, -100, 0);
+        await DragAsync(box.X + box.Width / 2, box.Y + box.Height / 2, -150, -100, false);
         await Page.WaitForTimeoutAsync(400);
 
         Expect(await StatBarBoxAsync()).ToEqual(before);
@@ -371,16 +373,16 @@ public class DataGridBarsTests : BrowserTest
         var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
         var middleY = box.Y + box.Height / 2;
 
-        await DragAsync(box.X + 1, middleY, -100, 0, 0);
+        await DragAsync(box.X + 1, middleY, -100, 0, false);
 
         Expect(await StatBarBoxAsync()).ToEqual(before with { X = before.X - 100, Width = before.Width + 100 });
 
-        await DragAsync(box.X + box.Width - 1, middleY, -40, 0, 0);
+        await DragAsync(box.X + box.Width - 1, middleY, -40, 0, false);
 
         Expect(await StatBarBoxAsync()).ToEqual(before with { X = before.X - 100, Width = before.Width + 60 });
 
         // Never narrower than its values.
-        await DragAsync(box.X + box.Width - 41, middleY, -400, 0, 0);
+        await DragAsync(box.X + box.Width - 41, middleY, -400, 0, false);
 
         Expect(await StatBarBoxAsync()).ToEqual(before with { X = before.X - 100 });
     }
@@ -392,7 +394,7 @@ public class DataGridBarsTests : BrowserTest
 
         var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
 
-        await DragAsync(box.X + 1, box.Y + box.Height / 2, -100, 0, 0);
+        await DragAsync(box.X + 1, box.Y + box.Height / 2, -100, 0, false);
         await MoveStatBarAsync(-50, -80);
 
         var moved = await StatBarBoxAsync();
@@ -416,7 +418,7 @@ public class DataGridBarsTests : BrowserTest
 
         var box = (await Ren.Report.Locator(StatBar).BoundingBoxAsync())!;
 
-        await DragAsync(box.X + 1, box.Y + box.Height / 2, -100, 0, 0);
+        await DragAsync(box.X + 1, box.Y + box.Height / 2, -100, 0, false);
         await MoveStatBarAsync(-50, -80);
 
         Expect(await StatBarBoxAsync()).Not.ToEqual(before);

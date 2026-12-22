@@ -74,8 +74,9 @@ public sealed partial class RenContext(IPage page, string scopeSelector = "")
     }
 
     /// <summary>
-    /// Waits until every Ren element has been rendered, nothing is loading and no report is being
-    /// reloaded.
+    /// Waits until every Ren element has been rendered, nothing is loading, no report is being
+    /// reloaded, and no messages or redraws are queued.  A visualisation can be drawn again by those
+    /// just after it appears, which replaces the elements a test has found.
     /// </summary>
     public async Task WaitUntilLoadedAsync()
     {
@@ -87,7 +88,9 @@ public sealed partial class RenContext(IPage page, string scopeSelector = "")
                     return window.renTestAllReportsLoaded === true &&
                         !document.querySelector(unrenderedElementsSelector) &&
                         !window.Ren.LoadingAnimations.areAnyLoadingAnimationsPresent() &&
-                        !window.Ren.QA.isReloading();
+                        !window.Ren.QA.isReloading() &&
+                        window.Ren.MessageBus.isIdle() &&
+                        window.Ren.InViewFirstQueue.isIdle();
                 }
                 """, UnrenderedElementsSelector);
         }
@@ -100,7 +103,9 @@ public sealed partial class RenContext(IPage page, string scopeSelector = "")
                         .map(element => element.outerHTML.slice(0, 200)),
                     loadingAnimations: Array.from(document.querySelectorAll(".js-ren-report-loading-animation"))
                         .map(element => element.outerHTML.slice(0, 200)),
-                    isReloading: window.Ren.QA.isReloading()
+                    isReloading: window.Ren.QA.isReloading(),
+                    messagesQueued: !window.Ren.MessageBus.isIdle(),
+                    redrawsQueued: !window.Ren.InViewFirstQueue.isIdle()
                 })
                 """, UnrenderedElementsSelector);
 

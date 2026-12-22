@@ -128,6 +128,35 @@ public class DateValueChartShowRowsPopupTests : BrowserTest
         Expect(dates.Distinct().ToArray()).ToEqual(new[] { "12/01/2024" });
     }
 
+    [TestMethod("a bar's rows are shown where the chart is drawn again while its menu is open")]
+    public async Task ABarsRowsAreShownWhereTheChartIsDrawnAgainWhileItsMenuIsOpen()
+    {
+        await Ren.OpenAsync(Fixture);
+        await CreateChartAsync();
+
+        await DateValueChart.OpenMenuAsync(Ren, FirstBar);
+
+        var bar = await Page.Locator(FirstBar).First.ElementHandleAsync();
+
+        await Page.EvaluateAsync("""
+            () => {
+
+                const chart = window.Ren.VisualisationCollection.getVisualisations()
+                    .find(v => v.visualisationTypeName === "Chart");
+
+                chart.isRendered = false;
+                window.Ren.VisualisationRenderer.renderVisualisation(chart);
+            }
+            """);
+
+        await Poll(() => bar.EvaluateAsync<bool>("bar => bar.isConnected")).ToBe(false);
+
+        await Ren.Root.ClickAsync("#chart-show-data-point-rows");
+
+        await Expect(Page.Locator(Popup + " .ren-report-popup-window__title-bar-caption"))
+            .ToHaveTextAsync("12 Jan 2024 Unique Searches Per Day");
+    }
+
     [TestMethod("a fractional number column is shown to two decimal places")]
     public async Task AFractionalNumberColumnIsShownToTwoDecimalPlaces()
     {

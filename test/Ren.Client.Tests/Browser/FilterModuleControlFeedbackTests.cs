@@ -52,6 +52,19 @@ public class FilterModuleControlFeedbackTests : BrowserTest
         await ExpectCategoriesAsync("Structures");
     }
 
+    // On a slow or busy machine, every frame can take longer than a filter's long tasks do.
+    [TestMethod("OptionCheckbox_ClickedWhereEveryFrameIsSlow_StillLosesItsSpinner")]
+    public async Task OptionCheckbox_ClickedWhereEveryFrameIsSlow_StillLosesItsSpinner()
+    {
+        await OpenWithCategoryItemAsync();
+        await Page.EvaluateAsync("() => { window.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 80); }");
+
+        Expect(await ClickReportingSpinnerAsync("Castings", ".ren-filter-module__checkbox")).ToBe(true);
+
+        await Expect(Ren.Root.Locator(BusySpinner)).ToHaveCountAsync(0);
+        await ExpectCategoriesAsync("Structures");
+    }
+
     [TestMethod("InvertLink_Clicked_ShowsASpinnerBesideItUntilApplied")]
     public async Task InvertLink_Clicked_ShowsASpinnerBesideItUntilApplied()
     {
