@@ -6,6 +6,10 @@ Ren.ContextMenuItems_DateValueChart_DataPoint = (chart) => {
 
     const { props } = chart;
 
+    // The data point the menu was opened on, found as the menu opens, as a redraw while it's open
+    // replaces the bar, line or dot right-clicked.
+    let menuDataPoint = null;
+
     /**
      * Gets the data point right-clicked, or null where the right-click was on none.
      */
@@ -25,22 +29,25 @@ Ren.ContextMenuItems_DateValueChart_DataPoint = (chart) => {
 
     const showData = () => {
 
-        const dataPoint = getClickedDataPoint();
-
-        if (!dataPoint) return;
+        if (!menuDataPoint) return;
 
         Ren.DateValueChart_DataPointGrid.showDataPointGrid(
             props,
-            dataPoint.seriesIndex,
-            dataPoint.row,
-            dataPoint.subdivision
+            menuDataPoint.seriesIndex,
+            menuDataPoint.row,
+            menuDataPoint.subdivision
         );
     };
 
     const showDataMenuItem = {
         text: "Show rows",
         id: "chart-show-data-point-rows",
-        visible: () => getClickedDataPoint() !== null,
+        visible: () => {
+
+            menuDataPoint = getClickedDataPoint();
+
+            return menuDataPoint !== null;
+        },
         action: () => showData()
     };
 

@@ -26,6 +26,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Close the open context menu, or else the most recently opened popup, when Escape is pressed.
 - Add the `disableCloseOnEscape` visualisation setting, which a visualisation type can also set for all its visualisations, so Escape doesn't close its popup.
 - Stop a filter's spinner staying after the filter has been applied, where the page is slow to draw.
+- Open the rows of the bar, line or dot right-clicked when "Show rows" is chosen after the chart has been drawn again behind its menu.
 
 ## 2.5.0 (2026-12-15)
 
