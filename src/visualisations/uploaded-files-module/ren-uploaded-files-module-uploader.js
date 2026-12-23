@@ -26,18 +26,18 @@ Ren.UploadedFilesModuleUploader = (() => {
                 : Promise.reject("Upload failed: " + response.statusText));
     };
 
-    const onFilesChosen = (visualisation, fileInput) => {
+    const onFilesChosen = (visualisation, busyIndicator, fileInput) => {
 
         if (!fileInput.files || !fileInput.files.length) return;
 
-        uploadFiles(fileInput.files)
+        const request = uploadFiles(fileInput.files)
             .then((data) => {
 
                 const filePaths = (data && data.filePaths) || [];
 
-                if (!filePaths.length) return;
+                if (!filePaths.length) return null;
 
-                Ren.UploadedFilesContentApplier.applyPaths(visualisation, filePaths, {
+                return Ren.UploadedFilesContentApplier.applyPaths(visualisation, filePaths, {
                     autoDetectDelimiter: true,
                     hasIISLogFiles: data.hasIISLogFiles
                 });
@@ -54,11 +54,13 @@ Ren.UploadedFilesModuleUploader = (() => {
                 // Reset so choosing the same file again still fires a change event.
                 fileInput.value = "";
             });
+
+        busyIndicator.showUntilDone(request);
     };
 
     // Builds the Upload button and its associated hidden file input.  The caller places the button
     // in the module heading; the file input can live anywhere in the module (it is not displayed).
-    const createUploadControl = (visualisation) => {
+    const createUploadControl = (visualisation, busyIndicator) => {
 
         const fileInput = Ren.HtmlTemplateFunctions.reifyHtmlTemplate(
             "UploadedFilesModuleFileInput",
@@ -71,7 +73,10 @@ Ren.UploadedFilesModuleUploader = (() => {
         );
 
         button.addEventListener("click", () => fileInput.click());
-        fileInput.addEventListener("change", () => onFilesChosen(visualisation, fileInput));
+        fileInput.addEventListener(
+            "change",
+            () => onFilesChosen(visualisation, busyIndicator, fileInput)
+        );
 
         return { button, fileInput };
     };

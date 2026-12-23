@@ -14,9 +14,21 @@
         display: flex;
         align-items: baseline;
         gap: 0.5rem;
+    }
 
-        // Upload files sits at the left-hand edge of the module, Paste data at the right-hand edge.
-        justify-content: space-between;
+    // Upload files sits at the left-hand edge of the module, Paste data at the right-hand edge.
+    &__upload-button:first-child
+    {
+        margin-right: auto;
+    }
+
+    // Takes up no room while hidden, as it has no display of its own to override that.
+    &__busy-spinner
+    {
+        flex-shrink: 0;
+        align-self: center;
+        width: 0.875rem;
+        height: 0.875rem;
     }
 
     &__upload-button

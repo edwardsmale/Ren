@@ -23,13 +23,15 @@ Ren.CreateUploadedFilesModule = (_tabularData, visualisation) => {
     // the context menu rather than alongside the editable settings.
     const columnHeadingsEditor = Ren.UploadedFilesModuleColumnHeadingsEditor(visualisation);
 
+    const busyIndicator = Ren.UploadedFilesModuleBusyIndicator();
+
     const uploadControl = isDisabled()
         ? null
-        : Ren.UploadedFilesModuleUploader.createUploadControl(visualisation);
+        : Ren.UploadedFilesModuleUploader.createUploadControl(visualisation, busyIndicator);
 
     const pasteControl = isDisabled()
         ? null
-        : Ren.UploadedFilesModulePasteData.createPasteControl(visualisation);
+        : Ren.UploadedFilesModulePasteData.createPasteControl(visualisation, busyIndicator);
 
     const settingDescriptors = [
         {
@@ -241,6 +243,8 @@ Ren.CreateUploadedFilesModule = (_tabularData, visualisation) => {
         }
 
         if (showPaste) heading.appendChild(pasteControl.button);
+
+        heading.appendChild(busyIndicator.element);
 
         return heading;
     };

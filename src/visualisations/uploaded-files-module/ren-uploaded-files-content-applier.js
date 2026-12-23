@@ -23,7 +23,8 @@ Ren.UploadedFilesContentApplier = (() => {
 
     // Applies the given file paths (and any extra settings) to the group.  When autoDetectDelimiter
     // is set and the caller has not supplied a delimiter, the delimiter is detected first so the
-    // group is updated once with everything in place.
+    // group is updated once with everything in place.  Returns a promise that resolves once the
+    // group's data requests have finished.
     const applyPaths = (visualisation, filePaths, options) => {
 
         options ??= {};
@@ -42,17 +43,15 @@ Ren.UploadedFilesContentApplier = (() => {
 
         if (needsDelimiter) {
 
-            detectDelimiter(filePaths, options.hasIISLogFiles).then((delimiter) => {
+            return detectDelimiter(filePaths, options.hasIISLogFiles).then((delimiter) => {
 
                 if (delimiter) settings.uploadedFilesDelimiter = delimiter;
 
-                apply();
+                return apply();
             });
         }
-        else {
 
-            apply();
-        }
+        return apply();
     };
 
     return {

@@ -27,13 +27,15 @@ Ren.UploadedFilesModuleUpdater = (() => {
 
     /**
      * Re-fetches every visualisation in a group with the group's current uploaded files settings.
+     * Returns a promise that resolves once the requests have finished.
      */
     const applyGroupToTargetVisualisations = (group) => {
 
-        if (!group) return;
+        if (!group) return Promise.resolve();
 
         const settings = Ren.UploadedFilesGroupsCollection.getGroupSettings(group);
         const targets = getTargetVisualisations(group);
+        const requests = [];
 
         for (let i = 0; i < targets.length; i++) {
 
@@ -59,8 +61,10 @@ Ren.UploadedFilesModuleUpdater = (() => {
             // The visualisation renders once the new data source loads, or straight away where it
             // is already loaded.
             target.recreate(newDataSourceUri);
-            Ren.DataSources.requestDataSource(newDataSourceUri);
+            requests.push(Ren.DataSources.requestDataSource(newDataSourceUri));
         }
+
+        return Promise.all(requests);
     };
 
     /**
@@ -274,7 +278,8 @@ Ren.UploadedFilesModuleUpdater = (() => {
 
     /**
      * Updates several uploaded files settings for the module's group at once, then updates the
-     * target visualisations and any modules displaying the group a single time.
+     * target visualisations and any modules displaying the group a single time.  Returns a promise
+     * that resolves once the visualisations' data requests have finished.
      */
     const updateSettings = (visualisation, settings) => {
 
@@ -294,8 +299,11 @@ Ren.UploadedFilesModuleUpdater = (() => {
             );
         }
 
-        applyGroupToTargetVisualisations(group);
+        const requests = applyGroupToTargetVisualisations(group);
+
         Ren.Messages.Events.uploadedFilesGroupSettingsChanged.notify(group);
+
+        return requests;
     };
 
     /**

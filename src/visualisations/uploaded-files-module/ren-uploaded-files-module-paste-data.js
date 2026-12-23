@@ -49,13 +49,13 @@ Ren.UploadedFilesModulePasteData = (() => {
     // the delimiter and header-rows settings are the group's own and already apply.
     const applySavedData = (visualisation, filePaths) => {
 
-        if (!filePaths.length) return;
+        if (!filePaths.length) return null;
 
-        Ren.UploadedFilesContentApplier.applyPaths(visualisation, filePaths);
+        return Ren.UploadedFilesContentApplier.applyPaths(visualisation, filePaths);
     };
 
     // Builds the popup content: a data textarea and the OK/Cancel buttons.
-    const renderPopupContent = (visualisation, contentContainer, popup) => {
+    const renderPopupContent = (visualisation, busyIndicator, contentContainer, popup) => {
 
         const wrapper = Ren.HtmlTemplateFunctions.reifyHtmlTemplate(
             "UploadedFilesModulePastePopup",
@@ -79,7 +79,9 @@ Ren.UploadedFilesModulePasteData = (() => {
             const delimiter = getDelimiter(visualisation);
             const hasHeaderRows = getHasHeaderRows(visualisation);
 
-            savePastedData({ data, filename: "", delimiter, hasHeaderRows, columnHeadings: "" })
+            const fields = { data, filename: "", delimiter, hasHeaderRows, columnHeadings: "" };
+
+            const request = savePastedData(fields)
                 .then((result) => applySavedData(visualisation, (result && result.filePaths) || []))
                 .catch((error) => Ren.Log.error(
                     "UploadedFilesModulePasteData",
@@ -88,6 +90,8 @@ Ren.UploadedFilesModulePasteData = (() => {
                     null,
                     { error: String(error) }
                 ));
+
+            busyIndicator.showUntilDone(request);
 
             popup.closeWindow();
         };
@@ -110,11 +114,16 @@ Ren.UploadedFilesModulePasteData = (() => {
         setTimeout(() => dataTextArea.focus(), 0);
     };
 
-    const openPastePopup = (visualisation) => {
+    const openPastePopup = (visualisation, busyIndicator) => {
 
         Ren.PopupWindow(
             "ren-web-report-uploaded-files-module-paste-popup-window",
-            (contentContainer, popup) => renderPopupContent(visualisation, contentContainer, popup),
+            (contentContainer, popup) => renderPopupContent(
+                visualisation,
+                busyIndicator,
+                contentContainer,
+                popup
+            ),
             "Paste data",
             {
                 width: 520,
@@ -128,14 +137,14 @@ Ren.UploadedFilesModulePasteData = (() => {
 
     // Builds the Paste data button, which the caller places in the module heading alongside the
     // Upload files button.
-    const createPasteControl = (visualisation) => {
+    const createPasteControl = (visualisation, busyIndicator) => {
 
         const button = Ren.HtmlTemplateFunctions.reifyHtmlTemplate(
             "UploadedFilesModulePasteButton",
             {}
         );
 
-        button.addEventListener("click", () => openPastePopup(visualisation));
+        button.addEventListener("click", () => openPastePopup(visualisation, busyIndicator));
 
         return { button };
     };
