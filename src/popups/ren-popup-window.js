@@ -782,14 +782,7 @@
 
             // A popped-in popup is on the page, so stays behind floating popups.  One recreated and
             // popped in would otherwise keep its creation z-index and paint over floating windows.
-            if (isPoppedIn) {
-
-                Ren.PopupWindowOrder.sendToPageLayer(_window);
-            }
-            else {
-
-                Ren.PopupWindowOrder.bringToFront(_window);
-            }
+            Ren.PopupWindowOrder.bringToFront(_window);
 
             // A popped-in window may belong in a popup report.
             popup.updatePlacement();

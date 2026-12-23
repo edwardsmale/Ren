@@ -1,7 +1,7 @@
 namespace Ren.Client.Tests.Browser;
 
 // These tests cover the report's controls at the top right (see Ren.ReportHeaderModule), which are
-// always in front of popup windows and what is drawn while they are moved.
+// in front of popped-in popup windows, and behind floating ones.
 [TestClass]
 public class ReportHeaderModuleTests : BrowserTest
 {
@@ -41,8 +41,8 @@ public class ReportHeaderModuleTests : BrowserTest
             .find(v => v.visualisationTypeName === "FilterModule"))
         """;
 
-    [TestMethod("the report's controls are in front of a popup window over them, and its handles")]
-    public async Task TheControlsAreInFrontOfAPopupWindowOverThem()
+    [TestMethod("the report's controls are in front of a popped-in popup window over them, and its handles")]
+    public async Task TheControlsAreInFrontOfAPoppedInPopupWindowOverThem()
     {
         await OpenAsync();
 
@@ -66,8 +66,8 @@ public class ReportHeaderModuleTests : BrowserTest
         Expect(await ToggleIsInFrontAsync()).ToBe(true);
     }
 
-    [TestMethod("the report's controls are in front of a popup window dragged over them")]
-    public async Task TheControlsAreInFrontOfAPopupWindowDraggedOverThem()
+    [TestMethod("the report's controls are in front of a popped-in popup window dragged over them, and once it is dropped")]
+    public async Task TheControlsAreInFrontOfAPoppedInPopupWindowDraggedOverThem()
     {
         await OpenAsync();
 
@@ -84,42 +84,46 @@ public class ReportHeaderModuleTests : BrowserTest
         await Page.Mouse.DownAsync();
         await Page.Mouse.MoveAsync(x, y, new() { Steps = 10 });
 
-        // The drag cover and the corners are shown, and the window is in the drag layer.
         await Expect(Page.Locator(".ren-popup-window-drag-cover")).ToHaveCountAsync(1);
-        await Expect(Page.Locator(".ren-relative-position-overlay")).ToHaveCountAsync(1);
 
-        Expect(await ToggleIsInFrontAsync()).ToBe(true);
-
-        // The corners take no part in hit-testing, so are compared by z-index.
-        Expect(await Page.EvaluateAsync<bool>("""
+        // The drag cover is over everything, so they are compared by z-index.
+        Expect(await Page.EvaluateAsync<bool>($$"""
             () => +getComputedStyle(document.querySelector(".ren-report-header-module")).zIndex >
-                +getComputedStyle(document.querySelector(".ren-relative-position-overlay")).zIndex
+                +getComputedStyle(({{FilterWindow}})()).zIndex
             """)).ToBe(true);
 
         await Page.Mouse.UpAsync();
+
+        await Expect(Page.Locator(".ren-popup-window-drag-cover")).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".ren-report-popup-window--popped-in")).ToHaveCountAsync(1);
+        Expect(await ToggleIsInFrontAsync()).ToBe(true);
     }
 
-    [TestMethod("the report's controls are in front of a lasso dragged over them")]
-    public async Task TheControlsAreInFrontOfALassoDraggedOverThem()
+    [TestMethod("a floating popup window is in front of the report's controls")]
+    public async Task AFloatingPopupWindowIsInFrontOfTheControls()
     {
         await OpenAsync();
 
         var (x, y) = await MiddleAsync(Toggle);
-        var size = Page.ViewportSize!;
 
-        await Page.Mouse.MoveAsync(size.Width / 2, size.Height - 20);
-        await Page.Mouse.DownAsync();
-        await Page.Mouse.MoveAsync(x + 20, y - 5, new() { Steps = 10 });
+        await Page.EvaluateAsync("""
+            ([x, y]) => Ren.PopupWindow("floating-test-popup", () => {}, "Floating",
+                { leftPos: x - 100, topPos: y - 5, width: 200, height: 200 })
+            """, new[] { (double)x, (double)y });
 
-        await Expect(Page.Locator(".ren-popup-lasso")).ToHaveCountAsync(1);
+        await Poll(ToggleIsInFrontAsync).ToBe(false);
+    }
 
-        // The lasso takes no part in hit-testing, so is compared by z-index.
-        Expect(await Page.EvaluateAsync<bool>("""
-            () => +getComputedStyle(document.querySelector(".ren-report-header-module")).zIndex >
-                +getComputedStyle(document.querySelector(".ren-popup-lasso")).zIndex
-            """)).ToBe(true);
+    [TestMethod("a full screen popup window, as focus mode uses, is in front of the report's controls")]
+    public async Task AFullScreenPopupWindowIsInFrontOfTheControls()
+    {
+        await OpenAsync();
 
-        await Page.Mouse.UpAsync();
+        await Page.EvaluateAsync("""
+            () => Ren.PopupWindow("full-screen-test-popup", () => {}, "Full screen", { isFullScreen: true })
+            """);
+
+        await Poll(ToggleIsInFrontAsync).ToBe(false);
     }
 
     [TestMethod("a maximised popup window starts below the report's controls, so its buttons can be clicked")]

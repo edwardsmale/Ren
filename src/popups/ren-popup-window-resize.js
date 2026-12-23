@@ -78,16 +78,12 @@ Ren.PopupWindow_ResizeHandles = (() => {
 
                 if (e.which === 1) {
 
-                    Ren.PopupWindowOrder.bringToFront(_window);
-
                     // Tab-scoped page-coordinate popups would be hidden by raising this one above
                     // them, so they are raised with it.
                     const scopedPagePopups =
                         Ren.TabbedModulePopupDrop.getPagePopupsScopedToModule(_window);
 
-                    for (let index = 0; index < scopedPagePopups.length; index++) {
-                        Ren.PopupWindowOrder.bringToFront(scopedPagePopups[index]);
-                    }
+                    Ren.PopupWindowOrder.bringToFront(_window, scopedPagePopups);
                 }
 
                 e.preventDefault();

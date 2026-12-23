@@ -10,7 +10,8 @@ Ren.PopupWindowOrder = (() => {
     // Popped-in popups ("on the page") occupy a lower band so they can never obscure a floating
     // popup.  This lets a floating window (e.g. the Load/Save report settings window) stay in front
     // of on-page modules that get recreated beneath it (e.g. filter modules rebuilt when settings
-    // load).  Stat bars sit between the two bands (see ren-stat-bar.scss).
+    // load).  Stat bars sit between the two bands (see ren-stat-bar.scss), as do the report's
+    // controls, at the floating band's base (see ren-report-header-module.scss).
     const PAGE_LAYER_BASE_Z_INDEX = 5000000;
 
     let nextZIndex = FLOATING_BASE_Z_INDEX;
@@ -21,7 +22,25 @@ Ren.PopupWindowOrder = (() => {
     // front of every other popup regardless of the order in which they were last clicked.
     const DRAG_LAYER_OFFSET = 999999999;
 
-    const bringToFront = (_window) => {
+    const isPoppedIn = (_window) =>
+        _window.classList.contains("ren-report-popup-window--popped-in");
+
+    // Places a popped-in ("on the page") window at the front of the lower page-layer band, beneath
+    // the report's controls and every floating popup.
+    const sendToPageLayer = (_window) => {
+
+        nextPageLayerZIndex++;
+
+        // Never let the page layer climb to the report's controls or into the floating band.
+        if (nextPageLayerZIndex >= FLOATING_BASE_Z_INDEX) {
+
+            nextPageLayerZIndex = PAGE_LAYER_BASE_Z_INDEX + 1;
+        }
+
+        _window.style.zIndex = nextPageLayerZIndex;
+    };
+
+    const bringToFrontOfFloatingLayer = (_window) => {
 
         const currentZIndex = window.getComputedStyle(_window).zIndex;
 
@@ -32,34 +51,50 @@ Ren.PopupWindowOrder = (() => {
         }
     };
 
-    // Places a popped-in ("on the page") window into the lower page-layer band, beneath every
-    // floating popup, so on-page modules never paint over a floating window.
-    const sendToPageLayer = (_window) => {
+    // Brings the window to the front of its own band, followed by any windows that must stay in
+    // front of it, which are put in the same band as it even if they are popped in and it isn't.
+    const bringToFront = (_window, windowsInFront = []) => {
 
-        nextPageLayerZIndex++;
+        const bringToFrontOfLayer = isPoppedIn(_window)
+            ? sendToPageLayer
+            : bringToFrontOfFloatingLayer;
 
-        // Never let the page layer climb into the floating band.
-        if (nextPageLayerZIndex >= FLOATING_BASE_Z_INDEX) {
+        [_window, ...windowsInFront].forEach(bringToFrontOfLayer);
+    };
 
-            nextPageLayerZIndex = PAGE_LAYER_BASE_Z_INDEX + 1;
+    // Raises the window, and any that must stay in front of it, to a temporary drag layer above all
+    // normal popup z-indexes.  A popped-in window stays in the page layer, behind the report's
+    // controls.  Call endDrag when the drag ends to settle the windows back into the normal
+    // stacking order.
+    const raiseToDragLayer = (_window, windowsInFront = []) => {
+
+        if (isPoppedIn(_window)) {
+
+            bringToFront(_window, windowsInFront);
+            return;
         }
 
-        _window.style.zIndex = nextPageLayerZIndex;
+        [_window, ...windowsInFront].forEach(raisedWindow => {
+
+            nextZIndex++;
+            raisedWindow.style.zIndex = nextZIndex + DRAG_LAYER_OFFSET;
+        });
     };
 
-    // Raises the window to a temporary drag layer above all normal popup z-indexes.  Call
-    // endDrag when the drag ends to settle the window back into the normal stacking order.
-    const raiseToDragLayer = (_window) => {
+    // Returns the windows from the drag layer to the top of the normal stacking order.
+    const endDrag = (_window, windowsInFront = []) => {
 
-        nextZIndex++;
-        _window.style.zIndex = nextZIndex + DRAG_LAYER_OFFSET;
-    };
+        if (isPoppedIn(_window)) {
 
-    // Returns the window from the drag layer to the top of the normal stacking order.
-    const endDrag = (_window) => {
+            bringToFront(_window, windowsInFront);
+            return;
+        }
 
-        nextZIndex++;
-        _window.style.zIndex = nextZIndex;
+        [_window, ...windowsInFront].forEach(raisedWindow => {
+
+            nextZIndex++;
+            raisedWindow.style.zIndex = nextZIndex;
+        });
     };
 
     const FOCUSED_CLASS_NAME = "ren-report-popup-window--focused";
@@ -151,7 +186,6 @@ Ren.PopupWindowOrder = (() => {
 
     return {
         bringToFront,
-        sendToPageLayer,
         raiseToDragLayer,
         endDrag,
         focus,

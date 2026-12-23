@@ -1,9 +1,9 @@
 @use "ren-variables" as *;
 @use "ren-images" as *;
 
-// The report's controls at the top right: always in front, of popup windows, those being dragged,
-// their handles, the drag cover, the lasso and the corners popups are positioned relative to.
-// Only context menus are in front of them, as the download button's opens over them.
+// The report's controls at the top right: in front of the page and the popups popped in to it, which
+// are numbered upwards from 5,000,000, and of stat bars.  Behind the popups floating above the page,
+// focus mode's included, numbered upwards from 5,555,556 (see ren-popup-window-order.js).
 .ren-report-header-module
 {
     display: flex;
@@ -16,7 +16,7 @@
     height: 2.75rem;
     position: sticky;
     top: 0;
-    z-index: 2147483100;
+    z-index: 5555555;
 
     &__info
     {

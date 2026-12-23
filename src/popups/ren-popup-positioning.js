@@ -48,8 +48,7 @@ Ren.PopupPositioning = (() => {
      * lifts it above the window's top, and any height beyond that pushes the window's content down
      * past its bottom.
      *
-     * It starts below the report's controls, which are in front of every window, so its title
-     * bar's buttons aren't hidden behind them.
+     * It starts below the report's controls, so they can still be used.
      */
     const getMaximisedBounds = (titleBarElement) => {
 

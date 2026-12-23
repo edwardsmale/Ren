@@ -159,7 +159,7 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
 
         if (isLeftButtonDrag) {
 
-            Ren.PopupWindowOrder.raiseToDragLayer(_window);
+            Ren.PopupWindowOrder.raiseToDragLayer(_window, scopedPagePopups);
 
             // A tab-relative popup is parented inside an outer popup, which forms its own stacking
             // context, so every ancestor popup is brought to front for it to paint above others.
@@ -173,10 +173,6 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
                 ancestor = ancestor.parentElement
                     ? ancestor.parentElement.closest(".ren-report-popup-window")
                     : null;
-            }
-
-            for (let index = 0; index < scopedPagePopups.length; index++) {
-                Ren.PopupWindowOrder.raiseToDragLayer(scopedPagePopups[index]);
             }
         }
 
@@ -297,12 +293,7 @@ Ren.PopupWindow_TitleBar = (_window, popup, title, options, closeWindow) => {
             // right-dragged popup to the front.
             if (isLeftButtonDrag) {
 
-                Ren.PopupWindowOrder.endDrag(_window);
-
-                // After this popup, so the scoped popups settle above it.
-                for (let index = 0; index < scopedPagePopups.length; index++) {
-                    Ren.PopupWindowOrder.endDrag(scopedPagePopups[index]);
-                }
+                Ren.PopupWindowOrder.endDrag(_window, scopedPagePopups);
             }
 
             Ren.PopupWindowDragCover.hide();
