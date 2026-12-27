@@ -55,7 +55,7 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
         if (e.button !== 0) return; // Left mouse button only.
 
         // Prevent column selection if clicking a down arrow button in a header cell.
-        if (e.target.className && e.target.className.includes("js-ren-context-menu-button")) return;
+        if (e.target.classList.contains("js-ren-context-menu-button")) return;
 
         e.preventDefault();
 
@@ -183,11 +183,10 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
 
         if (e.button !== 0) return; // Left mouse button only.
 
-        const className = e.target.className;
+        const classList = e.target.classList;
 
-        if (className.includes("js-ren-context-menu-button")) return; // down arrow buttons
-        if (className.includes("ren-data-grid__group-expand-collapse-button")) return;
-        if (className.includes("ren-checkbox-cell")) return;
+        if (classList.contains("js-ren-context-menu-button")) return; // down arrow buttons
+        if (classList.contains("ren-data-grid__group-expand-collapse-button")) return;
 
         e.preventDefault();
 
@@ -274,7 +273,7 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
 
         if (!selection.isMouseDown()) return;
 
-        if (e.target.className.includes("js-ren-context-menu-button")) return; // down arrow buttons
+        if (e.target.classList.contains("js-ren-context-menu-button")) return; // down arrow buttons
 
         const dragRect = selection.dragRect();
 
@@ -304,7 +303,7 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
 
         if (e.button !== 0) return; // Left mouse button only.
 
-        if (e.target.className.includes("js-ren-context-menu-button")) return; // down arrow buttons
+        if (e.target.classList.contains("js-ren-context-menu-button")) return; // down arrow buttons
 
         e.preventDefault();
 
@@ -478,11 +477,10 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
      */
     const onDblClick = (e, r, columnIndex) => {
 
-        const className = e.target.className;
+        const classList = e.target.classList;
 
-        if (className.includes("js-ren-context-menu-button")) return; // down arrow buttons
-        if (className.includes("ren-data-grid__group-expand-collapse-button")) return;
-        if (className.includes("ren-checkbox-cell")) return;
+        if (classList.contains("js-ren-context-menu-button")) return; // down arrow buttons
+        if (classList.contains("ren-data-grid__group-expand-collapse-button")) return;
 
         if (e.ctrlKey && extractGroup(r, columnIndex)) return;
 

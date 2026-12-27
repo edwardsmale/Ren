@@ -420,9 +420,23 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
         });
     };
 
+    /**
+     * Gets a value indicating whether an element is a text box in one of the grid's cells.
+     */
+    const isInCellTextBox = (target) => {
+
+        if (!target.closest?.(".ren-data-grid__cell")) return false;
+
+        return target.isContentEditable ||
+            target.matches("textarea, input:not([type=checkbox], [type=radio], [type=button])");
+    };
+
     Ren.Messages.Events.keyDown.handle((e) => {
 
         if (!Ren.VisualisationCollection.hasFocus(visualisation)) return;
+
+        // Ctrl+C, Home and End act on the text being edited in a cell's own text box.
+        if (isInCellTextBox(e.target) && !(e.ctrlKey && e.key === "f")) return;
 
         if (e.ctrlKey && e.key === "c") {
 

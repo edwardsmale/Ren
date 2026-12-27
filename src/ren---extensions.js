@@ -1,8 +1,8 @@
 /**
  * The extension API, through which code outside the core (such as a host application's own
- * bundle) adds visualisation types and their defaults, cell menu items, search links, format
- * functions, HTML templates, data source formats, data source request hooks, named data source
- * options, page hooks, settings stores, base URLs and the log entry mapper.
+ * bundle) adds visualisation types and their defaults, cell menu items, cell renderers, search
+ * links, format functions, HTML templates, data source formats, data source request hooks, named
+ * data source options, page hooks, settings stores, base URLs and the log entry mapper.
  *
  * A registration made before the registry it is for has loaded is held until that registry
  * handles its kind, so that extensions can load before or after the scripts they extend.
@@ -73,6 +73,18 @@ Ren.Extensions = (() => {
      */
     const registerCellMenuItems = (columnProperties, buildItems) =>
         register("cellMenuItems", { columnProperties, buildItems });
+
+    /**
+     * Registers a cell renderer, which draws the data grid cells of the columns whose cellRenderer
+     * setting names it.
+     *
+     * @param {function} render - Given a cell's value (null for a NULL), formattedValue, rowVals
+     *   (its row's values by column heading), rowIndex, columnIndex and isGroupRow, as the
+     *   properties of an object, returns the element to show in the cell, or null to show the
+     *   formatted value.  It's called again, for a new element, whenever the cell is redrawn.
+     */
+    const registerCellRenderer = (name, render) =>
+        register("cellRenderer", { name, render });
 
     /**
      * Registers a link in the Search submenu offered for any value.
@@ -161,6 +173,7 @@ Ren.Extensions = (() => {
         handle,
         registerBaseUrl,
         registerCellMenuItems,
+        registerCellRenderer,
         registerDataSourceFormat,
         registerDataSourceRequestHook,
         registerFormatFunction,

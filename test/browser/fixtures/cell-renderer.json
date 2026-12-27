@@ -1,0 +1,22 @@
+{
+    "settingsVersion": "Fox",
+    "dataGroupingSettings": {
+        "cell-renderer": {
+            "groupings": {
+                "entries": [
+                    {
+                        "columns": { "Id": { "cellRenderer": "test-checkbox" } },
+                        "groupByColumns": []
+                    }
+                ]
+            },
+            "dataRows": {
+                "columns": {
+                    "Id": { "cellRenderer": "test-checkbox" },
+                    "Subject": { "cellRenderer": "test-button" },
+                    "Body": { "cellRenderer": "test-text-box" }
+                }
+            }
+        }
+    }
+}

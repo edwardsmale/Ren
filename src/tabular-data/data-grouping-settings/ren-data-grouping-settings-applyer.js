@@ -146,12 +146,13 @@ Ren.DataGroupingSettingsApplyer = (tabularData, dataGroupingSettings) => {
             setDataRowStyleFunction(columnIdOrHeading, settings, "rowStyleFunction");
             setDataRowStyleFunction(columnIdOrHeading, settings, "headingTooltipFunction");
             setDataRowStyleFunction(columnIdOrHeading, settings, "cellTooltipFunction");
-            setDataRowTooltipText(columnIdOrHeading, settings, "headingTooltip");
-            setDataRowTooltipText(columnIdOrHeading, settings, "cellTooltip");
+            setDataRowTextSetting(columnIdOrHeading, settings, "headingTooltip");
+            setDataRowTextSetting(columnIdOrHeading, settings, "cellTooltip");
+            setDataRowTextSetting(columnIdOrHeading, settings, "cellRenderer");
         }
     };
 
-    const setDataRowTooltipText = (columnIdOrHeading, settings, propertyName) => {
+    const setDataRowTextSetting = (columnIdOrHeading, settings, propertyName) => {
 
         if (!settings[propertyName]) return;
 

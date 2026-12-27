@@ -496,6 +496,7 @@ Ren.DataGridCellRenderer = (
         const columnCalcFunctions = columnFormats.columnCalcFunctions;
         const anyColumnHasFormatFunction = columnFormatFunctions.some(Boolean);
         const anyColumnHasCalcFunction = columnCalcFunctions.some(Boolean);
+        const columnCellRenderers = columnFormats.columnCellRenderers;
         const columnCellStyleFunctions = columnFormats.columnCellStyleFunctions;
         const columnRowStyleFunctions = columnFormats.columnRowStyleFunctions;
 
@@ -753,7 +754,7 @@ Ren.DataGridCellRenderer = (
                     rowData.compressedRowVals
                 );
 
-                setCellValue(
+                const formattedValue = setCellValue(
                     cell,
                     calculatedValue,
                     columnValueFormats[columnIndex],
@@ -764,6 +765,18 @@ Ren.DataGridCellRenderer = (
                     overallSummaryStats,
                     rowData.compressedRowVals
                 );
+
+                if (columnCellRenderers[columnIndex]) {
+
+                    Ren.DataGridCellRenderers.renderCell(cell, columnCellRenderers[columnIndex], {
+                        value: getValueForCellRenderer(calculatedValue),
+                        formattedValue,
+                        rowVals,
+                        rowIndex,
+                        columnIndex,
+                        isGroupRow: false
+                    });
+                }
 
                 const autoMenuName = getColumnAutoMenuName(columnIndex);
 
@@ -826,6 +839,7 @@ Ren.DataGridCellRenderer = (
             const groupingColumnValueFormats = groupingColumnFormats.columnValueFormats;
             const groupingColumnFormatFunctions = groupingColumnFormats.columnFormatFunctions;
             const anyGroupingColumnHasFormatFunction = groupingColumnFormatFunctions.some(Boolean);
+            const groupingColumnCellRenderers = groupingColumnFormats.columnCellRenderers;
             const groupingColumnCellStyleFunctions = groupingColumnFormats.columnCellStyleFunctions;
             const groupingColumnRowStyleFunctions = groupingColumnFormats.columnRowStyleFunctions;
             const groupingColumnMergesDataRowBackgrounds =
@@ -955,6 +969,20 @@ Ren.DataGridCellRenderer = (
 
                         // formattedRowValues is only used for the purpose of text measurement.
                         group.formattedRowValues[columnIndex] = formattedValue;
+
+                        const cellRenderer = groupingColumnCellRenderers[columnIndex];
+
+                        if (cellRenderer) {
+
+                            Ren.DataGridCellRenderers.renderCell(cell, cellRenderer, {
+                                value: getValueForCellRenderer(cellValue),
+                                formattedValue,
+                                rowVals,
+                                rowIndex,
+                                columnIndex,
+                                isGroupRow: true
+                            });
+                        }
 
                         const autoMenuName = getColumnAutoMenuName(columnIndex);
 
@@ -1174,6 +1202,10 @@ Ren.DataGridCellRenderer = (
 
         return cellValue;
     };
+
+    // A NULL is null in numeric columns, and the sentinel string in compressed ones.
+    const getValueForCellRenderer = (cellValue) =>
+        cellValue == null || cellValue === Ren.NullSentinel ? null : cellValue;
 
     const setCellValue = (cell, cellValue, columnFormat, formatFunction, rowDecompressedValues,
         columnIndex, groupSummaryStats, overallSummaryStats, compressedValues) => {

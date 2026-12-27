@@ -35,6 +35,7 @@ const getColumnValueFormats = (tabularData, columns) => {
     const columnCellTooltips = Array(tabularData.ColumnModelFormats.length).fill(null);
     const columnHeadingTooltipFunctions = Array(tabularData.ColumnModelFormats.length).fill(null);
     const columnHeadingTooltips = Array(tabularData.ColumnModelFormats.length).fill(null);
+    const columnCellRenderers = Array(tabularData.ColumnModelFormats.length).fill(null);
     let hasRowStyleFunctions = false;
     let columnMergesDataRowBackgrounds = null;
 
@@ -107,6 +108,12 @@ const getColumnValueFormats = (tabularData, columns) => {
                 .map(f => Ren.FormatFunctions.createFunction(f, paras));
         }
 
+        if (state.cellRenderer) {
+
+            columnCellRenderers[columnIndex] =
+                Ren.DataGridCellRenderers.getRenderer(state.cellRenderer);
+        }
+
         columnCellTooltips[columnIndex] = state.cellTooltip || null;
         columnHeadingTooltips[columnIndex] = state.headingTooltip || null;
 
@@ -129,6 +136,7 @@ const getColumnValueFormats = (tabularData, columns) => {
         columnCellTooltips,
         columnHeadingTooltipFunctions,
         columnHeadingTooltips,
+        columnCellRenderers,
 
         // For a grouping's columns, whether each gives its group rows the mixed backgrounds of
         // their data rows (see Ren.DataGridMergedBackgrounds).  Null where none does.

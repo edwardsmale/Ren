@@ -90,6 +90,22 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
         return null;
     };
 
+    // The controls a cell can hold, from a format function's HTML or a cell renderer's element.
+    const CONTROL_SELECTOR =
+        "a, button, input, label, select, textarea, [contenteditable], .ren-checkbox-cell";
+
+    /**
+     * Gets a value indicating whether an element is a control in the grid, or part of one, which
+     * has the mouse presses on it to itself.
+     */
+    const isInControl = (target, container) => {
+
+        const control = target.closest(CONTROL_SELECTOR);
+
+        // Not where the grid is itself inside one, such as a page's contenteditable element.
+        return !!control && control !== container && container.contains(control);
+    };
+
     /**
      * Attaches a single set of mouse-event listeners to the datagrid container and dispatches each
      * event to the appropriate handler based on the element under the pointer.  This replaces
@@ -103,6 +119,8 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
         Ren.FunctionEditorAutoPreview.registerSource(container, functionEditorPreviewSource);
 
         container.addEventListener("mousedown", (e) => {
+
+            if (isInControl(e.target, container)) return;
 
             const actor = resolveEventActor(e.target);
             if (!actor) return;
@@ -207,6 +225,8 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
         });
 
         container.addEventListener("dblclick", (e) => {
+
+            if (isInControl(e.target, container)) return;
 
             const actor = resolveEventActor(e.target);
             if (!actor) return;

@@ -760,6 +760,8 @@ made before the part of Ren it extends has loaded; it's kept until it has.
   `CompareStartDate` and `CompareEndDate`.  End dates are exclusive.
 - `registerCellMenuItems(columnProperties, buildItems)` adds context menu items to the cells of
   matching columns.
+- `registerCellRenderer(name, render)` adds a cell renderer, which puts an element of your own in
+  a data grid's cells (see Controls in cells).
 - `registerSearchLink(id, text, getUrl)` adds a search link to the cell menus.
 - `registerFormatFunction(name, source)` and `registerHtmlTemplate(name, source)` add a format
   function or an HTML template, by name.
@@ -772,6 +774,44 @@ made before the part of Ren it extends has loaded; it's kept until it has.
   `logGroup`, `topic`, `itemGuid`, `pageGuid`, `userGuid`, `sessionGuid`, `pageUrl`, `pageSeq`,
   `pageEventTypeSeq` and `data` (an object, or null), and the mapper returns the body that's
   POSTed to `renLogInsert`.
+
+### Controls in cells
+
+A format function returns text or HTML.  For a checkbox or button that does something, use a cell
+renderer, which returns an element, so it can have its own event listeners:
+
+```js
+Ren.Extensions.registerCellRenderer("done-checkbox", ({ value, rowVals }) => {
+
+    const checkbox = document.createElement("input");
+
+    checkbox.type = "checkbox";
+    checkbox.checked = value === "Yes";
+    checkbox.addEventListener("change", () => saveDone(rowVals.TaskId, checkbox.checked));
+
+    return checkbox;
+});
+```
+
+A column's `cellRenderer` setting names the renderer to use, in the report settings'
+`dataGroupingSettings`, under `dataRows.columns` for the data rows, or a grouping's `columns` for
+its group rows:
+
+```json
+"dataRows": { "columns": { "Done": { "cellRenderer": "done-checkbox" } } }
+```
+
+- `render` is given an object with the cell's `value` (null for a NULL), `formattedValue`,
+  `rowVals` (the row's values by column heading), `rowIndex`, `columnIndex` and `isGroupRow`.
+- Returning null shows the formatted value, as without a renderer.
+- Cells are drawn again as the grid is scrolled, sorted or reformatted, and the renderer is called
+  for a new element each time, so keep what the user has changed somewhere other than the element.
+- Copying, exporting, sorting and fitting a column's width all use the column's value, not the
+  element.
+
+The grid ignores mouse presses on buttons, links, labels and form controls in its cells, whether
+they come from a cell renderer or a format function, so pressing one doesn't select the cell.
+Pressing elsewhere in the cell still does.
 
 ### Page globals
 

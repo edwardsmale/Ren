@@ -13,6 +13,8 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the `annotations` chart setting, and "Annotations" on the chart's menu: notes that can be dragged around the plot and can shade the dates they're about.
 - Add the `valueLabelFrequency` chart setting, and "Value label frequency" under "Labels" on the chart's menu, to label only the first point in each week, month, quarter or so on.
 - Fix a chart's value bands and shaded non-working days being drawn at the wrong size.
+- Add cell renderers (`registerCellRenderer` and the `cellRenderer` column setting), which put an element, such as a checkbox or button, in a grid's cells.
+- Leave mouse presses on buttons, links and form controls in a grid's cells to them, rather than selecting the cell.
 
 ## 2.6.0 (2026-12-22)
 
