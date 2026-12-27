@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.8.0 (2026-12-27)
 
 - Add the `sortByHeadingClick` grid setting, and "Sort by clicking headings" on a grid's Layout menu, to sort by clicking column headings instead of using their down arrow buttons.
 - Add the `cellAlignment` and `cellPadding` column settings, and "Cell alignment..." on a grid's menus, to align cells and pad them.
