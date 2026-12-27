@@ -5,7 +5,9 @@
 Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer = (
     tabularData,
     visualisation,
-    dataGroupingSettings) => {
+    dataGroupingSettings,
+    gridState,
+    dataGridCellSelection) => {
 
     const columnSortingMenuItems = Ren.ContextMenuItems_ColumnSorting(
         tabularData,
@@ -22,6 +24,14 @@ Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer = (
     const groupingSettingsEditorMenuItemHelper = Ren.GroupingSettingsEditorMenuItemHelper(
         visualisation,
         dataGroupingSettings
+    );
+
+    const alignmentMenuItems = Ren.ContextMenuItems_Alignment(
+        tabularData,
+        visualisation,
+        dataGroupingSettings,
+        gridState,
+        dataGridCellSelection
     );
 
     const columnStylingMenuItems =
@@ -64,7 +74,9 @@ Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer = (
             columnFilterMenuItemsHelper.createClearAllColumnFiltersMenuItem(),
             columnFilterMenuItemsHelper.createClearAllFiltersMenuItem(),
             groupingSettingsEditorMenuItemHelper.createEditGroupingsMenuItem(downArrowButton),
-            columnStylingMenuItems.getMenuItem(columnIndex)
+            columnStylingMenuItems.getMenuItem(columnIndex),
+            alignmentMenuItems.getCellMenuItem(columnIndex, null),
+            alignmentMenuItems.getHeadingMenuItem(columnIndex)
         );
 
         Ren.AddButtonMenuItems(downArrowButton, menuItems);

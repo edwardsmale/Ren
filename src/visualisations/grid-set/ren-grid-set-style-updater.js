@@ -48,7 +48,9 @@ Ren.GridSetStyleUpdater = (visualisation) => {
         }
         else if (visualisation.showColumnHeaderDownArrows) {
 
-            styles.push(".ren-h { padding-right: 1.5rem }");
+            styles.push(
+                ".ren-h { padding-right: calc(1.5rem + var(--ren-cell-added-padding-right, 0px)) }"
+            );
         }
         else {
 

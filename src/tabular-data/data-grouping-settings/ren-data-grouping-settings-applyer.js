@@ -118,6 +118,8 @@ Ren.DataGroupingSettingsApplyer = (tabularData, dataGroupingSettings) => {
 
         const columns = dataRows.columns;
 
+        clearDataRowAlignments();
+
         if (!columns || typeof columns !== "object") return;
 
         for (const columnIdOrHeading in columns) {
@@ -149,6 +151,20 @@ Ren.DataGroupingSettingsApplyer = (tabularData, dataGroupingSettings) => {
             setDataRowTextSetting(columnIdOrHeading, settings, "headingTooltip");
             setDataRowTextSetting(columnIdOrHeading, settings, "cellTooltip");
             setDataRowTextSetting(columnIdOrHeading, settings, "cellRenderer");
+            setDataRowTextSetting(columnIdOrHeading, settings, "cellAlignment");
+            setDataRowTextSetting(columnIdOrHeading, settings, "cellPadding");
+        }
+    };
+
+    // So that one reset on another grid of the settings group is reset here too.
+    const clearDataRowAlignments = () => {
+
+        const columns = dataGroupingSettings.dataRows.columns;
+
+        for (const columnIdOrHeading in columns) {
+
+            delete columns[columnIdOrHeading].cellAlignment;
+            delete columns[columnIdOrHeading].cellPadding;
         }
     };
 

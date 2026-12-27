@@ -315,7 +315,10 @@ grid-set
 
     &__cell
     {
-        padding-inline: $cellPadding;
+
+        // The added padding is from the cell's alignment settings (see Ren.DataGridAlignment).
+        padding-left: calc(#{$cellPadding} + var(--ren-cell-added-padding-left, 0px));
+        padding-right: calc(#{$cellPadding} + var(--ren-cell-added-padding-right, 0px));
         border-block: $rowBorder;
         border-left: $columnBorder;
         background-color: $gridBackground;

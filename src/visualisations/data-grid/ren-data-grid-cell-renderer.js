@@ -168,7 +168,9 @@ Ren.DataGridCellRenderer = (
     const headerCellDownArrowRenderer = Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer(
         tabularData,
         visualisation,
-        dataGroupingSettings
+        dataGroupingSettings,
+        gridState,
+        dataGridCellSelection
     );
 
     /**
@@ -1082,7 +1084,10 @@ Ren.DataGridCellRenderer = (
 
                         if (!cell.alreadyExisted) {
 
-                            cell.classList.add("ren-data-grid__cell--group");
+                            cell.classList.add(
+                                "ren-data-grid__cell--group",
+                                Ren.DataGridAlignment.getLevelClassName(i)
+                            );
 
                             tabularData.CompressionDictionary.compressValue(
                                 cellValue,

@@ -7,6 +7,8 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 ## Unreleased
 
 - Add the `sortByHeadingClick` grid setting, and "Sort by clicking headings" on a grid's Layout menu, to sort by clicking column headings instead of using their down arrow buttons.
+- Add the `cellAlignment` and `cellPadding` column settings, and "Cell alignment..." on a grid's menus, to align cells and pad them.
+- Add the `headingAlignment` and `headingPadding` column settings, and "Heading alignment..." on a grid's menus, to do the same for headings.
 
 ## 2.7.0 (2026-12-27)
 

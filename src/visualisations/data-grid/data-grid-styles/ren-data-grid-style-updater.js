@@ -47,7 +47,7 @@ Ren.DataGridStyleUpdater = (
         const indentation = groupingIndentation.groupCellPadding(groupLevel) - cellPadding;
 
         return "calc(" + Ren.Theme.cssValue("data-grid-cell-padding", cellPadding + "px") +
-            " + " + indentation + "px)";
+            " + " + indentation + "px + var(--ren-cell-added-padding-left, 0px))";
     };
 
     const getTextColour = (defaultColour) =>
@@ -452,6 +452,13 @@ Ren.DataGridStyleUpdater = (
         // Last column.
         const lastColumnBorder = borderStyleProvider.lastColumnBorder();
         styles.push(".ren-c-" + lastColumnIndex + "{" + lastColumnBorder + "}");
+
+        Ren.ArrayUtils.pushAll(styles, Ren.DataGridAlignment.getStyles(
+            tabularData,
+            visualisation,
+            dataGroupingSettings,
+            gridState
+        ));
 
         dataGridColumnPositionStylesheet.updateIfChanged(styles);
     };

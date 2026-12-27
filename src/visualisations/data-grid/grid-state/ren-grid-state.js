@@ -12,6 +12,8 @@
  *   - visible: Whether the column is visible
  *   - width: (optional) Custom column width, if different to the automatic width
  *   - displayHeadingOverride: (optional) Text to render in place of the column's actual heading
+ *   - headingAlignment: (optional) "left", "centre" or "right"
+ *   - headingPadding: (optional) Pixels added to the heading's padding on the side it's aligned to
  *
  * - columnOrder array: Display order of columns (array of columnIndex values)
  *
@@ -231,6 +233,27 @@ Ren.GridState = (
         if (!doNotNotify) {
             notifyColumnWidthChanged();
         }
+    };
+
+    /**
+     * Sets the alignment and padding of columns' headings (see Ren.DataGridAlignment).  Either is
+     * left as it is where undefined, and cleared where null.
+     */
+    const setHeadingAlignment = (columnIndexes, { alignment, padding }, doNotNotify) => {
+
+        for (let i = 0; i < columnIndexes.length; i++) {
+
+            const column = columns[columnIndexes[i]];
+
+            if (!column) continue;
+
+            if (alignment) column.headingAlignment = alignment;
+            if (alignment === null) delete column.headingAlignment;
+            if (padding) column.headingPadding = padding;
+            if (padding === null || padding === 0) delete column.headingPadding;
+        }
+
+        if (!doNotNotify) Ren.Messages.Events.gridStateChanged.notify(_settings);
     };
 
     /**
@@ -456,6 +479,7 @@ Ren.GridState = (
         setAllColumnsVisibility,
         getDisplayHeadingOverride,
         setDisplayHeadingOverride,
+        setHeadingAlignment,
         setColumnOrder,
         visibleColumnIndexes,
         getLastVisibleColumnIndex,

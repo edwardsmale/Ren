@@ -75,6 +75,7 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
         const widthsByName = {};
         const displayOrderByName = new Map();
         const headingOverridesByName = new Map();
+        const headingAlignmentsByName = new Map();
 
         for (let i = 0; i < savedColumns.length; i++) {
 
@@ -95,9 +96,23 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
             if (savedColumn.displayHeadingOverride !== undefined) {
                 headingOverridesByName.set(savedColumn.column, savedColumn.displayHeadingOverride);
             }
+
+            if (savedColumn.headingAlignment || savedColumn.headingPadding) {
+
+                headingAlignmentsByName.set(savedColumn.column, {
+                    alignment: savedColumn.headingAlignment,
+                    padding: savedColumn.headingPadding
+                });
+            }
         }
 
-        return { visibilityByName, widthsByName, displayOrderByName, headingOverridesByName };
+        return {
+            visibilityByName,
+            widthsByName,
+            displayOrderByName,
+            headingOverridesByName,
+            headingAlignmentsByName
+        };
     };
 
     // A column can have been saved under any of its identifiers, so a match on any of them counts.
@@ -191,6 +206,18 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
         });
     };
 
+    const applyHeadingAlignments = (headingAlignmentsByName) => {
+
+        headingAlignmentsByName.forEach((alignment, columnName) => {
+
+            const columnIndex = tabularData.columnResolver.getColumnIndex(columnName);
+
+            if (columnIndex !== null) {
+                gridState.setHeadingAlignment([columnIndex], alignment, true);
+            }
+        });
+    };
+
     /**
      * Applies the deserialized gridstate to the datagrid.
      */
@@ -238,6 +265,8 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
             if (savedColumns.headingOverridesByName.size > 0) {
                 applyHeadingOverrides(savedColumns.headingOverridesByName);
             }
+
+            applyHeadingAlignments(savedColumns.headingAlignmentsByName);
         }
 
         // Legacy: also check for columnWidths at the root level for backward compatibility.

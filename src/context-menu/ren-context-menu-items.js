@@ -72,6 +72,14 @@ Ren.ContextMenuItems = (
     );
 
     const aggregationMenuItems = Ren.ContextMenuItems_Aggregation(tabularData, dataGroupingSettings);
+    const alignmentMenuItems = Ren.ContextMenuItems_Alignment(
+        tabularData,
+        visualisation,
+        dataGroupingSettings,
+        gridState,
+        dataGridCellSelection
+    );
+
     const totalsRowMenuItems = Ren.ContextMenuItems_TotalsRow(dataGroupingSettings);
     const dataGridStatBarMenuItems = Ren.ContextMenuItems_DataGridStatBar(visualisation);
     const dataGridPagingMenuItems = Ren.ContextMenuItems_DataGridPaging(visualisation);
@@ -460,6 +468,7 @@ Ren.ContextMenuItems = (
 
         addFormattingMenuItems(columnIndex, rowIndex, columnValueFormat, element);
         addMenuItems(element, stylingMenuItems.getMenuItems(columnIndex, rowIndex));
+        addMenuItems(element, [alignmentMenuItems.getCellMenuItem(columnIndex, rowIndex)]);
         addMenuItems(element, tooltipMenuItems.getCellMenuItems(columnIndex, rowIndex));
         addCalculationMenuItems(
             columnIndex,
@@ -738,6 +747,10 @@ Ren.ContextMenuItems = (
         addGroupByMenuItems(columnIndex, element, null);
         addColumnSummaryMenuItems(columnIndex, element);
         addChangeHeadingMenuItem(columnIndex, element);
+        addMenuItems(element, [
+            alignmentMenuItems.getHeadingMenuItem(columnIndex),
+            alignmentMenuItems.getCellMenuItem(columnIndex, null)
+        ]);
         addMenuItems(element, tooltipMenuItems.getHeadingMenuItems(columnIndex));
         addDataGroupingSettingsTransformerMenuItems(columnIndex, element, visualisation);
 

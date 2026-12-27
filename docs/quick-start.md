@@ -921,6 +921,22 @@ headings still select columns.
 It can also be changed with "Sort by clicking headings" on the grid's Layout menu, and takes
 precedence over `show-column-header-down-arrows`.
 
+### Aligning cells and headings
+
+"Cell alignment..." on a cell's menu aligns a column's cells to the left, centre or right, and adds
+padding on the side they're aligned to.  It applies to the clicked cell's level: the data rows, or
+the groups of one grouping.  "Heading alignment..." on a column heading's menu does the same for the
+heading, and "Cell alignment..." there applies to every level.  With several columns selected, they
+apply to them all.
+
+They're saved in the report settings, where they can also be set by hand:
+- `cellAlignment` (`"left"`, `"centre"` or `"right"`) and `cellPadding` (pixels, up to 100), on a
+  column in the `columns` of `dataRows`, or of a grouping, in `dataGroupingSettings`.
+- `headingAlignment` and `headingPadding`, on a column in the `columns` of `gridState`.
+
+Padding is in addition to what the cells and headings already have, isn't used when centred, and
+doesn't change the column's width.
+
 ### Lists of your own elements
 
 `<ren-format-function-content-module>` shows each row of its data with a format function, whose HTML

@@ -1,0 +1,55 @@
+/* The window of a grid's cell or heading alignment (see Ren.CreateAlignmentPopupWindow). */
+.ren-alignment-popup
+{
+    box-sizing: border-box;
+    height: 100%;
+
+    &__content
+    {
+        box-sizing: border-box;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+    }
+
+    &__alignments
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    /* The labels' widths are fixed, so that the slider lines up with the buttons above it. */
+    &__label
+    {
+        width: 4.25rem;
+    }
+
+    &__rows.ren-slider-rows
+    {
+        grid-template-columns: 4rem 1fr 3.5rem auto;
+    }
+
+    &__alignment
+    {
+        flex: 1;
+
+        &--selected
+        {
+            border-color: #217346;
+            background-color: #DDEFE4;
+            color: #217346;
+        }
+    }
+
+    &__buttons
+    {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin-top: auto;
+    }
+}

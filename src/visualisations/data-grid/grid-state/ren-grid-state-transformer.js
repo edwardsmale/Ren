@@ -111,6 +111,9 @@ Ren.GridStateTransformer = (() => {
             }
         }
 
+        if (column.headingAlignment) transformedColumn.headingAlignment = column.headingAlignment;
+        if (column.headingPadding) transformedColumn.headingPadding = column.headingPadding;
+
         return transformedColumn;
     };
 

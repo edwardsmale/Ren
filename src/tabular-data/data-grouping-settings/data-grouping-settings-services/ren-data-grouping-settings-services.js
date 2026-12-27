@@ -7,14 +7,14 @@ Ren.DataGroupingSettings_Services = (() => {
     };
 
     /**
-     * Announces a change to nothing but tooltips, so that other grids take it up as they would any
-     * change, but the data grid does not render its cells again: tooltips are shown from its
-     * tooltip stylesheets (see Ren.DataGridTooltips).
+     * Announces a change to nothing but tooltips or alignment, so that other grids take it up as
+     * they would any change, but the data grid does not render its cells again: both are shown from
+     * its stylesheets (see Ren.DataGridTooltips and Ren.DataGridAlignment).
      */
-    const fireTooltipsChangedEvent = function() {
+    const fireStylesChangedEvent = function() {
 
         this.signifier = Ren.RandomUtils.generateRandomClassName();
-        this.tooltipsOnlySignifier = this.signifier;
+        this.stylesOnlySignifier = this.signifier;
         Ren.Messages.Events.dataGroupingSettingsChanged.notify(this);
     };
 
@@ -660,7 +660,7 @@ Ren.DataGroupingSettings_Services = (() => {
             removeColumnsProperty(columns, columnIdOrHeading, propertyName);
         }
 
-        fireTooltipsChangedEvent.call(dataGroupingSettings);
+        fireStylesChangedEvent.call(dataGroupingSettings);
     };
 
     /**
@@ -678,7 +678,7 @@ Ren.DataGroupingSettings_Services = (() => {
 
         setColumnsStyleFunction(columns, columnIdOrHeading, propertyName, code);
 
-        fireTooltipsChangedEvent.call(dataGroupingSettings);
+        fireStylesChangedEvent.call(dataGroupingSettings);
     };
 
     /**
@@ -812,6 +812,7 @@ Ren.DataGroupingSettings_Services = (() => {
         dataGroupingSettings.setMergesDataRowBackgrounds = setMergesDataRowBackgrounds.bind(null, tabularData, dataGroupingSettings);
 
         dataGroupingSettings.fireChangedEvent = fireChangedEvent.bind(dataGroupingSettings);
+        dataGroupingSettings.fireStylesChangedEvent = fireStylesChangedEvent.bind(dataGroupingSettings);
         dataGroupingSettings.notifyFilterChanged = notifyFilterChanged.bind(null, tabularData, dataGroupingSettings);
         dataGroupingSettings.notifyFilterGroupChanged = notifyFilterGroupChanged.bind(null, tabularData, dataGroupingSettings);
     };

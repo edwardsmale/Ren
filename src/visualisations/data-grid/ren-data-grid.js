@@ -492,8 +492,9 @@ Ren.CreateDataGrid = (
 
         lastProcessedColumnRenderSignifier = changedDataGroupingSettings.signifier;
 
-        // Tooltips are not in the DOM, so a change to them alone renders nothing again.
-        if (changedDataGroupingSettings.tooltipsOnlySignifier ===
+        // Tooltips and alignment are not in the DOM, so a change to them alone renders nothing
+        // again.
+        if (changedDataGroupingSettings.stylesOnlySignifier ===
             changedDataGroupingSettings.signifier) {
 
                 return;
