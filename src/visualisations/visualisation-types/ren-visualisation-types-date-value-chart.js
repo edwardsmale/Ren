@@ -311,6 +311,11 @@ Ren.VisualisationTypes_DateValueChart = {
         // label, axis }, the axis as for a value line.
         valueBands: "Array",
 
+        // Notes on the plot, which can shade the dates they are about: each { from, to, label,
+        // text, colour, position: { date, top } }, all optional (see
+        // Ren.DateValueChart_Annotations).
+        annotations: "Array",
+
         // The chart's own grouping: how it bins dates, aggregates each value column, and splits its
         // data into a series per value where a further grouping level is declared.
         chartDataGroupingSettings: "Object"
@@ -500,6 +505,10 @@ Ren.VisualisationTypes_DateValueChart = {
         {
             name: "valueBands",
             transform: (valueBands) => valueBands?.length > 0 ? valueBands : undefined
+        },
+        {
+            name: "annotations",
+            transform: (annotations) => annotations?.length > 0 ? annotations : undefined
         },
         "seasonallyAdjustEstimate",
 

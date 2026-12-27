@@ -999,6 +999,13 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             removeMarkerMenuItem
         } = Ren.ContextMenuItems_DateValueChart_AddedMarkers(chart, getClickedPeriod);
 
+        const {
+            annotatePeriodMenuItem,
+            editAnnotationMenuItem,
+            removeAnnotationMenuItem,
+            annotationsMenuItem
+        } = Ren.ContextMenuItems_DateValueChart_Annotations(chart, getClickedPeriod);
+
         const { showDataMenuItem } = Ren.ContextMenuItems_DateValueChart_DataPoint(chart);
 
         const {
@@ -1284,8 +1291,12 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
         // clicked, unsectioned so that they come before the series they belong to, and ends
         // with how the whole chart looks, as on the chart around it.  Its legend entry is offered
         // the same, the data point and period items hiding as there is neither under the pointer.
-        const plottedSeriesMenuItems = [showDataMenuItem, clickedDatesMenuItem, addMarkerMenuItem]
-            .concat(seriesOwnMenuItems)
+        const plottedSeriesMenuItems = [
+            showDataMenuItem,
+            clickedDatesMenuItem,
+            addMarkerMenuItem,
+            annotatePeriodMenuItem
+        ].concat(seriesOwnMenuItems)
             .concat(chartLooksMenuItems);
 
         /**
@@ -1449,6 +1460,9 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             addMarkerMenuItem,
             hideClickedDateMarkerMenuItem,
             removeMarkerMenuItem,
+            annotatePeriodMenuItem,
+            editAnnotationMenuItem,
+            removeAnnotationMenuItem,
             copyMenuItemToSection(seriesLabelMenuItem, "Chart data"),
 
             // Whether the chart is drawn across dates, categories or a histogram's bins, which
@@ -1466,6 +1480,7 @@ Ren.ContextMenuItems_DateValueChart = (tabularData, contextMenu, visualisation, 
             periodSliderMenuItem,
             multiChartMenuItem,
             dateMarkersMenuItem,
+            annotationsMenuItem,
             estimateLastPeriodMenuItem
         ].map(onlyAcrossDates)).concat(chartAppearanceMenuItems).concat([
             downloadImageMenuItem,

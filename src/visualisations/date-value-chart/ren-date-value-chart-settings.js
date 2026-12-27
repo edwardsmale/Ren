@@ -157,6 +157,7 @@ Ren.DateValueChart_Settings = (() => {
         booleanSetting("showPerDay", false),
         arraySetting("valueLines"),
         arraySetting("valueBands"),
+        arraySetting("annotations"),
 
         // In px.
         numberSetting("valueLabelFontSize"),

@@ -1177,6 +1177,9 @@ Ren.DateValueChart_Render = (() => {
             Ren.DateValueChart_RenderValueLabels.raiseLabelsLayer(props);
             Ren.DateValueChart_LineNames.raiseLayer(props);
 
+            // Last, so that the notes are over everything they would be dragged across.
+            Ren.DateValueChart_Annotations.render(props);
+
             Ren.DateValueChart_Legend.renderLegend(props);
 
             if (props.visualisation) Ren.VisualisationEffects.applyEffects(props.visualisation);

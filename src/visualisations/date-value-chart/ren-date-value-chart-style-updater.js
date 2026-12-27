@@ -611,6 +611,7 @@ Ren.DateValueChart_StyleUpdater = (() => {
 
         // Marker label lanes follow on-screen widths, likewise known only now.
         Ren.DateValueChart_MarkerLabels.layout(props);
+        Ren.DateValueChart_Annotations.layout(props);
     };
 
     const updateBarColour = (props, colour, seriesIndex, barIndex) => {

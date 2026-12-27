@@ -1,0 +1,35 @@
+<div class="ren-annotation-popup__content">
+    <label class="ren-annotation-popup__row">
+        <span class="ren-annotation-popup__label">Label</span>
+        <input type="text"
+               class="ren-annotation-popup__input js-ren-annotation-popup-label qa-ren-annotation-popup-label"
+               autocomplete="off" />
+    </label>
+    <label class="ren-annotation-popup__row ren-annotation-popup__row--text">
+        <span class="ren-annotation-popup__label">Text</span>
+        <textarea class="ren-annotation-popup__input js-ren-annotation-popup-text qa-ren-annotation-popup-text"></textarea>
+    </label>
+    <label class="ren-annotation-popup__row" title="The first day shaded.  Leave both dates blank to shade nothing">
+        <span class="ren-annotation-popup__label">Shade from</span>
+        <input type="date"
+               class="ren-annotation-popup__input js-ren-annotation-popup-from qa-ren-annotation-popup-from" />
+    </label>
+    <label class="ren-annotation-popup__row" title="The last day shaded.  Leave both dates blank to shade nothing">
+        <span class="ren-annotation-popup__label">Shade to</span>
+        <input type="date"
+               class="ren-annotation-popup__input js-ren-annotation-popup-to qa-ren-annotation-popup-to" />
+    </label>
+    <label class="ren-annotation-popup__row">
+        <span class="ren-annotation-popup__label">Colour</span>
+        <input type="color"
+               class="ren-annotation-popup__colour js-ren-annotation-popup-colour qa-ren-annotation-popup-colour" />
+    </label>
+    <div class="ren-annotation-popup__error js-ren-annotation-popup-error" hidden>
+        Enter a label, some text or a date.
+    </div>
+    <div class="ren-annotation-popup__buttons">
+        <button class="ren-annotation-popup__remove js-ren-annotation-popup-remove qa-ren-annotation-popup-remove">Remove</button>
+        <button class="js-ren-annotation-popup-ok qa-ren-annotation-popup-ok">OK</button>
+        <button class="js-ren-annotation-popup-cancel qa-ren-annotation-popup-cancel">Cancel</button>
+    </div>
+</div>
