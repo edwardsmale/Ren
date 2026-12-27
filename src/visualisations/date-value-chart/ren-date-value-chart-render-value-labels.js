@@ -242,6 +242,10 @@ Ren.DateValueChart_RenderValueLabels = (() => {
             "transform": `translate(${x}, ${y})`
         });
 
+        if (!point.isEstimate) {
+            Ren.DateValueChart_ValueLabelFrequency.applyToLabel(props, wrapper, point.date);
+        }
+
         Ren.Svg.setAttrs(wrapper, config.getDataAttrs(y, barHeight));
 
         if (config.requiresBarBottom && point.date) {

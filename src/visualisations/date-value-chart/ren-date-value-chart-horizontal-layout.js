@@ -474,12 +474,18 @@ Ren.DateValueChart_HorizontalLayout = (() => {
      * the text offset from it in visual pixels, as a label's text is drawn at its own size whatever
      * the chart's scale.
      */
-    const appendValueLabel = (props, labelsGroup, seriesIndex, value, x, y, placement) => {
+    const appendValueLabel = (props, labelsGroup, seriesIndex, row, x, y, placement) => {
 
         const wrapper = Ren.Svg.append(labelsGroup, "g", {
             "class": "ren-text-wrapper",
             "transform": `translate(${x}, ${y})`
         });
+
+        Ren.DateValueChart_ValueLabelFrequency.applyToLabel(
+            props,
+            wrapper,
+            row.d[props.dateHeading]
+        );
 
         const text = Ren.Svg.append(wrapper, "text", {
             "class": placement === VALUE_LABEL_PLACEMENTS.inside
@@ -492,7 +498,7 @@ Ren.DateValueChart_HorizontalLayout = (() => {
             "transform": `translate(${placement.offsetPx}, 0)`
         });
 
-        text.textContent = formatValue(props, seriesIndex, value);
+        text.textContent = formatValue(props, seriesIndex, row.value);
     };
 
     // Gets where a value label goes beyond the end of a mark running from x0 to x1.
@@ -632,7 +638,7 @@ Ren.DateValueChart_HorizontalLayout = (() => {
                         props,
                         groups.labelsGroup,
                         seriesIndex,
-                        row.value,
+                        row,
                         (x0 + x1) / 2,
                         y + slotHeight / 2,
                         VALUE_LABEL_PLACEMENTS.inside
@@ -644,7 +650,7 @@ Ren.DateValueChart_HorizontalLayout = (() => {
                         props,
                         groups.labelsGroup,
                         seriesIndex,
-                        row.value,
+                        row,
                         x1,
                         y + slotHeight / 2,
                         getEndPlacement(x0, x1)
@@ -697,7 +703,7 @@ Ren.DateValueChart_HorizontalLayout = (() => {
                     props,
                     groups.labelsGroup,
                     seriesIndex,
-                    row.value,
+                    row,
                     x1,
                     y,
                     getEndPlacement(basePixel, x1)
@@ -732,7 +738,7 @@ Ren.DateValueChart_HorizontalLayout = (() => {
                     props,
                     groups.labelsGroup,
                     seriesIndex,
-                    row.value,
+                    row,
                     x,
                     y,
                     getEndPlacement(basePixel, x)

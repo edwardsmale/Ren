@@ -254,6 +254,7 @@ Ren.DateValueChart_Render = (() => {
 
             props.plottedData = currentData;
             Ren.QA.DateValueChart.setPlottedData(props, currentData);
+            Ren.DateValueChart_ValueLabelFrequency.chooseLabelledDates(props, currentData);
             Ren.DateValueChart_Accessibility.labelChart(props);
 
             // Refreshed here, as the extents are not always recalculated but the draw needs these.

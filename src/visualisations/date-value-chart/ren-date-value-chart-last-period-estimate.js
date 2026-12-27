@@ -481,6 +481,7 @@ Ren.DateValueChart_LastPeriodEstimate = (() => {
         if (!labelWrapper) return;
 
         labelWrapper.classList.add("ren-estimate-value-label");
+        Ren.DateValueChart_ValueLabelFrequency.showLabel(labelWrapper);
 
         // The series drew the label in its own format as it plotted the estimated value; an
         // estimate is stated in the estimate's format instead.

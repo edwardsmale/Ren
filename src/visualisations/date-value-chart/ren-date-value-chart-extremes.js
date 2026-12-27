@@ -150,7 +150,15 @@ Ren.DateValueChart_Extremes = (() => {
         }, placement));
 
         Ren.Svg.append(label, "tspan").textContent = mark.text;
-        Ren.Svg.append(label, "tspan", { "class": VALUE_CLASS }).textContent = " " + valueText;
+
+        // With no value label to give it, the value is always shown.
+        const valueNode = Ren.Svg.append(
+            label,
+            "tspan",
+            mark.isValueLabelled ? { "class": VALUE_CLASS } : {}
+        );
+
+        valueNode.textContent = " " + valueText;
     };
 
     /**
@@ -267,9 +275,13 @@ Ren.DateValueChart_Extremes = (() => {
                 const isEstimate = !!estimate && row === estimate.row;
                 const valueText = formatValue(values[mark.index]);
                 const bar = props.barPlacements?.[i];
-                const shownMark = isEstimate
-                    ? Object.assign({}, mark, { text: mark.text + " (est.)" })
-                    : mark;
+                const shownMark = Object.assign({}, mark, {
+                    text: isEstimate ? mark.text + " (est.)" : mark.text,
+                    isValueLabelled: isEstimate || Ren.DateValueChart_ValueLabelFrequency.isLabelled(
+                        props,
+                        row[props.dateHeading]
+                    )
+                });
 
                 if (bar) {
 

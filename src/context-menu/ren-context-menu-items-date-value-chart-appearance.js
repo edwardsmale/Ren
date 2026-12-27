@@ -1163,6 +1163,27 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
         }))
     };
 
+    const ValueLabelFrequency = Ren.DateValueChart_ValueLabelFrequency;
+
+    // Only the periods longer than the one each point covers are offered.
+    const valueLabelFrequencyMenuItem = {
+        text: "Value label frequency",
+        id: "value-label-frequency",
+        visible: () => ValueLabelFrequency.isAvailable(props)
+            && ValueLabelFrequency.hasChoice(props),
+        submenu: ValueLabelFrequency.OPTIONS.map(option => ({
+            text: option.text,
+            id: `value-label-frequency-${option.value}`,
+            visible: () => ValueLabelFrequency.isOffered(props, option),
+            action: () => setChartProperty(
+                "valueLabelFrequency",
+                option.value,
+                props.redrawChart
+            ),
+            ticked: () => ValueLabelFrequency.getFrequency(props) === option.value
+        }))
+    };
+
     const seriesNamesInBarsFontSizeMenuItem = buildLabelFontSize(
         "Names in bars size...",
         "series-names-in-bars-font-size",
@@ -1312,6 +1333,7 @@ Ren.ContextMenuItems_DateValueChart_Appearance = (chart) => {
             Ren.MENU_SEPARATOR,
             chartHeadingMenuItem,
             showValueLabelsWhenHighlightedMenuItem,
+            valueLabelFrequencyMenuItem,
             barValueLabelLayoutMenuItem,
             lineNamesMenuItem,
             pieLabelsMenuItem,

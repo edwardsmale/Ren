@@ -120,6 +120,7 @@ Ren.DateValueChart_Settings = (() => {
         stringSetting("chartSubtitle", ""),
         booleanSetting("showFilterSummary", false),
         stringSetting("barValueLabelLayout", "auto"),
+        stringSetting("valueLabelFrequency", "all"),
         stringSetting("lineNames", "auto"),
         booleanSetting("showValueLabelsWhenHighlighted", false, Saved.always),
 

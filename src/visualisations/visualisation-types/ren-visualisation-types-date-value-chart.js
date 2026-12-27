@@ -221,6 +221,11 @@ Ren.VisualisationTypes_DateValueChart = {
         // degrees from the bar's end).
         barValueLabelLayout: "String",
 
+        // Which points have value labels: "all" (the default), or the first in each "hour", "day",
+        // "week", "month", "quarter" or "year".  A period no longer than each point covers labels
+        // them all.
+        valueLabelFrequency: "String",
+
         // How line series are named on the plot: "auto" (the default, at the lines' ends for 2 to
         // 8 lines), "ends" (in a column right of the plot, level with each line's end), "along"
         // (beside each line, where no other line passes) or "off".  With a right axis shown, the
@@ -470,6 +475,7 @@ Ren.VisualisationTypes_DateValueChart = {
         "axisLabelFontSize",
         "seriesNamesInBarsFontSize",
         "barValueLabelLayout",
+        "valueLabelFrequency",
         "lineNamesFontSize",
         "lineNames",
 
