@@ -1,7 +1,9 @@
 /**
  * Calculates colours to use for the groups in a datagrid.
+ *
+ * @param {object} [visualisation] - The datagrid's grid set, whose own theme colours are used.
  */
-Ren.GroupColourProvider = (dataGroupingSettings) => {
+Ren.GroupColourProvider = (dataGroupingSettings, visualisation) => {
 
     const maxGroupLevel = () => dataGroupingSettings.groupings.numGroupings();
 
@@ -28,9 +30,11 @@ Ren.GroupColourProvider = (dataGroupingSettings) => {
         return isLightColour(backgroundColour) ? "#333333" : "#BBBBBB";
     };
 
-    const background = () => Ren.Theme.getValue("data-grid-background", "#FFFFFF");
+    const background = () =>
+        Ren.Theme.getValue("data-grid-background", "#FFFFFF", visualisation?.element);
 
-    const topRowBackground = () => Ren.Theme.getValue("data-grid-group-background", "#F4F4F4");
+    const topRowBackground = () =>
+        Ren.Theme.getValue("data-grid-group-background", "#F4F4F4", visualisation?.element);
 
     const childRowBackground = () => {
 

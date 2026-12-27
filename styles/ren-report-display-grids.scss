@@ -1,8 +1,19 @@
 @use "ren-variables" as *;
 
+// The --ren-* properties are described under "Theming" in the quick start.
 $normalBorder: 1px solid #CCCCCC;
-$feintBorder: 1px solid #E8E8E8;
 $headingBackground: #EEEEEE;
+
+$gridFont: var(--ren-data-grid-font-family, Arial, Helvetica, sans-serif);
+$gridBackground: var(--ren-data-grid-background, white);
+$cellPadding: var(--ren-data-grid-cell-padding, 0.25rem);
+$rowBorder: solid var(--ren-data-grid-row-border, 1px #E8E8E8);
+$topBorder: solid var(--ren-data-grid-top-border, var(--ren-data-grid-row-border, 1px #E8E8E8));
+$columnBorder: solid var(--ren-data-grid-column-border, 1px #E8E8E8);
+
+// The strip of column headings, the row headings, and the corner where they meet.
+$stripBackground: var(--ren-data-grid-strip-background, #{$headingBackground});
+$stripBorder: 1px solid var(--ren-data-grid-strip-border-colour, #CCCCCC);
 
 $fontSize: 0.75rem;
 
@@ -72,7 +83,7 @@ grid-set
         border-right: $normalBorder;
         border-bottom: $normalBorder;
         box-sizing: border-box;
-        font-family: Arial, Helvetica, sans-serif;
+        font-family: $gridFont;
         font-size: $fontSize;
         white-space: nowrap;
         cursor: pointer;
@@ -117,7 +128,7 @@ grid-set
         height: $columnHeadingHeight;
         border-bottom: 1px solid #AAAAAA;
         z-index: 1000;
-        background-color: white;
+        background-color: $gridBackground;
         cursor: cell;
     }
 
@@ -126,7 +137,7 @@ grid-set
         position: absolute;
         left: 0;
         top: $reportTabsHeight;
-        background-color: white;
+        background-color: $gridBackground;
         z-index: 999;
     }
 
@@ -169,8 +180,8 @@ grid-set
         position: absolute;
         box-sizing: border-box;
         padding: 0.25rem;
-        font-family: Arial, Helvetica, sans-serif;
-        font-size: $fontSize;
+        font-family: $gridFont;
+        font-size: var(--ren-data-grid-font-size, #{$fontSize});
         user-select: none;
     }
 
@@ -200,10 +211,11 @@ grid-set
     &__row-heading
     {
         left: 0;
-        border: $normalBorder;
+        border: $stripBorder;
         box-sizing: border-box;
         text-align: center;
-        background-color: $headingBackground;
+        background-color: $stripBackground;
+        color: var(--ren-data-grid-strip-colour, inherit);
         font-weight: bold;
     }
 
@@ -212,10 +224,11 @@ grid-set
         top: 0;
         height: $columnHeadingHeight;
         text-align: center;
-        border: $normalBorder;
+        border: $stripBorder;
         border-right: none;
         box-sizing: border-box;
-        background-color: $headingBackground;
+        background-color: $stripBackground;
+        color: var(--ren-data-grid-strip-colour, inherit);
         font-weight: bold;
         transition: left 0.1s ease-out, width 0.1s ease-out;
 
@@ -235,10 +248,10 @@ grid-set
         position: absolute;
         top: 0;
         height: $columnHeadingHeight + 1px;
-        border: $normalBorder;
+        border: $stripBorder;
         border-bottom-width: 2px;
         box-sizing: border-box;
-        background-color: $headingBackground;
+        background-color: $stripBackground;
     }
 
     &__group-ctrls
@@ -253,11 +266,11 @@ grid-set
         box-sizing: border-box;
         cursor: cell;
 
-        border-top: $feintBorder;
-        border-left: $feintBorder;
-        border-bottom: $feintBorder;
+        border-top: $rowBorder;
+        border-left: $columnBorder;
+        border-bottom: $rowBorder;
 
-        background-color: white;
+        background-color: $gridBackground;
     }
 
     &__group-expand-collapse-button
@@ -302,9 +315,11 @@ grid-set
 
     &__cell
     {
-        border: $feintBorder;
-        border-right: none;
-        background-color: white;
+        padding-inline: $cellPadding;
+        border-block: $rowBorder;
+        border-left: $columnBorder;
+        background-color: $gridBackground;
+        color: var(--ren-data-grid-text-colour, inherit);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -312,7 +327,9 @@ grid-set
 
         &.ren-r-0
         {
-            font-weight: bold;
+            border-top: $topBorder;
+            font-weight: var(--ren-data-grid-heading-row-font-weight, bold);
+            color: var(--ren-data-grid-heading-row-colour, var(--ren-data-grid-text-colour, inherit));
         }
 
         // The aggregation type is drawn beside the value, on the right unless the style updater

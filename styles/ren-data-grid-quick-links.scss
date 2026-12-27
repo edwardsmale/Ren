@@ -15,7 +15,7 @@
     color: #225544!important;
     text-decoration-color: #225544;
     font-size: 0.75rem;
-    font-family: Arial;
+    font-family: var(--ren-data-grid-font-family, Arial);
     text-decoration: none;
     cursor: pointer;
 

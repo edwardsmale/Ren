@@ -640,6 +640,7 @@ so the grids and word clouds redraw.  The properties, with their light defaults,
   `--ren-data-grid-totals-row-background` (`#EEEEEE`);
 - `--ren-cell-selection-border-colour`, `--ren-cell-selection-heading-background` and
   `--ren-cell-selection-heading-colour` (`#217346`, `#D2D2D2` and `#217346`);
+- the grids' other properties, under Theming grids below;
 - `--ren-toggle-switch-on-background`, `--ren-toggle-switch-off-background` and
   `--ren-toggle-switch-knob-background` (`#4d85ff`, `#C6C6C6` and `white`);
 - `--ren-word-cloud-invert-colours`, which inverts the word clouds' colours when it's `1` (a
@@ -647,6 +648,66 @@ so the grids and word clouds redraw.  The properties, with their light defaults,
 
 Script reads them with `Ren.Theme.getValue(name, defaultValue)`, or puts
 `Ren.Theme.cssValue(name, defaultValue)` into a style rule, leaving the `--ren-` off the name.
+
+#### Theming grids
+
+The `--ren-data-grid-*` properties can be set for some grids rather than the whole page.  Set them on
+the body, on an element around the grids, or in a grid's own `style` option, in its markup or its
+report settings.  (A class or ID on the `<ren-grid>` itself won't do, as Ren replaces that element.)
+As well as those above, they are:
+
+| Property | Default | |
+|---|---|---|
+| `--ren-data-grid-font-family` | `Arial, Helvetica, sans-serif` | |
+| `--ren-data-grid-font-size` | `0.75rem` | Larger text may need a `row-height` too |
+| `--ren-data-grid-cell-padding` | `0.25rem` | At the cells' left and right |
+| `--ren-data-grid-text-colour` | The page's | |
+| `--ren-data-grid-row-border` | `1px #E8E8E8` | The lines between rows |
+| `--ren-data-grid-column-border` | `1px #E8E8E8` | The lines between columns |
+| `--ren-data-grid-top-border` | The row border | The line above the heading row |
+| `--ren-data-grid-heading-row-colour` | The text colour | |
+| `--ren-data-grid-heading-row-font-weight` | `bold` | |
+| `--ren-data-grid-number-align` | `right` | Or `left` |
+| `--ren-data-grid-null-cell-text` | `'NULL'` | In quotes, so `""` shows nothing |
+| `--ren-data-grid-row-hover-background` | `#FFEFFE` | |
+| `--ren-data-grid-row-hover-colour` | `black` | |
+| `--ren-data-grid-strip-background` | `#EEEEEE` | The strips of row and column headings |
+| `--ren-data-grid-strip-colour` | The page's | |
+| `--ren-data-grid-strip-border-colour` | `#CCCCCC` | |
+
+Lengths need a unit, even for zero, and colours are best given in hex, as Ren works out others from
+them.  Columns are fitted to their contents in the grid's own font, so load a web font before the
+grid is drawn.
+
+For example, this gives plain rows with only a line beneath each:
+
+```css
+.plain-grids
+{
+    --ren-data-grid-font-family: "Segoe UI", sans-serif;
+    --ren-data-grid-font-size: 14px;
+    --ren-data-grid-cell-padding: 8px;
+    --ren-data-grid-row-border: 1px #E2E4EE;
+    --ren-data-grid-top-border: 0px;
+    --ren-data-grid-column-border: 0px;
+    --ren-data-grid-edge-border: 0px;
+    --ren-data-grid-heading-row-background: #FFFFFF;
+    --ren-data-grid-heading-row-border-colour: #E2E4EE;
+    --ren-data-grid-null-cell-background: #FFFFFF;
+    --ren-data-grid-null-cell-text: "";
+    --ren-data-grid-number-align: left;
+}
+```
+
+```html
+<div class="plain-grids">
+    <ren-grid src="/tracks" row-height="36" totals-row="None" stat-bar="false" quick-links="false"
+              undo-links="false" variations="false" show-column-header-down-arrows="false"></ren-grid>
+</div>
+```
+
+If the grid has `dataGroupingSettings` in its report settings, they say where its totals row goes
+instead: `"totalsRow": { "position": "None" }`.
 
 ### Endpoints
 

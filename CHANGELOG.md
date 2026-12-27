@@ -16,6 +16,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add cell renderers (`registerCellRenderer` and the `cellRenderer` column setting), which put an element, such as a checkbox or button, in a grid's cells.
 - Leave mouse presses on buttons, links and form controls in a grid's cells to them, rather than selecting the cell.
 - Add row renderers (`registerRowRenderer` and the format function content module's `rowRenderer` option), which return an element for each row, so its text needs no escaping.
+- Add `--ren-data-grid-*` properties for the grids' fonts, padding, borders, headings and more, and let them all be set for one grid as well as for the page.
 
 ## 2.6.0 (2026-12-22)
 

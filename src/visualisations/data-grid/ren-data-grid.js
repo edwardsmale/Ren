@@ -439,6 +439,7 @@ Ren.CreateDataGrid = (
 
     const dataGridStyleUpdater = Ren.DataGridStyleUpdater(
         tabularData,
+        visualisation,
         dataGroupingSettings,
         expandedGroups,
         dimensions,
@@ -734,9 +735,20 @@ Ren.CreateDataGrid = (
 
     dataGridRenderer.initialrepaint();
 
+    let textMetricsSignifier = Ren.DataGridTextMetrics.getTextMetrics(visualisation).signifier;
+
     Ren.Messages.Events.themeChanged.handle(() => {
 
         if (visualisation.isDestroyed) return false;
+
+        const { signifier } = Ren.DataGridTextMetrics.getTextMetrics(visualisation);
+
+        if (signifier !== textMetricsSignifier) {
+
+            textMetricsSignifier = signifier;
+            gridState.refitColumnWidths();
+        }
+
         dataGridStyleUpdater.updateColourScheme();
     });
 

@@ -340,6 +340,7 @@ Ren.GridState = (
      */
     const resetColumnWidths = () => {
 
+        const textMetrics = Ren.DataGridTextMetrics.getTextMetrics(visualisation);
         const lastVisibleColumnIndex = getLastVisibleColumnIndex();
 
         for (let columnIndex = 0; columnIndex < tabularData.ColumnCount; columnIndex++) {
@@ -348,7 +349,8 @@ Ren.GridState = (
                 tabularData,
                 dataGroupingSettings,
                 columnIndex,
-                visualisation.showColumnHeaderDownArrows
+                visualisation.showColumnHeaderDownArrows,
+                textMetrics
             );
 
             setColumnWidth(columnIndex, columnWidth);
@@ -372,13 +374,16 @@ Ren.GridState = (
      */
     const measureColumns = () => {
 
+        const textMetrics = Ren.DataGridTextMetrics.getTextMetrics(visualisation);
+
         for (let columnIndex = 0; columnIndex < tabularData.ColumnCount; columnIndex++) {
 
             const columnWidth = Ren.TextMeasurement.calculateColumnWidth(
                 tabularData,
                 dataGroupingSettings,
                 columnIndex,
-                visualisation.showColumnHeaderDownArrows
+                visualisation.showColumnHeaderDownArrows,
+                textMetrics
             );
 
             fullColumnWidths[columnIndex] = columnWidth;
@@ -386,6 +391,32 @@ Ren.GridState = (
     };
 
     const hasColumnWidthChanged = (columnIndex) => columnWidths[columnIndex] !== unhiddenColumnWidths[columnIndex];
+
+    /**
+     * Sets the column widths afresh, such as for a new font, other than those of columns that have
+     * been resized or are hidden.
+     */
+    const refitColumnWidths = () => {
+
+        const previousColumnWidths = columnWidths.slice();
+        const previousUnhiddenColumnWidths = unhiddenColumnWidths.slice();
+        const hasChanged = columnWidths.map((_, columnIndex) => hasColumnWidthChanged(columnIndex));
+
+        resetColumnWidths();
+
+        for (let columnIndex = 0; columnIndex < tabularData.ColumnCount; columnIndex++) {
+
+            if (!isColumnVisible(columnIndex)) {
+                unhiddenColumnWidths[columnIndex] = previousUnhiddenColumnWidths[columnIndex];
+            }
+            else if (hasChanged[columnIndex]) {
+
+                columnWidths[columnIndex] = previousColumnWidths[columnIndex];
+            }
+        }
+
+        notifyColumnWidthChanged();
+    };
 
     const showRowAndColumnHeadings = visualisation.showRowAndColumnHeadings ? 1 : 0;
 
@@ -403,6 +434,7 @@ Ren.GridState = (
         visualisationGuid,
         dataSourceUri,
         tabularDataGuid,
+        refitColumnWidths,
         resetColumnWidths,
         measureColumns,
         hasColumnWidthChanged,

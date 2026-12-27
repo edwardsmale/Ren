@@ -1,11 +1,14 @@
 Ren.TextMeasurement = (() => {
 
-    const measureText = Ren.TextUtils.measureText;
-
     /**
      * Gets the room a grouping's aggregation symbol or label takes up beside a column's values.
      */
-    const getAggregationIndicatorWidth = (tabularData, dataGroupingSettings, grouping, columnIndex) => {
+    const getAggregationIndicatorWidth = (
+        tabularData,
+        dataGroupingSettings,
+        grouping,
+        columnIndex,
+        measureText) => {
 
         const columnIdOrHeading = tabularData.columnResolver.getColumnIdOrHeading(columnIndex);
 
@@ -29,7 +32,7 @@ Ren.TextMeasurement = (() => {
     /**
      * Gets the width of a cell's formatted value, or 0 if it has none.
      */
-    const measureCellValue = (formattedCellValue) => {
+    const measureCellValue = (formattedCellValue, measureText) => {
 
         if (!formattedCellValue) return 0;
 
@@ -65,17 +68,26 @@ Ren.TextMeasurement = (() => {
         return widest;
     };
 
+    /**
+     * Gets the width a column needs to show its heading and values in full.
+     *
+     * @param {object} [textMetrics] - How to measure the text (see Ren.DataGridTextMetrics).
+     */
     const calculateColumnWidth = (
         tabularData,
         dataGroupingSettings,
         columnIndex,
-        showColumnHeaderDownArrows) => {
+        showColumnHeaderDownArrows,
+        textMetrics) => {
+
+        const { measureText, measureHeading, cellPadding } =
+            textMetrics ?? Ren.DataGridTextMetrics.getDefaultTextMetrics();
 
         const columnModel = tabularData.ColumnModels[columnIndex];
 
         const columnFormat = columnModel.ColumnFormat;
 
-        let columnWidth = measureText(columnModel.Heading);
+        let columnWidth = measureHeading(columnModel.Heading);
 
         if (columnModel.Subheading) {
             columnWidth = Math.max(columnWidth, measureText(columnModel.Subheading));
@@ -167,7 +179,10 @@ Ren.TextMeasurement = (() => {
                     );
 
                     return cellValue
-                        ? measureCellValue(Ren.ValueFormatter.formatValueSimple(cellValue, columnFormat))
+                        ? measureCellValue(
+                            Ren.ValueFormatter.formatValueSimple(cellValue, columnFormat),
+                            measureText
+                        )
                         : 0;
                 });
 
@@ -195,12 +210,16 @@ Ren.TextMeasurement = (() => {
                 tabularData,
                 dataGroupingSettings,
                 grouping,
-                columnIndex
+                columnIndex,
+                measureText
             );
 
             const widestValue = getWidestOfSample(groupEntries.length, (j) => {
 
-                const width = measureCellValue(groupEntries[j].formattedRowValues[columnIndex]);
+                const width = measureCellValue(
+                    groupEntries[j].formattedRowValues[columnIndex],
+                    measureText
+                );
 
                 return width && width + indicatorWidth;
             });
@@ -210,7 +229,7 @@ Ren.TextMeasurement = (() => {
 
         if (columnWidth > 0) {
 
-            columnWidth += Ren.DataGridConstants.cellPadding * 2 + 18;
+            columnWidth += cellPadding * 2 + 18;
 
             if (showColumnHeaderDownArrows) columnWidth += 12;
         }

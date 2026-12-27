@@ -3,6 +3,7 @@
  */
 Ren.DataGridStyleUpdater = (
     tabularData,
+    visualisation,
     dataGroupingSettings,
     expandedGroups,
     dimensions,
@@ -35,8 +36,23 @@ Ren.DataGridStyleUpdater = (
 
     const groupingIndentation = Ren.GroupingIndentation(dataGroupingSettings);
     const borderStyleProvider = Ren.BorderStyleProvider(dataGroupingSettings);
-    const groupColourProvider = Ren.GroupColourProvider(dataGroupingSettings);
+    const groupColourProvider = Ren.GroupColourProvider(dataGroupingSettings, visualisation);
     const totalsRowStyleProvider = Ren.TotalsRowStyleProvider(dataGroupingSettings);
+
+    /**
+     * Gets the left padding of a group level's cells: the cells' own, plus the level's indentation.
+     */
+    const getGroupLevelPadding = (groupLevel) => {
+
+        const { cellPadding } = Ren.DataGridConstants;
+        const indentation = groupingIndentation.groupCellPadding(groupLevel) - cellPadding;
+
+        return "calc(" + Ren.Theme.cssValue("data-grid-cell-padding", cellPadding + "px") +
+            " + " + indentation + "px)";
+    };
+
+    const getTextColour = (defaultColour) =>
+        Ren.Theme.cssValue("data-grid-text-colour", defaultColour);
 
     /**
      * Updates the datagrid's dynamic stylesheet for cell positions and column styles.
@@ -45,6 +61,7 @@ Ren.DataGridStyleUpdater = (
 
         const nullCellBackgroundColor =
             Ren.Theme.cssValue("data-grid-null-cell-background", "#FEFFE3");
+        const nullCellText = Ren.Theme.cssValue("data-grid-null-cell-text", "'NULL'");
         const headingRowBackground =
             Ren.Theme.cssValue("data-grid-heading-row-background", "#EEEEEE");
         const headingRowBorderColour =
@@ -121,7 +138,7 @@ Ren.DataGridStyleUpdater = (
             groupForegroundColours.push(groupColourProvider.getGroupForeground(groupLevel));
             childRowBackgroundColours.push(groupColourProvider.childRowBackground());
             childRowForegroundColours.push(groupColourProvider.childRowForeground(groupLevel));
-            groupLevelPadding.push(groupingIndentation.groupCellPadding(groupLevel));
+            groupLevelPadding.push(getGroupLevelPadding(groupLevel));
             groupCtrlsPadding.push(groupingIndentation.groupCtrlsPadding(groupLevel));
         }
 
@@ -196,16 +213,16 @@ Ren.DataGridStyleUpdater = (
 
                         styles.push(
                             ".ren-data-grid__cell.ren-r-" + r + "{" +
-                            "padding-left:" + groupLevelPadding[group.groupLevel] + "px;" +
+                            "padding-left:" + groupLevelPadding[group.groupLevel] + ";" +
                             "background-color:" + groupBackgroundColours[group.groupLevel] + ";" +
-                            "color:" + groupForegroundColours[group.groupLevel] + "}"
+                            "color:" + getTextColour(groupForegroundColours[group.groupLevel]) + "}"
                         );
                     }
 
                     if (group.groupLevel > 0) {
 
                         styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null{background-color:" + nullCellBackgroundColor + "}");
-                        styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null::before{content:'NULL';font-style:italic}");
+                        styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null::before{content:" + nullCellText + ";font-style:italic}");
                     }
                 }
             }
@@ -222,15 +239,17 @@ Ren.DataGridStyleUpdater = (
 
                     if (!cachedDataRowStyles) {
 
-                        cachedDataRowStyles = "{padding-left:" + groupLevelPadding[group.groupLevel + 1] + "px;" +
+                        cachedDataRowStyles = "{padding-left:" + groupLevelPadding[group.groupLevel + 1] + ";" +
                             "background-color:" + childRowBackgroundColours[group.groupLevel] + ";" +
-                            "color:" + childRowForegroundColours[group.groupLevel];
+                            "color:" + getTextColour(childRowForegroundColours[group.groupLevel]);
 
                         if (group.groupLevel > 1) {
 
                             // When there is grouping, style data rows differently to increase
                             // readability.
-                            cachedDataRowStyles += ";font-family:Calibri;color:" + lightChildRowForeground;
+                            cachedDataRowStyles += ";font-family:" +
+                                Ren.Theme.cssValue("data-grid-font-family", "Calibri") +
+                                ";color:" + getTextColour(lightChildRowForeground);
                         }
 
                         cachedDataRowStyles += "}";
@@ -240,7 +259,7 @@ Ren.DataGridStyleUpdater = (
                 }
 
                 styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null{background-color:" + nullCellBackgroundColor + "}");
-                styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null::before{content:'NULL';font-style:italic}");
+                styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null::before{content:" + nullCellText + ";font-style:italic}");
             }
         }
 
@@ -336,7 +355,22 @@ Ren.DataGridStyleUpdater = (
         styles.push(".ren-data-grid__column-resize-handle.ren-c-" + (lastColumnIndex + 1) + "{width:3px}");
         styles.push(".ren-data-grid__column-resize-handle.ren-r-0 {height: " + dimensions.dataGridHeight + "px}");
 
+        const isNumberAlignLeft =
+            Ren.Theme.getValue("data-grid-number-align", "right", visualisation.element) === "left";
+
+        if (isNumberAlignLeft) {
+
+            // Such as a count of a text column.
+            const cellSelector =
+                ".ren-data-grid__cell.ren-data-grid__cell--group.ren-data-grid__cell--align-right";
+
+            styles.push(cellSelector + "{text-align:left}");
+            styles.push(cellSelector + "[data-agg]::after{right:0.25rem;left:auto}");
+        }
+
         for (let columnIndex = 0; columnIndex < tabularData.ColumnCount; columnIndex++) {
+
+            if (isNumberAlignLeft) break;
 
             // Right-align number columns.
 

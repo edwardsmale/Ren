@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Themed grid - Ren test fixture</title>
+    <link href="/dist/ren.css" rel="stylesheet" />
+    <script src="/dist/ren.js"></script>
+    <style>
+        .music-app
+        {
+            --ren-data-grid-font-family: "Segoe UI", sans-serif;
+            --ren-data-grid-font-size: 14px;
+            --ren-data-grid-cell-padding: 8px;
+            --ren-data-grid-text-colour: #1f2937;
+            --ren-data-grid-row-border: 1px #e2e4ee;
+            --ren-data-grid-top-border: 0px;
+            --ren-data-grid-column-border: 0px;
+            --ren-data-grid-edge-border: 0px;
+            --ren-data-grid-heading-row-background: white;
+            --ren-data-grid-heading-row-border-colour: #e2e4ee;
+            --ren-data-grid-null-cell-background: white;
+            --ren-data-grid-null-cell-text: "";
+            --ren-data-grid-number-align: left;
+        }
+    </style>
+    <script>
+        Ren.Extensions.registerCellRenderer("verified", ({ value }) =>
+            Ren.HtmlUtils.create("input")._attr("type", "checkbox")._set("checked", value === "Yes"));
+
+        Ren.Extensions.registerCellRenderer("actions", () => {
+
+            const actions = Ren.HtmlUtils.create("span");
+
+            ["\u25B6", "\u223F", "\u2715"].forEach(icon => actions.appendChild(
+                Ren.HtmlUtils.create("button")._textContent(icon)._style({ border: "0", background: "none" })));
+
+            return actions;
+        });
+    </script>
+    <script type="application/json" class="js-ren-report-settings">
+    {
+        "settingsVersion": "Fox",
+        "dataGroupingSettings": {
+            "tracks": {
+                "totalsRow": { "position": "None" },
+                "dataRows": {
+                    "columns": {
+                        "Verified": { "cellRenderer": "verified" },
+                        "Expected BPM": { "valueFormatFunction": [{ "name": "number-3-dp" }] },
+                        "Actions": { "cellRenderer": "actions" }
+                    }
+                }
+            },
+            "own": {
+                "groupings": {
+                    "entries": [{ "groupByColumns": ["Verified"] }, { "groupByColumns": [] }]
+                }
+            }
+        },
+        "gridState": {
+            "tracks": {
+                "columns": [
+                    { "column": "Track" },
+                    { "column": "Verified" },
+                    { "column": "Expected BPM" },
+                    { "column": "Beats found" },
+                    { "column": "Result" },
+                    { "column": "Actions", "width": 110, "displayHeadingOverride": "" }
+                ]
+            }
+        }
+    }
+    </script>
+</head>
+<body>
+    <div class="music-app">
+        <ren-grid src="/test/browser/fixtures/themed-grid/tracks.tsv" data-format="tsv" settings-group="tracks"
+                  row-height="36" totals-row="None" stat-bar="false" quick-links="false" undo-links="false"
+                  variations="false" show-column-header-down-arrows="false"></ren-grid>
+    </div>
+    <ren-grid src="/test/browser/fixtures/themed-grid/tracks.tsv" data-format="tsv" settings-group="plain"></ren-grid>
+    <ren-grid src="/test/browser/fixtures/themed-grid/tracks.tsv" data-format="tsv" settings-group="own"
+              style="--ren-data-grid-font-size: 18px; --ren-data-grid-cell-padding: 10px; --ren-data-grid-text-colour: #AA0000"></ren-grid>
+</body>
+</html>

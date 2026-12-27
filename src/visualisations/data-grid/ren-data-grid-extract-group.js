@@ -353,7 +353,8 @@ Ren.DataGrid_ExtractGroup = (() => {
             popupTitle: title,
             popupShowPopoutButton: sqlFileGridUrl !== null,
             resizeToFitContentOnLoad: true,
-            settingsNonSerializable: true
+            settingsNonSerializable: true,
+            style: Ren.DataGridTheme.getOwnThemeStyle(visualisation)
         });
 
         if (sqlFileGridUrl && gridSet?.popup) {

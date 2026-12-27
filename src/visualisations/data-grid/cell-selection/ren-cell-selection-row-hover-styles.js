@@ -12,11 +12,13 @@ Ren.DataGridCellSelection_RowHoverStyles = (dataGridGuid, gridState, visualisati
     // Ren.DataGridCellStyles.
     const getRowHoverRules = (r) => {
 
+        const background = Ren.Theme.cssValue("data-grid-row-hover-background", "#FFEFFE");
+        const colour = Ren.Theme.cssValue("data-grid-row-hover-colour", "black");
         const rowSelector = `.${gridState.dataGridGuid} .ren-r-${r}`;
 
         return `${rowSelector}:not(.ren-data-grid__cell--styled-background)` +
-            `{ background-color:#FFEFFE!important }\n` +
-            `${rowSelector}:not(.ren-data-grid__cell--styled-colour) { color:black!important }`;
+            `{ background-color:${background}!important }\n` +
+            `${rowSelector}:not(.ren-data-grid__cell--styled-colour) { color:${colour}!important }`;
     };
 
     let hoverRowIndexIncludingHeadings = -1;
