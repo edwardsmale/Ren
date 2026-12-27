@@ -249,4 +249,7 @@ Ren.VisualisationTypes_CommonPersistedProperties = [
     name,
     transform: value =>
         value === Ren.VisualisationTypes_CommonDefaultOptions[0][name] ? undefined : value
-}));
+})).concat([
+    "resizedHeight",
+    "resizedWidth"
+]);

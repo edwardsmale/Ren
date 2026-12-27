@@ -9,6 +9,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Show a spinner beside the uploaded files module's buttons while uploaded or pasted data is being loaded.
 - Keep the report's controls at the top right in front of popped-in popups only, rather than of floating popups and focus mode too.
 - Stop the value labels of two lines close together on a chart being swapped, so each reads as the other's.
+- Let a chart that sits in the page and has an ID be resized in edit mode.
 
 ## 2.6.0 (2026-12-22)
 

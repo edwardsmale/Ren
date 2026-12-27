@@ -42,6 +42,10 @@ Ren.ReportEditModeModule = (() => {
 
             styles.push(`${convertToPopupButton} { opacity: 0; pointer-events: none; }`);
 
+            const resizeHandles = outsideAlwaysEditMode(".ren-visualisation__resize-handles");
+
+            styles.push(`${resizeHandles} { display: none; }`);
+
             const filterModuleEditControls = outsideAlwaysEditMode(
                 ".ren-filter-module__item-include-when-saving, .ren-filter-module__item-remove"
             );

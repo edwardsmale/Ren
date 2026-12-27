@@ -110,6 +110,10 @@ Ren.VisualisationTypes = (() => {
         // Ren.VisualisationFocusMode), shown by a button at the top-right of the visualisation.
         type.supportsFocusMode = type.supportsFocusMode === true;
 
+        // Gets a value indicating whether the type can be resized on the page in edit mode (see
+        // Ren.VisualisationResize).
+        type.supportsResizing = type.supportsResizing === true;
+
         // How the type is offered on the page's "Create" menu, for a type whose visualisations
         // need no data source or anything else to be given them: { text, getOptions }, text being
         // the menu item's and getOptions, if given, giving the options a new one starts with.

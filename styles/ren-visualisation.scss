@@ -108,6 +108,47 @@ $visualisationResizeHandleWidth: 6px;
         display: block;
     }
 
+    // Never visible, only changing the cursor.  Ren.ReportEditModeModule removes them outside edit
+    // mode.
+    &__resize-handle
+    {
+        position: absolute;
+        z-index: 3;
+
+        &--right
+        {
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: $visualisationResizeHandleWidth;
+            cursor: ew-resize;
+        }
+
+        &--bottom
+        {
+            right: 0;
+            bottom: 0;
+            left: 0;
+            height: $visualisationResizeHandleWidth;
+            cursor: ns-resize;
+        }
+
+        &--bottom-right
+        {
+            right: 0;
+            bottom: 0;
+            width: 0.75rem;
+            height: 0.75rem;
+            cursor: nwse-resize;
+        }
+    }
+
+    // It fills the focus mode window.
+    &--focused > &__resize-handles
+    {
+        display: none;
+    }
+
     // Moved into a focus mode window, which it fills, whatever size or position it has on the
     // page.
     &.ren-visualisation--focused

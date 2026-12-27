@@ -121,6 +121,8 @@ Ren.VisualisationRenderer = (() => {
             Ren.VisualisationFocusMode.setUpFocusModeButton(visualisation);
         }
 
+        Ren.VisualisationResize.setUpResizing(visualisation);
+
         // Standing too, and offered only where there are declared settings to go back to.
         if (visualisation.element && !visualisation.isVirtual &&
             Ren.VisualisationOriginalSettings.hasOriginalSettings(visualisation)) {

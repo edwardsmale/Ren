@@ -1,8 +1,9 @@
 /**
- * Lets a visualisation declared as markup (a <ren-*> element in a web report's view) be resized on
- * the page.  An ID on the element gives its saved settings a stable key, so an ID is what opts a
- * visualisation in to being resized.  There are handles on the right edge, the bottom edge and the
- * bottom-right corner, usable only in edit mode (done in CSS).
+ * Lets a visualisation that sits in the page, rather than in a popup, be resized there.  Its type
+ * opts in with supportsResizing, and the visualisation with an ID (its settingsId, or the ID of its
+ * <ren-*> element), which gives its saved settings a stable key.  There are handles on the right
+ * edge, the bottom edge and the bottom-right corner, never visible, and usable only in edit mode
+ * (see Ren.ReportEditModeModule).
  */
 Ren.VisualisationResize = (() => {
 
@@ -13,39 +14,34 @@ Ren.VisualisationResize = (() => {
     const STYLESHEET_NAME = "visualisation-resize";
 
     /**
-     * The dynamic stylesheet carrying each visualisation's size.  Held here rather than on the
-     * visualisation itself, which is shallow-cloned into the report settings and so should carry no
-     * DOM references.
+     * Gets the dynamic stylesheet carrying the visualisation's size.  Looked up each time, as
+     * recreating a visualisation removes its dynamic stylesheets, and one held from before would
+     * take the size to be written already.
      */
-    const stylesheetsByVisualisation = new WeakMap();
+    const getStylesheet = (visualisation) => Ren.DynamicStylesheets.setupDynamicStylesheet(
+        visualisation.visualisationGuid,
+        STYLESHEET_NAME
+    );
 
     /**
-     * Gets the visualisation's stylesheet, making a new one where it has none. The one held here is
-     * only reused while its element is still on the page, since recreating a visualisation drops
-     * its dynamic stylesheets.
+     * Gets a value indicating whether a visualisation is one the user can resize: its type supports
+     * it, it has an ID, and it has an element on the page.  A popup is resized by its window, and
+     * one with dimensions has a size and position of its own.
      */
-    const getStylesheet = (visualisation) => {
+    const isResizable = (visualisation) => {
 
-        const stylesheet = stylesheetsByVisualisation.get(visualisation);
-
-        if (stylesheet && stylesheet.getStylesheet()) return stylesheet;
-
-        const newStylesheet = Ren.DynamicStylesheets.setupDynamicStylesheet(
-            visualisation.visualisationGuid,
-            STYLESHEET_NAME
+        const visualisationType = Ren.VisualisationTypes.getByTypeName(
+            visualisation.visualisationTypeName
         );
 
-        stylesheetsByVisualisation.set(visualisation, newStylesheet);
+        if (!visualisationType?.supportsResizing) return false;
 
-        return newStylesheet;
+        if (visualisation.isPopup || visualisation.isVirtual || visualisation.hasDimensions) {
+            return false;
+        }
+
+        return !!visualisation.settingsId && !!visualisation.element;
     };
-
-    /**
-     * Gets a value indicating whether a visualisation is one the user can resize: it was named by
-     * the ID of its <ren-*> element, it is not a popup, and it has an element on the page.
-     */
-    const isResizable = (visualisation) =>
-        !!visualisation.settingsId && !visualisation.isPopup && !!visualisation.element;
 
     /**
      * Gets a dimension in pixels, or null where the visualisation has not been given one.  The

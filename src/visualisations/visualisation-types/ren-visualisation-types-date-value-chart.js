@@ -3,6 +3,7 @@ Ren.VisualisationTypes_DateValueChart = {
     tagName: "ren-chart",
     supportsEffects: true,
     supportsFocusMode: true,
+    supportsResizing: true,
     availableOptions: {
         dataSourceUri: "String",
         dataTabIndex: "Number",
