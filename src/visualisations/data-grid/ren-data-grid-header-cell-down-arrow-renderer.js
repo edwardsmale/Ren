@@ -27,6 +27,10 @@ Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer = (
     const columnStylingMenuItems =
         Ren.ContextMenuItems_ColumnStyling(dataGroupingSettings, tabularData);
 
+    /**
+     * Creates the down arrow button for a header cell.  Its menu is also shown by right-clicking
+     * the cell where clicking headings sorts the grid, as the button is then hidden.
+     */
     const createHeaderCellDownArrowButton = (columnIndex) => {
 
         const columnIdOrHeading = tabularData.columnResolver.getColumnIdOrHeading(columnIndex);

@@ -336,6 +336,13 @@ Ren.GridState = (
     };
 
     /**
+     * Gets a value indicating whether the columns need room beside their headings, for a down
+     * arrow button or for the arrow on the column the grid is sorted by.
+     */
+    const hasHeadingSymbols = () =>
+        visualisation.showColumnHeaderDownArrows || Ren.DataGridHeadingSort.isEnabled(visualisation);
+
+    /**
      * Sets the column widths for all columns.
      */
     const resetColumnWidths = () => {
@@ -349,7 +356,7 @@ Ren.GridState = (
                 tabularData,
                 dataGroupingSettings,
                 columnIndex,
-                visualisation.showColumnHeaderDownArrows,
+                hasHeadingSymbols(),
                 textMetrics
             );
 
@@ -382,7 +389,7 @@ Ren.GridState = (
                 tabularData,
                 dataGroupingSettings,
                 columnIndex,
-                visualisation.showColumnHeaderDownArrows,
+                hasHeadingSymbols(),
                 textMetrics
             );
 

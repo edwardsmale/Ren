@@ -26,6 +26,10 @@ Ren.VisualisationTypes_GridSet = {
         undoLinks: "Boolean",
         variations: "Boolean",
         showColumnHeaderDownArrows: "Boolean",
+
+        // Sorts by a column when its heading is clicked, in place of the down arrows (see
+        // Ren.DataGridHeadingSort).
+        sortByHeadingClick: "Boolean",
         highlightHoveredRow: "Boolean",
 
         // The height of each row in pixels, at least the default of 22, such as for rows of buttons
@@ -86,6 +90,7 @@ Ren.VisualisationTypes_GridSet = {
         undoLinks: "Boolean",
         variations: "Boolean",
         showColumnHeaderDownArrows: "Boolean",
+        sortByHeadingClick: "Boolean",
         highlightHoveredRow: "Boolean",
         autoPreviewEnabled: "Boolean",
         pageSize: "Number",
@@ -106,6 +111,9 @@ Ren.VisualisationTypes_GridSet = {
         "variations",
         "quickLinks",
         "showColumnHeaderDownArrows",
+
+        // Left out of the settings unless it has been set.
+        "sortByHeadingClick",
         {
 
             // Highlighting is the default, so only turning it off is worth saving.

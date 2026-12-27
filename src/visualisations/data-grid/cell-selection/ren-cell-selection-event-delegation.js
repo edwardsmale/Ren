@@ -10,7 +10,14 @@
  */
 Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
 
-    const { visualisation, dataGridGuid, gridState, cellParser, selection } = parts;
+    const {
+        visualisation,
+        dataGroupingSettings,
+        dataGridGuid,
+        gridState,
+        cellParser,
+        selection
+    } = parts;
 
     const {
         dataGridColumnHeadingOnMouseDown,
@@ -107,6 +114,19 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
     };
 
     /**
+     * Gets a value indicating whether an element is a header cell that sorts the grid when clicked.
+     */
+    const isSortingHeaderCell = (element) =>
+        element.classList.contains("ren-h") && Ren.DataGridHeadingSort.isEnabled(visualisation);
+
+    // How far the mouse can move between a header cell being pressed and released for it to be a
+    // click, rather than the column being dragged.
+    const CLICK_TOLERANCE_PX = 4;
+
+    // Null unless the last mouse press was on a header cell that sorts the grid.
+    let headerCellPressX = null;
+
+    /**
      * Attaches a single set of mouse-event listeners to the datagrid container and dispatches each
      * event to the appropriate handler based on the element under the pointer.  This replaces
      * attaching the same handlers to every cell, row heading and column heading individually.
@@ -120,6 +140,8 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
 
         container.addEventListener("mousedown", (e) => {
 
+            headerCellPressX = null;
+
             if (isInControl(e.target, container)) return;
 
             const actor = resolveEventActor(e.target);
@@ -130,6 +152,14 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
                 functionEditorCellPicker.pick(e, actor.element, container)) {
 
                 return;
+            }
+
+            if (isSortingHeaderCell(actor.element)) {
+
+                headerCellPressX = e.clientX;
+
+                // Clicking it sorts, so only a click with Ctrl or Shift held selects its column.
+                if (!e.ctrlKey && !e.shiftKey) return;
             }
 
             // The user is making a selection of their own, so it is no longer the cell that Find
@@ -147,6 +177,21 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
 
                 dataGridRowHeadingMouseDown.call(actor.element, e);
             }
+        });
+
+        container.addEventListener("click", (e) => {
+
+            if (headerCellPressX === null || e.ctrlKey || e.shiftKey) return;
+
+            const actor = resolveEventActor(e.target);
+
+            if (!actor || !isSortingHeaderCell(actor.element)) return;
+            if (Math.abs(e.clientX - headerCellPressX) > CLICK_TOLERANCE_PX) return;
+
+            Ren.DataGridHeadingSort.toggleSort(
+                dataGroupingSettings,
+                cellParser.getColumnIndex(actor.element)
+            );
         });
 
         container.addEventListener("mouseover", (e) => {
@@ -209,7 +254,7 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
         Ren.ContextMenuRegistry.prepareForRightClick(container, (e) => {
 
             const actor = resolveEventActor(e.target);
-            if (!actor) return;
+            if (!actor || isSortingHeaderCell(actor.element)) return;
 
             if (actor.role === "column") {
                 dataGridColumnHeadingRightClick.call(actor.element, e);

@@ -224,6 +224,12 @@ Ren.DataGridCellRenderer = (
             ._append(wrappedCellValue)
             ._append(downArrowButton);
 
+        Ren.ContextMenuRegistry.useButtonMenuForRightClick(
+            cell,
+            downArrowButton.querySelector(".ren-data-grid__header-cell-down-arrow-button"),
+            () => Ren.DataGridHeadingSort.isEnabled(visualisation)
+        );
+
         section.appendChild(cell);
 
         return cell;

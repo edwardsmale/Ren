@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Add the `sortByHeadingClick` grid setting, and "Sort by clicking headings" on a grid's Layout menu, to sort by clicking column headings instead of using their down arrow buttons.
+
 ## 2.7.0 (2026-12-27)
 
 - Show a spinner beside the uploaded files module's buttons while uploaded or pasted data is being loaded.

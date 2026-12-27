@@ -77,7 +77,7 @@ Ren.TextMeasurement = (() => {
         tabularData,
         dataGroupingSettings,
         columnIndex,
-        showColumnHeaderDownArrows,
+        hasHeadingSymbols,
         textMetrics) => {
 
         const { measureText, measureHeading, cellPadding } =
@@ -231,7 +231,7 @@ Ren.TextMeasurement = (() => {
 
             columnWidth += cellPadding * 2 + 18;
 
-            if (showColumnHeaderDownArrows) columnWidth += 12;
+            if (hasHeadingSymbols) columnWidth += 12;
         }
 
         return columnWidth;

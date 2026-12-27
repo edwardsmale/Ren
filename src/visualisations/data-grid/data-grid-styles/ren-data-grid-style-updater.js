@@ -478,12 +478,18 @@ Ren.DataGridStyleUpdater = (
             styles.push(`.ren-data-grid__cell.ren-c-${columnIndex} .ren-data-grid__header-cell-down-arrow-button { background-color: ${colour} }`);
         });
 
+        Ren.ArrayUtils.pushAll(
+            styles,
+            Ren.DataGridHeadingSort.getStyles(visualisation, dataGroupingSettings)
+        );
+
         dataGridMiscStylesheet.updateIfChanged(styles);
     };
 
     return {
         updateColourScheme,
         updateDataGridStyles,
-        updateDataGridColumnStyles
+        updateDataGridColumnStyles,
+        updateMiscStyles
     };
 };

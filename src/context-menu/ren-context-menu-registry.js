@@ -16,6 +16,9 @@ Ren.ContextMenuRegistry = (() => {
     // What an element does with a right-click inside it before the menu's items are built.
     const rightClickPreparersByElement = new WeakMap();
 
+    // Buttons whose menus are shown for a right-click on another element, in place of its own.
+    const rightClickButtonsByElement = new WeakMap();
+
     let nextContributorId = 1;
 
     // Set when a right-button drag has consumed the gesture, so the "contextmenu" the browser
@@ -54,6 +57,31 @@ Ren.ContextMenuRegistry = (() => {
     const prepareForRightClick = (element, prepare) => {
 
         rightClickPreparersByElement.set(element, prepare);
+    };
+
+    /**
+     * Shows a button's menu, and nothing else, for a right-click on an element or anything inside
+     * it, for as long as isEnabled returns true.
+     */
+    const useButtonMenuForRightClick = (element, button, isEnabled) => {
+
+        rightClickButtonsByElement.set(element, { button, isEnabled });
+    };
+
+    /**
+     * Gets the button whose menu a right-click shows, given the clicked element and its ancestors,
+     * innermost first, or null where it shows their own items.
+     */
+    const getRightClickButton = (ancestors) => {
+
+        for (let i = 0; i < ancestors.length; i++) {
+
+            const entry = rightClickButtonsByElement.get(ancestors[i]);
+
+            if (entry && entry.isEnabled()) return entry.button;
+        }
+
+        return null;
     };
 
     /**
@@ -394,6 +422,15 @@ Ren.ContextMenuRegistry = (() => {
             return;
         }
 
+        const rightClickButton = getRightClickButton(targetAncestors);
+
+        if (rightClickButton) {
+
+            e.preventDefault();
+            openButtonMenu(rightClickButton, e);
+            return;
+        }
+
         recordOpener(e, targetAncestors);
 
         // The recorded ancestors still reach the contributors once a redraw detaches the target.
@@ -436,6 +473,7 @@ Ren.ContextMenuRegistry = (() => {
         getRightClickAncestors,
         getRightClickContributingElements,
         openButtonMenu,
-        prepareForRightClick
+        prepareForRightClick,
+        useButtonMenuForRightClick
     };
 })();

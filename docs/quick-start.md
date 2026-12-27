@@ -910,6 +910,17 @@ all its rows taller, with their contents centred.  It can be from 22 to 200.  `h
 All three can also be changed with "Row heights..." on the grid's Layout menu, where the heading and
 totals rows are the same height as the others unless their section is enabled.
 
+### Sorting by clicking headings
+
+`sort-by-heading-click="true"` on a `<ren-grid>` replaces the down arrow buttons on its column
+headings.  The headings are centred, and clicking one sorts by its column: ascending, then descending
+when clicked again.  The column the grid is sorted by has a ▴ or ▾ after its heading.
+Right-clicking a heading shows the menu its down arrow button would have.  Ctrl- and Shift-clicking
+headings still select columns.
+
+It can also be changed with "Sort by clicking headings" on the grid's Layout menu, and takes
+precedence over `show-column-header-down-arrows`.
+
 ### Lists of your own elements
 
 `<ren-format-function-content-module>` shows each row of its data with a format function, whose HTML

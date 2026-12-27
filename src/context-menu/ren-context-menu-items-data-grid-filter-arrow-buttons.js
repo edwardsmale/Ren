@@ -26,13 +26,44 @@ Ren.ContextMenuItems_DataGridVisibilityToggle = (visualisation, propertyName, te
 };
 
 /**
- * Adds a menu item to toggle the visibility of the data grid filter arrow buttons.
+ * Adds a menu item to toggle the visibility of the data grid filter arrow buttons.  Showing them
+ * turns off sorting by clicking the headings, which hides them.
  */
-Ren.ContextMenuItems_DataGridColumnHeaderDownArrows = (visualisation) =>
+Ren.ContextMenuItems_DataGridColumnHeaderDownArrows = (visualisation) => {
+
+    const areShown = () => Ren.DataGridHeadingSort.areDownArrowsShown(visualisation);
+
+    const toggleVisibility = () => {
+
+        const show = !areShown();
+
+        visualisation.showColumnHeaderDownArrows = show;
+
+        if (show && visualisation.sortByHeadingClick) visualisation.sortByHeadingClick = false;
+
+        Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
+    };
+
+    const getMenuItem = () => ({
+        text: "Show filter arrow buttons",
+        id: "layout-filter-arrow-buttons",
+        ticked: areShown,
+        action: toggleVisibility
+    });
+
+    return {
+        getMenuItem
+    };
+};
+
+/**
+ * Adds a menu item to toggle sorting the data grid by clicking its column headings.
+ */
+Ren.ContextMenuItems_DataGridSortByHeadingClick = (visualisation) =>
     Ren.ContextMenuItems_DataGridVisibilityToggle(
         visualisation,
-        "showColumnHeaderDownArrows",
-        "Show filter arrow buttons",
-        "layout-filter-arrow-buttons"
+        "sortByHeadingClick",
+        "Sort by clicking headings",
+        "layout-sort-by-heading-click"
     );
 
