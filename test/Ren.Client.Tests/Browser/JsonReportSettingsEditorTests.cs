@@ -23,6 +23,15 @@ public class JsonReportSettingsEditorTests : BrowserTest
     private Task<string> CurrentSettingsAsync() =>
         Page.EvaluateAsync<string>("() => window.Ren.ReportSerializer.serializeReportSettings()");
 
+    // A menu item's change is applied by message, so may come a moment after the click.
+    private async Task SumOrderCountAsync(RenContext report)
+    {
+        await report.SelectAggregationTypeAsync("OrderCount", 2, "sum");
+
+        await new PollExpectation<string>(CurrentSettingsAsync, "the settings with OrderCount summed")
+            .ToContain(OrderCountSummed);
+    }
+
     // The page's own report shows the settings it has now, which Ctrl+S would save, rather than
     // those saved: the fixture has no settings endpoints, so there are none to load.
     [TestMethod("JsonSettings_OpenedForThePageReport_ShowsItsCurrentSettings")]
@@ -30,13 +39,11 @@ public class JsonReportSettingsEditorTests : BrowserTest
     {
         await Ren.OpenAsync(Fixture);
 
-        await Ren.Report.SelectAggregationTypeAsync("OrderCount", 2, "sum");
+        await SumOrderCountAsync(Ren.Report);
 
         await OpenJsonSettingsAsync();
 
         var expected = await CurrentSettingsAsync();
-
-        Expect(expected).ToContain(OrderCountSummed);
 
         await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(expected);
     }
@@ -60,11 +67,9 @@ public class JsonReportSettingsEditorTests : BrowserTest
 
         await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(await CurrentSettingsAsync());
 
-        await PageReport.SelectAggregationTypeAsync("OrderCount", 2, "sum");
+        await SumOrderCountAsync(PageReport);
 
         var expected = await CurrentSettingsAsync();
-
-        Expect(expected).ToContain(OrderCountSummed);
 
         await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(expected);
     }
