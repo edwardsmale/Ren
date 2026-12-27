@@ -1,38 +1,10 @@
 /**
  * The cell renderers registered through Ren.Extensions.registerCellRenderer, which a column's
- * cellRenderer setting names.  A cell renderer returns an element for a cell to show, so that,
- * unlike a format function's HTML, it can have event listeners of its own.
+ * cellRenderer setting names.
  */
 Ren.DataGridCellRenderers = (() => {
 
-    const renderersByName = new Map();
-    const missingNamesLogged = new Set();
-
-    Ren.Extensions.handle("cellRenderer", (registration) => {
-
-        renderersByName.set(registration.name, registration.render);
-    });
-
-    /**
-     * Gets the named cell renderer, or null, which is logged once, if there is none.
-     */
-    const getRenderer = (name) => {
-
-        const renderer = renderersByName.get(name);
-
-        if (renderer) return renderer;
-
-        if (!missingNamesLogged.has(name)) {
-
-            missingNamesLogged.add(name);
-
-            Ren.GlobalErrorHandler.logError(
-                `[DataGridCellRenderers] No cell renderer is registered as "${name}".`
-            );
-        }
-
-        return null;
-    };
+    const { getRenderer, renderElement } = Ren.ElementRenderers("cellRenderer", "cell renderer");
 
     /**
      * Replaces a cell's formatted value with what its column's renderer returns for it.  The
@@ -42,28 +14,14 @@ Ren.DataGridCellRenderers = (() => {
      */
     const renderCell = (cell, renderer, cellInfo) => {
 
-        try {
+        const element = renderElement(renderer, cellInfo);
 
-            const element = renderer(cellInfo);
+        if (element === null) return;
 
-            if (element === null || element === undefined) return;
+        cell.replaceChildren(element);
 
-            if (!(element instanceof Node)) {
-                throw new TypeError("A cell renderer must return an element, or null.");
-            }
-
-            cell.replaceChildren(element);
-
-            // Otherwise the cell would be styled as a null as well.
-            cell.classList.remove("ren-data-grid__cell--null");
-        }
-        catch (e) {
-
-            Ren.GlobalErrorHandler.logError(
-                "[DataGridCellRenderers] Error executing cell renderer:",
-                e
-            );
-        }
+        // Otherwise the cell would be styled as a null as well.
+        cell.classList.remove("ren-data-grid__cell--null");
     };
 
     return {

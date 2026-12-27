@@ -1,8 +1,8 @@
 /**
  * The extension API, through which code outside the core (such as a host application's own
- * bundle) adds visualisation types and their defaults, cell menu items, cell renderers, search
- * links, format functions, HTML templates, data source formats, data source request hooks, named
- * data source options, page hooks, settings stores, base URLs and the log entry mapper.
+ * bundle) adds visualisation types and their defaults, cell menu items, cell and row renderers,
+ * search links, format functions, HTML templates, data source formats, data source request hooks,
+ * named data source options, page hooks, settings stores, base URLs and the log entry mapper.
  *
  * A registration made before the registry it is for has loaded is held until that registry
  * handles its kind, so that extensions can load before or after the scripts they extend.
@@ -85,6 +85,16 @@ Ren.Extensions = (() => {
      */
     const registerCellRenderer = (name, render) =>
         register("cellRenderer", { name, render });
+
+    /**
+     * Registers a row renderer, which draws the rows of the format function content modules whose
+     * rowRenderer option names it, in place of a format function.
+     *
+     * @param {function} render - Given a row's rowVals (its values by column heading) and rowIndex,
+     *   as the properties of an object, returns the element to show for it, or null for nothing.
+     */
+    const registerRowRenderer = (name, render) =>
+        register("rowRenderer", { name, render });
 
     /**
      * Registers a link in the Search submenu offered for any value.
@@ -181,6 +191,7 @@ Ren.Extensions = (() => {
         registerLogEntryMapper,
         registerNamedDataSourceOptions,
         registerPageHooks,
+        registerRowRenderer,
         registerSearchLink,
         registerSettingsStore,
         registerVisualisationDefaults,

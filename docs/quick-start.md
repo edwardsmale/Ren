@@ -762,6 +762,9 @@ made before the part of Ren it extends has loaded; it's kept until it has.
   matching columns.
 - `registerCellRenderer(name, render)` adds a cell renderer, which puts an element of your own in
   a data grid's cells (see Controls in cells).
+- `registerRowRenderer(name, render)` adds a row renderer, which gives a
+  `<ren-format-function-content-module>` an element of your own for each row (see Lists of your
+  own elements).
 - `registerSearchLink(id, text, getUrl)` adds a search link to the cell menus.
 - `registerFormatFunction(name, source)` and `registerHtmlTemplate(name, source)` add a format
   function or an HTML template, by name.
@@ -783,10 +786,10 @@ renderer, which returns an element, so it can have its own event listeners:
 ```js
 Ren.Extensions.registerCellRenderer("done-checkbox", ({ value, rowVals }) => {
 
-    const checkbox = document.createElement("input");
+    const checkbox = Ren.HtmlUtils.create("input")
+        ._attr("type", "checkbox")
+        ._set("checked", value === "Yes");
 
-    checkbox.type = "checkbox";
-    checkbox.checked = value === "Yes";
     checkbox.addEventListener("change", () => saveDone(rowVals.TaskId, checkbox.checked));
 
     return checkbox;
@@ -812,6 +815,37 @@ its group rows:
 The grid ignores mouse presses on buttons, links, labels and form controls in its cells, whether
 they come from a cell renderer or a format function, so pressing one doesn't select the cell.
 Pressing elsewhere in the cell still does.
+
+### Lists of your own elements
+
+`<ren-format-function-content-module>` shows each row of its data with a format function, whose HTML
+goes into the page as it is, scripts included.  So a format function has to escape any value that
+came from a user or a file, with `Ren.HtmlUtils.escapeHtml(value)` between tags and
+`Ren.HtmlUtils.escapeAttribute(value)` inside an attribute.
+
+A row renderer avoids that.  It returns an element, so text can be added as text, and it can have its
+own event listeners:
+
+```js
+Ren.Extensions.registerRowRenderer("track", ({ rowVals }) => {
+
+    const button = Ren.HtmlUtils.create("button")
+        ._textContent(rowVals.Title); // Shown as it is, whatever it contains.
+
+    button.addEventListener("click", () => play(rowVals.TrackId));
+
+    return button;
+});
+```
+
+```html
+<ren-format-function-content-module src="/tracks" row-renderer="track" />
+```
+
+`render` is given an object with the `rowVals` (the row's values by column heading) and `rowIndex`, and
+can return null to leave a row out.  Only text added with `_textContent` (or `textContent`)
+is safe: a value given to `_html`, `_append` or `innerHTML` can be read as HTML, so needs escaping
+just as in a format function.
 
 ### Page globals
 

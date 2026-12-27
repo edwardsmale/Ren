@@ -98,7 +98,9 @@ run, as they come with the page rather than with the report.
   parameter on to something that runs it (`eval`, a `Function`, `innerHTML`) can still be made to
   run it.
 - It doesn't cover data.  Ren escapes data values it shows as text, but a template or function
-  that shows them as HTML trusts the data source.
+  that shows them as HTML trusts the data source.  A cell or row renderer
+  (`Ren.Extensions.registerCellRenderer` and `registerRowRenderer`) can show them as text instead,
+  with `textContent`.
 
 A page's own messages can contain HTML: `Ren.PopupMessage(message)` writes `message` into the
 page as HTML, so escape anything in it that came from a user or a data source
