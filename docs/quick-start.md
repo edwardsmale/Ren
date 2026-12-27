@@ -752,13 +752,14 @@ There are four `load` and four `save` endpoints, one for each kind of saved sett
 __Images__
 
 "Page background..." on the page's menu offers a colour, and images too if `backgroundImages` is
-given.
-- `backgroundImages` is a GET returning a JSON list of `{ name, url }`.
-- `uploadBackgroundImage` is a POST of a form with the image as `file`,
+given.  "Edit image..." on a link tile's menu likewise offers images if `tileImages` is given, and
+otherwise just a box for the image's address.
+- `backgroundImages` and `tileImages` are each a GET returning a JSON list of `{ name, url }`.
+- `uploadBackgroundImage` and `uploadTileImage` are each a POST of a form with the image as `file`,
   returning its `{ name, url }`.
   Without it, only the images already on the server are offered.
-- The `url` is kept in the report settings.  One starting with `/` is relative
-  to the page's server.
+- The `url` is kept in the report settings.  A background's starting with `/` is
+  relative to the page's server, and a tile's goes through the page's `imageUrl()`, if it has one.
 
 __Everything else__
 

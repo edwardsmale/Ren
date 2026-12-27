@@ -78,6 +78,77 @@ public class TileGroupsTests : BrowserTest
         await Poll(GetSavedTilesAsync).ToContain("Brand Sales 2 /BrandSalesByMonth");
     }
 
+    [TestMethod("a link tile's image is chosen from those on the server, uploaded or typed")]
+    public async Task ALinkTilesImageIsChosenUploadedOrTyped()
+    {
+        // A single pixel.
+        var png = Convert.FromBase64String(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+        await Page.RouteAsync("https://images.example/**", route =>
+            route.FulfillAsync(new() { ContentType = "image/png", BodyBytes = png }));
+        await Page.RouteAsync("**/tile-images", route => route.FulfillAsync(new()
+        {
+            ContentType = "application/json",
+            Body = """[{ "name": "category-sales.png", "url": "/tiles/1" }, { "name": "b.png", "url": "/tiles/2" }]"""
+        }));
+        await Page.RouteAsync("**/upload-tile-image", route => route.FulfillAsync(new()
+        {
+            ContentType = "application/json",
+            Body = """{ "name": "c.png", "url": "/tiles/3" }"""
+        }));
+
+        await Ren.OpenAsync("tile-groups.html");
+        await Page.EvaluateAsync(
+            "() => Ren.configure({ endpoints: { tileImages: '/tile-images', uploadTileImage: '/upload-tile-image' } })");
+
+        var image = GetTile("Category Sales").Locator(".ren-link-tile__image");
+        var choices = Page.Locator(".qa-ren-image-picker-tile");
+        var address = Page.Locator(".qa-ren-tile-image-address");
+
+        async Task OpenWindowAsync()
+        {
+            await GetTile("Category Sales").ClickAsync(new() { Button = MouseButton.Right });
+            await Page.Locator("#link-tile-edit-image-url").ClickAsync();
+            await Expect(address).ToBeVisibleAsync();
+        }
+
+        await OpenWindowAsync();
+
+        // The one it has, whose setting is just its name.
+        await Expect(choices).ToHaveCountAsync(3);
+        await Expect(choices.Nth(1)).ToHaveAttributeAsync("aria-pressed", "true");
+
+        await choices.Nth(2).ClickAsync();
+        await Expect(image).ToHaveAttributeAsync("src", "https://images.example/tiles/2");
+        await Expect(address).ToHaveValueAsync("/tiles/2");
+
+        await Page.Locator(".qa-ren-image-picker-file").SetInputFilesAsync(
+            new FilePayload { Name = "c.png", MimeType = "image/png", Buffer = png });
+        await Expect(image).ToHaveAttributeAsync("src", "https://images.example/tiles/3");
+        await Expect(choices).ToHaveCountAsync(4);
+
+        await Page.Locator(".qa-ren-tile-image-ok").ClickAsync();
+        await Expect(address).ToHaveCountAsync(0);
+        await OpenWindowAsync();
+
+        // Escape drops an address that was only being typed, and Enter uses it.
+        await address.FillAsync("/typed.png");
+        await address.PressAsync("Escape");
+        await Expect(address).ToHaveCountAsync(0);
+        await Expect(image).ToHaveAttributeAsync("src", "https://images.example/tiles/3");
+
+        await OpenWindowAsync();
+        await address.FillAsync("/typed.png");
+        await address.PressAsync("Enter");
+        await Expect(image).ToHaveAttributeAsync("src", "https://images.example/typed.png");
+
+        await OpenWindowAsync();
+        await choices.First.ClickAsync();
+        await Expect(image).ToBeHiddenAsync();
+        await Expect(address).ToHaveValueAsync("");
+    }
+
     // Gets a saved visualisation's property, or null where it's left out.
     private Task<string?> GetSavedPropertyAsync(string visualisationTypeName, string propertyName) =>
         Page.EvaluateAsync<string?>("""

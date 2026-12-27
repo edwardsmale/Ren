@@ -73,6 +73,38 @@ Ren.CreateLinkTile = (_tabularData, visualisation) => {
         )
     });
 
+    /**
+     * Gets the "Edit image..." item, which offers the images on the server where its tileImages
+     * endpoint is configured, and otherwise just the image's address.
+     */
+    const createImageMenuItem = () => {
+
+        const menuItem =
+            createPropertyMenuItem("Edit image...", "link-tile-edit-image-url", "imageUrl");
+
+        if (!Ren.Endpoints.has("tileImages")) return menuItem;
+
+        menuItem.action = () => Ren.CreateTileImagePopupWindow(
+            "Edit image - " + (visualisation.title ?? "link tile"),
+            visualisation.imageUrl,
+            imageUrl => {
+
+                if (imageUrl) {
+                    visualisation.imageUrl = imageUrl;
+                }
+                else {
+
+                    delete visualisation.imageUrl;
+                }
+
+                showChange();
+            },
+            Ren.LastRightClickPosition
+        );
+
+        return menuItem;
+    };
+
     const toggleOpenInNewTab = () => {
 
         if (visualisation.openInNewTab) {
@@ -146,7 +178,7 @@ Ren.CreateLinkTile = (_tabularData, visualisation) => {
         Ren.AddContextMenuItems(element, () => [
             createPropertyMenuItem("Edit title...", "link-tile-edit-title", "title"),
             createPropertyMenuItem("Edit link...", "link-tile-edit-url", "url"),
-            createPropertyMenuItem("Edit image...", "link-tile-edit-image-url", "imageUrl"),
+            createImageMenuItem(),
             createPropertyMenuItem(
                 "Edit image filter...",
                 "link-tile-edit-image-filter",

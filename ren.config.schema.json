@@ -306,6 +306,20 @@
                     ],
                     "description": "Uploads an image for the page's background. Missing or null hides the feature that uses it."
                 },
+                "tileImages": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Lists the images offered for a link tile. Missing or null hides the feature that uses it."
+                },
+                "uploadTileImage": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Uploads an image for a link tile. Missing or null hides the feature that uses it."
+                },
                 "visualisationDimensions": {
                     "type": [
                         "string",
