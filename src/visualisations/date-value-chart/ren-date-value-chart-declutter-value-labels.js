@@ -1,7 +1,9 @@
 /**
  * Keeps a date/value chart's value labels legible once the style updater has laid them out, as
  * only then are their on-screen sizes known.  A label stays where drawn if clear, moves to the
- * other side of its point if that is free, and is dropped otherwise.  Each label is measured once
+ * other side of its point if that is free, and is dropped otherwise.  Labels at the same date stay
+ * in the order of their points, so that none reads as another line's, and are moved to make room
+ * for each other before one is dropped.  Each label is measured once
  * and candidate positions are worked out from that rectangle, so a resize costs one layout.
  */
 Ren.DateValueChart_DeclutterValueLabels = (() => {
@@ -207,71 +209,187 @@ Ren.DateValueChart_DeclutterValueLabels = (() => {
         }
     };
 
-    /** Shows, moves or hides each label as measured, reading nothing from the page. */
+    /**
+     * Gets a label's date position and the height of its point, or null for a label that isn't
+     * drawn either side of a point.
+     */
+    const getPoint = (wrapperNode) => {
+
+        if (!isFlippable(wrapperNode)) return null;
+
+        const y = wrapperNode.getAttribute("data-line-point-y")
+            ?? wrapperNode.getAttribute("data-point-y");
+
+        return { x: wrapperNode.getAttribute("data-x"), y: parseFloat(y) };
+    };
+
+    /** Gets a value indicating whether two labels' points are at the same date. */
+    const isAtSameDate = (a, b) => !!a.point && !!b.point && a.point.x === b.point.x;
+
+    /**
+     * Gets a value indicating whether two labels at the same date are the other way up from their
+     * points, so that each reads as the other's.
+     */
+    const isSwapped = (a, aRect, b, bRect) => {
+
+        if (!isAtSameDate(a, b)) return false;
+
+        return (a.point.y - b.point.y) * (aRect.top - bRect.top) < 0;
+    };
+
+    /**
+     * Gets a value indicating whether a label can go at a position, given the labels already
+     * placed.
+     * @param {object} [ignored] - A placed label to leave out, as it is to be moved.
+     */
+    const isFree = (label, rect, placedLabels, ignored) => {
+
+        for (let i = 0; i < placedLabels.length; i++) {
+
+            const placed = placedLabels[i];
+            if (placed === ignored) continue;
+
+            if (overlaps(rect, placed.rect) || isSwapped(label, rect, placed, placed.rect)) {
+                return false;
+            }
+        }
+
+        return true;
+    };
+
+    /**
+     * Places a label where it was drawn, by moving the label of a lower point at the same date
+     * beneath that point.
+     * @returns {boolean} Whether there was room to.
+     */
+    const placeByFlippingLower = (label, placedLabels) => {
+
+        for (let i = 0; i < placedLabels.length; i++) {
+
+            const lower = placedLabels[i];
+
+            const isLowerAtSameDate = isAtSameDate(label, lower)
+                && lower.rect === lower.drawnRect
+                && lower.point.y > label.point.y;
+
+            if (isLowerAtSameDate
+                && !overlaps(label.drawnRect, lower.flippedRect)
+                && isFree(label, label.drawnRect, placedLabels, lower)
+                && isFree(lower, lower.flippedRect, placedLabels, lower)) {
+
+                lower.rect = lower.flippedRect;
+                label.rect = label.drawnRect;
+                return true;
+            }
+        }
+
+        return false;
+    };
+
+    /**
+     * Places a label by stacking it with another at the same date, the upper point's label raised
+     * just clear of the lower's.
+     * @returns {boolean} Whether there was room to.
+     */
+    const placeByRaisingUpper = (label, placedLabels) => {
+
+        for (let i = 0; i < placedLabels.length; i++) {
+
+            const placed = placedLabels[i];
+
+            if (!isAtSameDate(label, placed) || placed.rect !== placed.drawnRect) continue;
+
+            const isPlacedLower = placed.point.y >= label.point.y;
+            const upper = isPlacedLower ? label : placed;
+            const lower = isPlacedLower ? placed : label;
+
+            // A pixel over the gap, so that rounding can't leave the two overlapping.
+            const risePx = upper.drawnRect.bottom + LABEL_GAP_PX + 1 - lower.drawnRect.top;
+            if (risePx <= 0) continue;
+
+            const raisedRect = translatedDown(upper.drawnRect, -risePx);
+
+            if (isFree(upper, raisedRect, placedLabels, placed)
+                && isFree(lower, lower.drawnRect, placedLabels, placed)) {
+
+                upper.rect = raisedRect;
+                lower.rect = lower.drawnRect;
+                return true;
+            }
+        }
+
+        return false;
+    };
+
+    /**
+     * Places a label where it was drawn if that is free, or else the other side of its point, or
+     * else by moving another label at the same date.
+     * @returns {boolean} Whether there was room to.
+     */
+    const place = (label, placedLabels) => {
+
+        if (isFree(label, label.drawnRect, placedLabels)) {
+
+            label.rect = label.drawnRect;
+            return true;
+        }
+
+        if (!label.point) return false;
+
+        if (isFree(label, label.flippedRect, placedLabels)) {
+
+            label.rect = label.flippedRect;
+            return true;
+        }
+
+        return placeByFlippingLower(label, placedLabels)
+            || placeByRaisingUpper(label, placedLabels);
+    };
+
+    /** Shows, moves or hides each label as measured, taking no measurements of the page. */
     const apply = (state) => {
 
         if (!state) return;
 
         const { props, result, wrappers, rects } = state;
-        const placedRects = [];
+        const placedLabels = [];
 
         for (let i = 0; i < wrappers.length; i++) {
 
             const rect = rects[i];
             if (!rect) continue;
 
-            // Where it was drawn first, then the other side of its point.
-            const candidates = [rect];
+            const flipDeltaPx = (rect.bottom - rect.top) + FLIPPED_LABEL_OFFSET_PX * 2;
 
-            if (isFlippable(wrappers[i])) {
+            const label = {
+                wrapper: wrappers[i],
+                point: getPoint(wrappers[i]),
+                drawnRect: rect,
+                flippedRect: translatedDown(rect, flipDeltaPx),
+                rect: null
+            };
 
-                const flipDeltaPx = (rect.bottom - rect.top) + FLIPPED_LABEL_OFFSET_PX * 2;
-                candidates.push(translatedDown(rect, flipDeltaPx));
-            }
-
-            let chosenIndex = -1;
-
-            for (let candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-
-                let isClear = true;
-
-                for (let j = 0; j < placedRects.length; j++) {
-
-                    if (overlaps(candidates[candidateIndex], placedRects[j])) {
-
-                        isClear = false;
-                        break;
-                    }
-                }
-
-                if (isClear) {
-
-                    chosenIndex = candidateIndex;
-                    break;
-                }
-            }
-
-            if (chosenIndex === -1) {
+            if (!place(label, placedLabels)) {
 
                 // The whole wrapper goes, taking any "EST" caption with it.
-                wrappers[i].style.display = "none";
+                label.wrapper.style.display = "none";
                 result.hidden++;
                 continue;
             }
 
-            if (chosenIndex > 0) {
-
-                translateWrapperDown(
-                    wrappers[i],
-                    candidates[chosenIndex].top - rect.top,
-                    props.scaleY
-                );
-
-                result.flipped++;
-            }
-
-            placedRects.push(candidates[chosenIndex]);
+            placedLabels.push(label);
             result.placed++;
+        }
+
+        // Moved only now, as a label placed early can be moved to make room for a later one.
+        for (let i = 0; i < placedLabels.length; i++) {
+
+            const { wrapper, drawnRect, flippedRect, rect } = placedLabels[i];
+            if (rect === drawnRect) continue;
+
+            translateWrapperDown(wrapper, rect.top - drawnRect.top, props.scaleY);
+
+            if (rect === flippedRect) result.flipped++;
         }
     };
 
