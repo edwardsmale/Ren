@@ -473,7 +473,7 @@ public class MindMapTests : BrowserTest
         await Expect(Page.Locator("#visualisation-effects")).ToHaveCountAsync(1);
         await Page.Locator("#visualisation-effects").ClickAsync();
 
-        await Page.Locator(".js-ren-visualisation-effects-popup-input").Last.FillAsync("100");
+        await Page.Locator(".qa-ren-visualisation-effects-input").Last.FillAsync("100");
 
         Task<string[]> FiltersAsync() => Page.EvaluateAsync<string[]>("""
             () => [
@@ -487,7 +487,8 @@ public class MindMapTests : BrowserTest
         await Poll(() => GetSavedMapPropertyAsync("effectInvert")).ToBe("100");
 
         // Kept as the map is drawn again.
-        await Page.Keyboard.PressAsync("Escape");
+        await Page.Locator(".qa-ren-visualisation-effects-ok").ClickAsync();
+        await Expect(Page.Locator(".qa-ren-visualisation-effects-ok")).ToHaveCountAsync(0);
         await DragAsync(Text("Roses"), 20, 10);
 
         Expect(string.Join("|", await FiltersAsync())).ToBe("invert(100%)|invert(100%)|");

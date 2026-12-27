@@ -15,6 +15,9 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Fix a chart's value bands and shaded non-working days being drawn at the wrong size.
 - Add cell renderers (`registerCellRenderer` and the `cellRenderer` column setting), which put an element, such as a checkbox or button, in a grid's cells.
 - Leave mouse presses on buttons, links and form controls in a grid's cells to them, rather than selecting the cell.
+- Add the `rowHeight` grid setting, and "Row heights..." on a grid's Layout menu, to make its rows taller, such as for buttons.
+- Add the `headingRowHeight` and `totalsRowHeight` grid settings, which override `rowHeight` for the heading row and the totals row.
+- Group the items on a grid's Layout menu.
 - Add row renderers (`registerRowRenderer` and the format function content module's `rowRenderer` option), which return an element for each row, so its text needs no escaping.
 - Add `--ren-data-grid-*` properties for the grids' fonts, padding, borders, headings and more, and let them all be set for one grid as well as for the page.
 

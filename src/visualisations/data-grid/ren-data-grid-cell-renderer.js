@@ -235,8 +235,14 @@ Ren.DataGridCellRenderer = (
      */
     const getRowIndexesIncHeadingsInView = () => {
 
-        const startRowY = Math.floor(dataGridScrollPos.y / Ren.DataGridConstants.rowHeight);
-        const stopRowY = Math.ceil((dataGridScrollPos.y + 1600) / Ren.DataGridConstants.rowHeight);
+        const rowLayout = Ren.DataGridRowLayout.getLayout(
+            tabularData,
+            visualisation,
+            dataGroupingSettings
+        );
+
+        const startRowY = Math.floor(rowLayout.getRowYAt(dataGridScrollPos.y));
+        const stopRowY = Math.ceil(rowLayout.getRowYAt(dataGridScrollPos.y + 1600));
 
         if (cachedRowIndexesInView &&
             cachedRowIndexesInView.startRowY === startRowY &&

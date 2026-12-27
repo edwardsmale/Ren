@@ -13,11 +13,10 @@ Ren.DataGridStyleUpdater = (
     getRowIndexesIncHeadingsInView,
     getRowTopBase) => { // Taken from a row's top, given its rowY (see Ren.DataGrid's rowTopBase).
 
-    const rowHeight = Ren.DataGridConstants.rowHeight; // The height of a datagrid row.
     const rowHeadingWidth = gridState.rowHeadingWidth; // The width of the row headings on the left.
-    const columnHeadingHeight = gridState.showRowAndColumnHeadings ? 22 : 0; // The height of the
-                                                                             // column headings at
-                                                                             // the top.
+    const columnHeadingHeight = gridState.showRowAndColumnHeadings
+        ? Ren.DataGridConstants.columnHeadingHeight
+        : 0;
 
     const dataGridStylesheet = Ren.DynamicStylesheets.setupDynamicStylesheet(
         dataGridGuid,
@@ -66,6 +65,13 @@ Ren.DataGridStyleUpdater = (
             Ren.Theme.cssValue("data-grid-heading-row-background", "#EEEEEE");
         const headingRowBorderColour =
             Ren.Theme.cssValue("data-grid-heading-row-border-colour", "#CCCCCC");
+        const rowLayout = Ren.DataGridRowLayout.getLayout(
+            tabularData,
+            visualisation,
+            dataGroupingSettings
+        );
+
+        const { rowHeight, headingRowHeight, totalsRowHeight } = rowLayout.heights;
         const rowYs = dataGroupingSettings.rowYs;
         const styles = [];
 
@@ -80,9 +86,49 @@ Ren.DataGridStyleUpdater = (
         styles.push(`.ren-data-grid__row { height: ${rowHeight + 2}px; }`);
         styles.push(`.ren-data-grid__cell { height: ${rowHeight + 2}px; }`);
         styles.push(`.ren-data-grid__row-heading { height: ${rowHeight + 2}px; }`);
+        styles.push(`.ren-data-grid__group-ctrls { height: ${rowHeight + 2}px; }`);
 
-        styles.push(`.ren-r-0 { top: ${columnHeadingHeight}px; height: ${rowHeight + 1}px; }`);
-        if (tabularData.HasSubheadings) styles.push(`.ren-r-1 { top: ${columnHeadingHeight + rowHeight + 2}px; }`);
+        // Only the rows in view are positioned below, but others stay in the page for a while. They
+        // are kept above the grid, as at its top they would show beneath a heading row shorter than
+        // them.
+        const outOfViewTop = -2 * Math.max(rowHeight, totalsRowHeight);
+
+        styles.push(`.ren-data-grid__cell { top: ${outOfViewTop}px; }`);
+        styles.push(`.ren-data-grid__row-heading { top: ${outOfViewTop}px; }`);
+        styles.push(`.ren-data-grid__group-ctrls { top: ${outOfViewTop}px; }`);
+
+        const { defaultRowHeight } = Ren.DataGridConstants;
+
+        // Safe, so that content taller than its row is cut off at the bottom only.
+        const centredContent = "align-content: safe center;";
+
+        if (rowHeight > defaultRowHeight) {
+
+            styles.push(`.ren-data-grid__cell { ${centredContent} }`);
+            styles.push(`.ren-data-grid__row-heading { ${centredContent} }`);
+        }
+
+        if (headingRowHeight > defaultRowHeight) {
+
+            for (let r = 0; r < tabularData.HeadingCount; r++) {
+                styles.push(`.ren-r-${r} { ${centredContent} }`);
+            }
+
+            styles.push(
+                ".ren-data-grid__header-cell-down-arrow-button-container { " +
+                `margin-top: ${Math.floor((headingRowHeight - defaultRowHeight) / 2)}px; }`
+            );
+        }
+
+        styles.push(`.ren-r-0 { top: ${columnHeadingHeight}px; height: ${headingRowHeight + 1}px; }`);
+
+        if (tabularData.HasSubheadings) {
+
+            styles.push(
+                `.ren-r-1 { top: ${columnHeadingHeight + headingRowHeight + 2}px; ` +
+                `height: ${headingRowHeight + 2}px; }`
+            );
+        }
 
         styles.push(`.ren-data-grid__row-heading { width: ${rowHeadingWidth}px }`);
 
@@ -154,9 +200,10 @@ Ren.DataGridStyleUpdater = (
             const rowIndex = r - tabularData.HeadingCount; // Row index excluding headings.
             const rowY = rowYs[r];
 
-            if (rowY === undefined) continue;
+            // Below 0 for a row that isn't shown, such as the totals row when its position is None.
+            if (rowY === undefined || rowY < 0) continue;
 
-            const top = Math.round(rowHeight * rowY + columnHeadingHeight);
+            const top = Math.round(rowLayout.getRowTop(rowY) + columnHeadingHeight);
 
             styles.push(".ren-r-" + r + " {top:" + (top - getRowTopBase(rowY)) + "px;}");
             styles.push(
@@ -283,6 +330,15 @@ Ren.DataGridStyleUpdater = (
             const totalsRowStyles = totalsRowStyleProvider.getTotalsRowStyles();
 
             styles.push(".ren-r-" + totalsRowIndexIncHeadings + " {" + totalsRowStyles + "}");
+
+            if (totalsRowHeight !== rowHeight) {
+
+                styles.push(
+                    ".ren-r-" + totalsRowIndexIncHeadings + " { " +
+                    `height: ${totalsRowHeight + 2}px; ` +
+                    `${totalsRowHeight > defaultRowHeight ? centredContent : ""} }`
+                );
+            }
 
             // Make totals row heading transparent, not blank, because the tests rely on the number.
             styles.push(

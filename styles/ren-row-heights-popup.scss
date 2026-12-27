@@ -1,0 +1,58 @@
+/* The window of a grid's row heights (see Ren.CreateRowHeightsPopupWindow). */
+.ren-row-heights-popup
+{
+    box-sizing: border-box;
+    height: 100%;
+
+    &__content
+    {
+        box-sizing: border-box;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+    }
+
+    /* The label's width is fixed, so that the section's rows line up with the one above it. */
+    &__rows.ren-slider-rows
+    {
+        grid-template-columns: 5rem 1fr 3.5rem auto;
+    }
+
+    &__section
+    {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding-block: 0.5rem;
+        border-block: solid 1px #D3D3D3;
+    }
+
+    &__section-header
+    {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    &__section-title
+    {
+        font-weight: bold;
+    }
+
+    &__enable-label
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    &__buttons
+    {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+}

@@ -659,7 +659,7 @@ public class DateValueChartSubdivisionsTests : BrowserTest
         await SubdivideByAsync("Search Terms");
         await DateValueChart.ClickMenuPathAsync(Ren, "Effects...");
 
-        var invertInput = Ren.Root.Locator(".js-ren-visualisation-effects-popup-input").Last;
+        var invertInput = Ren.Root.Locator(".qa-ren-visualisation-effects-input").Last;
 
         await invertInput.FillAsync("100");
 

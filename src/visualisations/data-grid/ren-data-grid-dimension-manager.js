@@ -195,13 +195,22 @@ Ren.DataGridDimensionManager = (
 
     const calculateDimensions = () => {
 
-        const frozenRowCount = freezePanesCoords.y + tabularData.HeadingCount + (visualisation.showRowAndColumnHeadings ? 1 : 0);
+        const rowLayout = Ren.DataGridRowLayout.getLayout(
+            tabularData,
+            visualisation,
+            dataGroupingSettings
+        );
+
+        const frozenRowCount = freezePanesCoords.y + tabularData.HeadingCount;
+        const columnHeadingHeight = visualisation.showRowAndColumnHeadings
+            ? Ren.DataGridConstants.columnHeadingHeight
+            : 0;
 
         const dimensions = {
-            frozenHeight: Ren.DataGridConstants.rowHeight * frozenRowCount,
+            frozenHeight: rowLayout.getRowTop(frozenRowCount) + columnHeadingHeight,
             frozenWidth: dataGridColumnLeftPositions.computeFrozenWidth(freezePanesCoords.x),
             dataGridWidth: dataGridColumnLeftPositions.columnLeftPositions[tabularData.ColumnCount],
-            dataGridHeight: Ren.DataGridConstants.rowHeight * dataGroupingSettings.getActiveRowCount(),
+            dataGridHeight: rowLayout.totalHeight,
             gridSetViewportWidth: containerViewport.offsetWidth,
             gridSetViewportHeight: getGridSetViewportHeight()
         };

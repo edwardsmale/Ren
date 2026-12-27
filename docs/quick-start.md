@@ -877,6 +877,12 @@ The grid ignores mouse presses on buttons, links, labels and form controls in it
 they come from a cell renderer or a format function, so pressing one doesn't select the cell.
 Pressing elsewhere in the cell still does.
 
+Rows are 22 pixels high, which is a tight fit for a button.  `row-height="34"` on a `<ren-grid>` makes
+all its rows taller, with their contents centred.  It can be from 22 to 200.  `heading-row-height` and
+`totals-row-height` override it for the heading row and the totals row, and can be set without it.
+All three can also be changed with "Row heights..." on the grid's Layout menu, where the heading and
+totals rows are the same height as the others unless their section is enabled.
+
 ### Lists of your own elements
 
 `<ren-format-function-content-module>` shows each row of its data with a format function, whose HTML

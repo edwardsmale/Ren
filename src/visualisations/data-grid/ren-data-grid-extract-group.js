@@ -353,6 +353,9 @@ Ren.DataGrid_ExtractGroup = (() => {
             popupTitle: title,
             popupShowPopoutButton: sqlFileGridUrl !== null,
             resizeToFitContentOnLoad: true,
+            rowHeight: visualisation.rowHeight,
+            headingRowHeight: visualisation.headingRowHeight,
+            totalsRowHeight: visualisation.totalsRowHeight,
             settingsNonSerializable: true,
             style: Ren.DataGridTheme.getOwnThemeStyle(visualisation)
         });

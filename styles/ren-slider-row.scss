@@ -1,0 +1,29 @@
+/* Rows of a slider and a number field for the same value (see Ren.CreateSliderRow).  Each row's
+   label, slider, field and unit line up in columns with the other rows'. */
+.ren-slider-rows
+{
+    display: grid;
+    grid-template-columns: auto 1fr 3.5rem auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    row-gap: 0.375rem;
+}
+
+.ren-slider-row
+{
+    display: contents;
+
+    &__input
+    {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 0.1875rem 0.25rem;
+        border: solid 1px #B1B1B1;
+        font-size: 0.8125rem;
+    }
+
+    &--disabled > *
+    {
+        opacity: 0.4;
+    }
+}

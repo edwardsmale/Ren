@@ -78,6 +78,7 @@ Ren.ContextMenuItems = (
     const dataGridColumnHeaderDownArrowsMenuItems = Ren.ContextMenuItems_DataGridColumnHeaderDownArrows(visualisation);
     const dataGridHighlightHoveredRowMenuItems =
         Ren.ContextMenuItems_DataGridHighlightHoveredRow(visualisation);
+    const dataGridRowHeightMenuItems = Ren.ContextMenuItems_DataGridRowHeight(visualisation);
     const dataGridAutoPreviewMenuItems = Ren.ContextMenuItems_DataGridAutoPreview(visualisation);
     const dataGridScrollToBottomMenuItems = Ren.ContextMenuItems_DataGridScrollToBottom(gridState);
     const dataGridQuickLinksMenuItems = Ren.ContextMenuItems_DataGridQuickLinks(visualisation);
@@ -472,19 +473,29 @@ Ren.ContextMenuItems = (
     const addLayoutMenu = (element) => {
 
         const layoutMenuItems = [
-        dataGridVariationsMenuItems.getMenuItem(),
-        dataGridQuickLinksMenuItems.getMenuItem(),
-        dataGridStatBarMenuItems.getMenuItem(),
-        dataGridPagingMenuItems.getMenuItem(),
-        dataGridColumnHeaderDownArrowsMenuItems.getMenuItem(),
-        dataGridHighlightHoveredRowMenuItems.getMenuItem(),
-        dataGridAutoPreviewMenuItems.getMenuItem(),
-        dataGridScrollToBottomMenuItems.getMenuItem(),
-        {
-            text: "Totals row",
-            id: "layout-totals-row",
-            submenu: totalsRowMenuItems.getMenuItems()
-        }];
+
+            // What shows around the rows, from the top down.
+            dataGridVariationsMenuItems.getMenuItem(),
+            dataGridQuickLinksMenuItems.getMenuItem(),
+            dataGridColumnHeaderDownArrowsMenuItems.getMenuItem(),
+            dataGridStatBarMenuItems.getMenuItem(),
+            Ren.MENU_SEPARATOR,
+
+            // The rows themselves.
+            dataGridRowHeightMenuItems.getMenuItem(),
+            {
+                text: "Totals row",
+                id: "layout-totals-row",
+                submenu: totalsRowMenuItems.getMenuItems()
+            },
+            dataGridHighlightHoveredRowMenuItems.getMenuItem(),
+            Ren.MENU_SEPARATOR,
+
+            // How the grid behaves.
+            dataGridPagingMenuItems.getMenuItem(),
+            dataGridScrollToBottomMenuItems.getMenuItem(),
+            dataGridAutoPreviewMenuItems.getMenuItem()
+        ];
 
         addMenuItems(element, [{
             section: "Layout",

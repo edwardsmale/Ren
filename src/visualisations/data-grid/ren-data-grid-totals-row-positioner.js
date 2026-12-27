@@ -3,6 +3,7 @@
  */
 Ren.DataGridTotalsRowPositioner = (
     tabularData,
+    visualisation,
     dataGroupingSettings,
     dataGridSections,
     dataGridScrollPos,
@@ -27,23 +28,30 @@ Ren.DataGridTotalsRowPositioner = (
             return;
         }
 
+        const rowLayout = Ren.DataGridRowLayout.getLayout(
+            tabularData,
+            visualisation,
+            dataGroupingSettings
+        );
+
         let totalsRowTop = null;
 
         if (totalsRowPosition === Ren.DataGridTotalsRowPositionEnum.TopFixed) {
 
-            totalsRowTop = Ren.DataGridConstants.rowHeight * tabularData.HeadingCount +
+            totalsRowTop = rowLayout.headingRowsHeight +
                 dataGridScrollPos.y - dataGridScrollPos.rowTopBase;
 
             if (gridState.showRowAndColumnHeadings) {
-                totalsRowTop += Ren.DataGridConstants.rowHeight;
+                totalsRowTop += Ren.DataGridConstants.columnHeadingHeight;
             }
         }
         else if (totalsRowPosition === Ren.DataGridTotalsRowPositionEnum.BottomFixed) {
 
             const viewportHeight = dataGridSections.frozenLeftSection_Viewport.clientHeight;
 
-            const rowCount = dataGroupingSettings.getActiveRowCount() + tabularData.HeadingCount;
-            const gridHeight = Ren.DataGridConstants.rowHeight * rowCount;
+            // With room for what is above the rows, whose height doesn't depend on theirs.
+            const gridHeight = rowLayout.totalHeight +
+                Ren.DataGridConstants.defaultRowHeight * tabularData.HeadingCount;
 
             if (gridHeight >= viewportHeight) {
 
@@ -52,7 +60,7 @@ Ren.DataGridTotalsRowPositioner = (
                 totalsRowTop = dataGridScrollPos.y - dataGridScrollPos.rowTopBase + viewportHeight;
 
                 // Position totals row as the last visible row.  Subtract 2 for thicker border.
-                totalsRowTop -= Ren.DataGridConstants.rowHeight + 2;
+                totalsRowTop -= rowLayout.heights.totalsRowHeight + 2;
             }
         }
 

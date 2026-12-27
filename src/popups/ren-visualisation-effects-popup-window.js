@@ -1,8 +1,8 @@
 /**
  * Creates a small non-modal popup window of a slider for each of a visualisation's CSS filter
- * effects (see Ren.VisualisationEffects), which take effect as they are changed.  There is no OK
- * button: the window is closed by its title bar, or with Enter or Escape, and the effects are
- * committed as it closes.
+ * effects (see Ren.VisualisationEffects), which take effect as they are changed.  The OK button
+ * only closes the window, as do its title bar, Enter and Escape, and the effects are committed as
+ * it closes.
  */
 Ren.CreateVisualisationEffectsPopupWindow = (visualisation, centredOnPoint) => {
 
@@ -23,66 +23,20 @@ Ren.CreateVisualisationEffectsPopupWindow = (visualisation, centredOnPoint) => {
      */
     const renderEffectRow = (rowsElement, effect) => {
 
-        const row = Ren.HtmlTemplateFunctions.reifyHtmlTemplate("VisualisationEffectsPopupRow", {
+        const row = Ren.CreateSliderRow({
             label: effect.label,
             unitLabel: effect.unitLabel,
             min: effect.min,
-            max: effect.max
+            max: effect.max,
+            value: Ren.VisualisationEffects.getValue(visualisation, effect),
+            defaultValue: Ren.VisualisationEffects.getDefaultValue(effect),
+            qaClassName: "qa-ren-visualisation-effects",
+            onChange: value => setEffectValue(effect, value)
         });
 
-        const inputField = row.querySelector(".js-ren-visualisation-effects-popup-input");
-        const slider = row.querySelector(".js-ren-visualisation-effects-popup-slider");
+        rowsElement.appendChild(row.element);
 
-        const showValue = (value) => {
-
-            inputField.value = value;
-            slider.value = value;
-        };
-
-        showValue(Ren.VisualisationEffects.getValue(visualisation, effect));
-
-        slider.addEventListener("input", () => {
-
-            inputField.value = slider.value;
-            setEffectValue(effect, parseFloat(slider.value));
-        });
-
-        // Gets a value indicating whether a mouse event is over the slider's knob, which is as wide
-        // as the range-slider is high.
-        const isOverKnob = (e) => {
-
-            const bounds = slider.getBoundingClientRect();
-            const knobWidth = bounds.height;
-            const fraction = (parseFloat(slider.value) - effect.min) / (effect.max - effect.min);
-            const knobCentre = bounds.left + knobWidth / 2 + fraction * (bounds.width - knobWidth);
-
-            return Math.abs(e.clientX - knobCentre) <= knobWidth / 2;
-        };
-
-        slider.addEventListener("dblclick", e => {
-
-            if (!isOverKnob(e)) return;
-
-            const defaultValue = Ren.VisualisationEffects.getDefaultValue(effect);
-
-            showValue(defaultValue);
-            setEffectValue(effect, defaultValue);
-        });
-
-        // A half-typed or out-of-range number is ignored rather than applied.
-        inputField.addEventListener("input", () => {
-
-            const value = parseFloat(inputField.value);
-
-            if (isNaN(value) || value < effect.min || value > effect.max) return;
-
-            slider.value = value;
-            setEffectValue(effect, value);
-        });
-
-        rowsElement.appendChild(row);
-
-        return showValue;
+        return row.showValue;
     };
 
     const renderContent = (contentContainer, popup) => {
@@ -114,6 +68,9 @@ Ren.CreateVisualisationEffectsPopupWindow = (visualisation, centredOnPoint) => {
 
             Ren.VisualisationEffects.applyEffects(visualisation);
         });
+
+        content.querySelector(".js-ren-visualisation-effects-popup-ok")
+            .addEventListener("click", () => popup.closeWindow());
 
         content.addEventListener("keydown", e => {
 

@@ -185,6 +185,7 @@ Ren.CreateDataGrid = (
 
     const totalsRowPositioner = Ren.DataGridTotalsRowPositioner(
         tabularData,
+        visualisation,
         dataGroupingSettings,
         dataGridSections,
         dataGridScrollPos,
@@ -210,21 +211,28 @@ Ren.CreateDataGrid = (
         toScrollTop: (y) => verticalScroll.scale === 1 ? y : Math.round(y / verticalScroll.scale)
     };
 
+    const getColumnHeadingHeight = () =>
+        visualisation.showRowAndColumnHeadings ? Ren.DataGridConstants.columnHeadingHeight : 0;
+
+    const getRowLayout = (heights) => Ren.DataGridRowLayout.getLayout(
+        tabularData,
+        visualisation,
+        dataGroupingSettings,
+        heights
+    );
+
     const updateVerticalScrollScale = () => {
 
         const maxScrollableHeight = Ren.DataGridConstants.maxScrollableHeight;
         const viewportHeight = containerViewport.clientHeight;
-        // How far the rows would scroll were the grid not clipped.  The grid's height counts a
-        // row more than the rows below the column headings take up, which only fills when they're
-        // shown.  The rows also start however far down the grid the main section sits (below the
-        // variation links), and the last row's cells, rowHeight + 2 high to overlap their
-        // neighbours' borders, overhang it by 2px.
-        const rowHeight = Ren.DataGridConstants.rowHeight;
-        const columnHeadingHeight = visualisation.showRowAndColumnHeadings ? rowHeight : 0;
+        // How far the rows would scroll were the grid not clipped.  The rows start below the
+        // column headings, and however far down the grid the main section sits (below the variation
+        // links), whose offset counts the report tabs above the grid as well.  The last row's
+        // cells, rowHeight + 2 high to overlap their neighbours' borders, overhang it by 2px.
         const mainSection = dataGridSections.dataGridMainSection;
         const mainSectionOffset = mainSection.offsetTop - (parseFloat(mainSection.style.top) || 0);
-        const contentHeight = dimensions.dataGridHeight - rowHeight + columnHeadingHeight +
-            mainSectionOffset + 2;
+        const contentHeight = dimensions.dataGridHeight + getColumnHeadingHeight() +
+            mainSectionOffset - Ren.DataGridConstants.reportTabsHeight + 2;
 
         const scale = dimensions.dataGridHeight > maxScrollableHeight
             ? (contentHeight - viewportHeight) / (maxScrollableHeight - viewportHeight)
@@ -321,9 +329,8 @@ Ren.CreateDataGrid = (
 
         const maxScrollY = verticalScroll.scale !== 1 ? verticalScroll.maxY : Math.max(0,
             dimensions.dataGridHeight +
-            dimensions.frozenHeight -
-            dataGridSections.frozenLeftSection_Viewport.clientHeight -
-            Ren.DataGridConstants.rowHeight);
+            getColumnHeadingHeight() -
+            dataGridSections.frozenLeftSection_Viewport.clientHeight);
 
         scrollPos.y = Math.min(scrollPos.y, maxScrollY);
 
@@ -577,7 +584,7 @@ Ren.CreateDataGrid = (
         const deltaY = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL
             ? e.deltaY
             : e.deltaMode === WheelEvent.DOM_DELTA_LINE
-                ? e.deltaY * Ren.DataGridConstants.rowHeight
+                ? e.deltaY * Ren.DataGridRowHeight.getRowHeight(visualisation)
                 : e.deltaY * containerViewport.clientHeight;
 
         scrollDataGridTo({
@@ -883,10 +890,9 @@ Ren.CreateDataGrid = (
      */
     const scrollCellIntoView = (cell) => {
 
-        const rowHeight = Ren.DataGridConstants.rowHeight;
-        const columnHeadingHeight = visualisation.showRowAndColumnHeadings ? rowHeight : 0;
-
-        const cellTop = Math.round(rowHeight * cell.y + columnHeadingHeight);
+        const rowLayout = getRowLayout();
+        const rowHeight = rowLayout.getHeight(cell.y);
+        const cellTop = Math.round(rowLayout.getRowTop(cell.y) + getColumnHeadingHeight());
 
         let scrollY = dataGridScrollPos.y;
 
@@ -1163,12 +1169,40 @@ Ren.CreateDataGrid = (
         Ren.Messages.Events.visualisationSettingsChanged.notify(statBarVisualisation);
     };
 
+    let appliedRowHeights = Ren.DataGridRowHeight.getRowHeights(visualisation);
+
+    /**
+     * Lays the grid out again if its rows' heights have changed, keeping the same row at the top,
+     * beneath the heading rows.
+     */
+    const applyRowHeights = () => {
+
+        const rowLayout = getRowLayout();
+
+        if (Ren.DataGridRowHeight.areSameHeights(rowLayout.heights, appliedRowHeights)) return;
+
+        const appliedLayout = getRowLayout(appliedRowHeights);
+        const topRowY =
+            appliedLayout.getRowYAt(dataGridScrollPos.y + appliedLayout.headingRowsHeight);
+
+        const y = Math.round(rowLayout.getOffsetAt(topRowY) - rowLayout.headingRowsHeight);
+
+        appliedRowHeights = rowLayout.heights;
+
+        dimensionManager.updateDimensions();
+        scrollDataGridTo({ x: dataGridScrollPos.x, y });
+        dataGridStyleUpdater.updateDataGridStyles();
+        Ren.Messages.Requests.repaint.notify();
+    };
+
     Ren.Messages.Events.visualisationSettingsChanged.handle((changedVisualisation) => {
 
         if (visualisation.isDestroyed) return false;
 
         if (changedVisualisation.visualisationSettingsGroup !==
             visualisation.visualisationSettingsGroup) return;
+
+        applyRowHeights();
 
         const pageSize = Ren.DataGridPaging.getPageSize(visualisation);
 

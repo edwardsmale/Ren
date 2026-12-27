@@ -111,7 +111,8 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
             let viewportHeight = -1;
 
             const scrollBarWidth = Ren.DataGridConstants.scrollBarWidth;
-            const rowHeight = Ren.DataGridConstants.rowHeight;
+            const columnHeadingHeight = Ren.DataGridConstants.columnHeadingHeight;
+            const reportTabsHeight = Ren.DataGridConstants.reportTabsHeight;
 
             for (let i = 0, len = dataGrids.length; i < len; i++) {
 
@@ -120,7 +121,8 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
                 if (!dims) continue;
 
                 const outerWidth = dims.dataGridWidth + scrollBarWidth;
-                const outerHeight = dims.dataGridHeight + rowHeight * (dataGrid.gridState.showRowAndColumnHeadings + 1);
+                const outerHeight = dims.dataGridHeight + reportTabsHeight +
+                    (dataGrid.gridState.showRowAndColumnHeadings ? columnHeadingHeight : 0);
 
                 if (outerWidth > viewportWidth) viewportWidth = outerWidth;
                 if (outerHeight > viewportHeight) viewportHeight = outerHeight;

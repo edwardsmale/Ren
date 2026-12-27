@@ -28,6 +28,14 @@ Ren.VisualisationTypes_GridSet = {
         showColumnHeaderDownArrows: "Boolean",
         highlightHoveredRow: "Boolean",
 
+        // The height of each row in pixels, at least the default of 22, such as for rows of buttons
+        // (see Ren.DataGridRowHeight).
+        rowHeight: "Number",
+
+        // Override rowHeight for the heading rows and the totals row.
+        headingRowHeight: "Number",
+        totalsRowHeight: "Number",
+
         // Previews function editor code for the row of the cell the editor was opened from (see
         // Ren.FunctionEditorAutoPreview).  Undefined, the default, is on until a preview is slow.
         autoPreviewEnabled: "Boolean",
@@ -66,7 +74,10 @@ Ren.VisualisationTypes_GridSet = {
         settingsNonSerializable: false,
         fillAvailableSpace: true,
         ignoreRowFilters: false,
-        pageSize: null
+        pageSize: null,
+        rowHeight: null,
+        headingRowHeight: null,
+        totalsRowHeight: null
     },
     synchronisedOptions: {
         statBar: "Boolean",
@@ -77,7 +88,10 @@ Ren.VisualisationTypes_GridSet = {
         showColumnHeaderDownArrows: "Boolean",
         highlightHoveredRow: "Boolean",
         autoPreviewEnabled: "Boolean",
-        pageSize: "Number"
+        pageSize: "Number",
+        rowHeight: "Number",
+        headingRowHeight: "Number",
+        totalsRowHeight: "Number"
     },
 
     // The properties saved with the report settings (see Ren.VisualisationPropertiesTransformer).
@@ -106,6 +120,20 @@ Ren.VisualisationTypes_GridSet = {
             // Null is the unpaged default, so only a set page size is worth saving.
             name: "pageSize",
             transform: (pageSize) => pageSize === null ? undefined : pageSize
+        },
+        {
+
+            // Null is the default height, so only a set height is worth saving.
+            name: "rowHeight",
+            transform: (rowHeight) => rowHeight === null ? undefined : rowHeight
+        },
+        {
+            name: "headingRowHeight",
+            transform: (headingRowHeight) => headingRowHeight === null ? undefined : headingRowHeight
+        },
+        {
+            name: "totalsRowHeight",
+            transform: (totalsRowHeight) => totalsRowHeight === null ? undefined : totalsRowHeight
         },
 
         // Left out of the settings unless the grid set's bottom edge has been dragged.

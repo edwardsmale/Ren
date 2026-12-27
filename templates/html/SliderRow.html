@@ -1,0 +1,15 @@
+<div class="ren-slider-row">
+    <label class="ren-slider-row__label">@Ren.HtmlUtils.escapeHtml(parameters.label)</label>
+    <input type="range"
+           class="ren-range-slider js-ren-slider-row-slider @parameters.qaClassName-slider"
+           min="@parameters.min"
+           max="@parameters.max"
+           step="1" />
+    <input type="number"
+           class="ren-slider-row__input js-ren-slider-row-input @parameters.qaClassName-input"
+           autocomplete="off"
+           min="@parameters.min"
+           max="@parameters.max"
+           step="1" />
+    <span class="ren-slider-row__unit">@Ren.HtmlUtils.escapeHtml(parameters.unitLabel)</span>
+</div>

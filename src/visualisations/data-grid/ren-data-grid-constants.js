@@ -1,5 +1,8 @@
 Ren.DataGridConstants = {
-    rowHeight: 22, // The height of a datagrid row.
+
+    // The height of a datagrid row, unless its grid set has its own (see Ren.DataGridRowHeight).
+    defaultRowHeight: 22,
+    columnHeadingHeight: 22, // The height of the strip of column headings.
     scrollBarWidth: 17, // The width of a vertical scroll bar, in px.
     scrollBarHeight: 17, // The height of a horizontal scroll bar, in px.
     reportTabsHeight: 22,
