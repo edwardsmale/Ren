@@ -73,6 +73,29 @@ public class DateValueChartValueBandsTests : BrowserTest
         Expect(Math.Abs(y + height - await TickYAsync(1))).ToBeLessThan(1);
     }
 
+    [TestMethod("fills the plot's width at the size it is shown at")]
+    public async Task FillsThePlotsWidthAtTheSizeItIsShownAt()
+    {
+        await CreateChartAsync();
+        await AddValueBandAsync(Text(await TickValueAsync(1)), Text(await TickValueAsync(2)), "");
+
+        var differences = await Page.EvaluateAsync<double[]>("""
+            () => {
+
+                const box = selector => document.querySelector(selector).getBoundingClientRect();
+                const band = box(".ren-value-band");
+                const ticks = document.querySelectorAll(".ren-y-axis.ren-value-axis:not(.ren-y-axis-2) .tick path, "
+                    + ".ren-y-axis.ren-value-axis:not(.ren-y-axis-2) .tick line");
+                const middle = tick => (tick.getBoundingClientRect().top + tick.getBoundingClientRect().bottom) / 2;
+
+                return [Math.abs(band.bottom - middle(ticks[1])), Math.abs(band.top - middle(ticks[2]))];
+            }
+            """);
+
+        Expect(differences[0]).ToBeLessThan(2);
+        Expect(differences[1]).ToBeLessThan(2);
+    }
+
     [TestMethod("is drawn behind the series")]
     public async Task IsDrawnBehindTheSeries()
     {

@@ -205,7 +205,7 @@ Ren.DateValueChart_StyleUpdater = (() => {
         styles.push(`.ren-value-labels-layer { scale: ${scaleX} ${scaleY}; transform-origin: 0 0 }`);
         styles.push(
             ".ren-trend-lines, .ren-value-lines, .ren-gridlines, .ren-period-focus, .ren-extremes, "
-            + ".ren-previous-year "
+            + ".ren-previous-year, .ren-value-bands, .ren-non-working-days "
             + `{ scale: ${scaleX} ${scaleY}; transform-origin: 0 0 }`
         );
 
