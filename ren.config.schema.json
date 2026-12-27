@@ -292,6 +292,20 @@
                     ],
                     "description": "Detects the delimiter of an uploaded file. Missing or null hides the feature that uses it."
                 },
+                "backgroundImages": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Lists the images offered for the page's background. Missing or null hides the feature that uses it."
+                },
+                "uploadBackgroundImage": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "description": "Uploads an image for the page's background. Missing or null hides the feature that uses it."
+                },
                 "visualisationDimensions": {
                     "type": [
                         "string",

@@ -86,6 +86,17 @@ Ren.ReportSettingsReader = (() => {
         Ren.ReportSettings_MinRenVersion.apply(settings, isPageSettings && !currentScopeElement);
     };
 
+    /**
+     * Takes the page's background from settings read from it, where they are its own.  It is taken
+     * once, as they are read, so that reading more settings later doesn't undo a change to it.
+     */
+    const applyPageBackground = (settings, isPageSettings) => {
+
+        if (!settings?.pageBackground || !isPageSettings || currentScopeElement) return;
+
+        Ren.GlobalReportSettingsCollection.setPageBackground(settings.pageBackground);
+    };
+
     const getAllSettings_DownloadedReportContext = (scriptElements) => {
 
         // The script elements are kept, marked done, as they are needed if the user downloads
@@ -99,6 +110,7 @@ Ren.ReportSettingsReader = (() => {
                 const settings = Ren.JsonUtils_Lenient.parse(scriptElement.textContent, scriptElement);
 
                 applyMinRenVersion(settings, true);
+                applyPageBackground(settings, true);
 
                 // Marked done only once processed, so scanify can find settings scripts created
                 // within the same run.
@@ -157,6 +169,7 @@ Ren.ReportSettingsReader = (() => {
 
                 // An embedded report's minRenVersion is its own, not the containing report's.
                 applyMinRenVersion(settings, !isEmbeddedReportSettings);
+                applyPageBackground(settings, !isEmbeddedReportSettings);
 
                 let visualisationScriptElement;
 

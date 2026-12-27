@@ -66,6 +66,33 @@ Ren.GlobalReportSettingsCollection = (() => {
     };
 
     /**
+     * Sets the pageBackground setting (see Ren.PageBackground).  None is held as the setting's
+     * absence.
+     */
+    const setPageBackground = (value) => {
+
+        const pageBackground = Ren.PageBackground.normalise(value);
+
+        if (pageBackground) {
+            globalSettings.pageBackground = pageBackground;
+        }
+        else {
+
+            delete globalSettings.pageBackground;
+        }
+    };
+
+    /**
+     * Changes the pageBackground setting and applies the result to the page.
+     */
+    const changePageBackground = (value) => {
+
+        setPageBackground(value);
+
+        Ren.Messages.Requests.applyDeserialisedGlobalReportSettings.notify();
+    };
+
+    /**
      * Sets the minRenVersion setting, the earliest version of Ren the report is known to work
      * with (see Ren.ReportSettings_MinRenVersion).  None is held as the setting's absence.
      *
@@ -115,6 +142,8 @@ Ren.GlobalReportSettingsCollection = (() => {
     return {
         applyGlobalReportSettings,
         setMinRenVersion,
+        setPageBackground,
+        changePageBackground,
         setRaiseReport,
         toggleRaiseReport,
         setShowReportHeader,

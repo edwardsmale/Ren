@@ -1,0 +1,10 @@
+<button type="button"
+        class="ren-image-picker__tile qa-ren-image-picker-tile"
+        title="@Ren.HtmlUtils.escapeHtml(parameters.name)">
+    @(parameters.source ? `
+        <img class="ren-image-picker__image"
+             src="${Ren.HtmlUtils.escapeHtml(parameters.source)}"
+             alt="${Ren.HtmlUtils.escapeHtml(parameters.name)}"
+             loading="lazy" />
+    ` : "None")
+</button>

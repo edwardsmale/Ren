@@ -188,6 +188,12 @@ Ren.ReportImageInliner = (() => {
 
             collectImageSources(downloadHtml.body, downloadSources);
             collectImageSources(findReportContent(document), renderedSources);
+
+            const { pageBackground } = Ren.GlobalReportSettingsCollection.getAllGlobalSettings();
+
+            if (pageBackground?.imageUrl) {
+                renderedSources.add(Ren.PageBackground.getImageSource(pageBackground.imageUrl));
+            }
         }
 
         const dataUris = {};
@@ -292,7 +298,13 @@ Ren.ReportImageInliner = (() => {
         loadInlinedImages();
     });
 
+    /**
+     * Gets the data URI a downloaded report carries for the image at a source, or null for none.
+     */
+    const getInlinedImage = (source) => inlinedImages[source] || null;
+
     return {
+        getInlinedImage,
         inlineImages
     };
 })();

@@ -5,6 +5,9 @@ Ren.GlobalReportSettingsApplyer = (() => {
 
     let stylesheet;
 
+    // Shown in place of the pageBackground setting while a change to it is being previewed.
+    let previewedPageBackground = null;
+
     const createStylesheet = () => {
 
         if (stylesheet) return;
@@ -32,9 +35,27 @@ Ren.GlobalReportSettingsApplyer = (() => {
             styles.push(".ren-report-header-module { display: none; }");
         }
 
+        // On the Home page the page is Ren's own, around a preview of the report.
+        if (!Ren.UrlContext.onHomePage()) {
+
+            styles.push(...Ren.PageBackground.getStyles(
+                previewedPageBackground || settings.pageBackground
+            ));
+        }
+
         createStylesheet();
 
         stylesheet.updateIfChanged(styles);
+    };
+
+    /**
+     * Shows the page with a background without changing its pageBackground setting, until this is
+     * called with null.
+     */
+    const previewPageBackground = (pageBackground) => {
+
+        previewedPageBackground = Ren.PageBackground.normalise(pageBackground);
+        applyGlobalReportSettings();
     };
 
     Ren.whenDocumentReady(() => {
@@ -46,4 +67,14 @@ Ren.GlobalReportSettingsApplyer = (() => {
 
         applyGlobalReportSettings();
     });
+
+    // A downloaded report's images are only read once its page has loaded.
+    Ren.Messages.Events.pageLoaded.handleOnce(() => {
+
+        if (Ren.UrlContext.isDownloadedReport()) applyGlobalReportSettings();
+    });
+
+    return {
+        previewPageBackground
+    };
 })();

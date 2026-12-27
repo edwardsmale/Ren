@@ -12,6 +12,11 @@ Ren.ReportSettingsLoader_Applyer = (() => {
      */
     const applyReportSettings = (reportSettings, populateCollectionsForActuizer = false, sendNotifications = true) => {
 
+        // The page's background is its own, not a popup report's.
+        if (sendNotifications) {
+            Ren.GlobalReportSettingsCollection.setPageBackground(reportSettings.pageBackground);
+        }
+
         Ren.GlobalReportSettingsCollection.applyGlobalReportSettings(reportSettings);
 
         // Only settings for the whole page are kept, not a popup report's.

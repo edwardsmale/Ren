@@ -396,6 +396,17 @@ Ren.ReportWideContextMenu = (() => {
             action: () => Ren.GlobalReportSettingsCollection.toggleShowReportHeader()
         }]);
 
+        // --- Page background ---
+
+        contextMenu.addMenuItems(body, [{
+            section: "Other",
+            text: "Page background...",
+            id: "page-background",
+            visible: () => (isPageBackgroundClick() || isRaiseReportClickTarget()) &&
+                !Ren.UrlContext.onHomePage(),
+            action: () => Ren.CreatePageBackgroundPopupWindow(Ren.LastRightClickPosition)
+        }]);
+
         // --- Convert to settings-only report ---
 
         contextMenu.addMenuItems(body, [{

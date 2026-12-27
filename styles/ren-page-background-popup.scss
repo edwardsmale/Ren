@@ -1,0 +1,88 @@
+/* The window of the page's background (see Ren.CreatePageBackgroundPopupWindow). */
+.ren-page-background-popup
+{
+    box-sizing: border-box;
+    height: 100%;
+
+    &__content
+    {
+        box-sizing: border-box;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+    }
+
+    &__row
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem 1rem;
+    }
+
+    &__field
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+
+    &__colour
+    {
+        box-sizing: border-box;
+        width: 6rem;
+        padding: 0.1875rem 0.25rem;
+        border: solid 1px #B1B1B1;
+        font-size: 0.8125rem;
+    }
+
+    &__swatch
+    {
+        width: 1.5rem;
+        height: 1.25rem;
+        padding: 0;
+        border: solid 1px darkgray;
+        border-radius: 0.1875rem;
+        cursor: pointer;
+
+        /* No colour shows as a crossed-out swatch. */
+        background: linear-gradient(
+            to top right, white calc(50% - 1px), red, white calc(50% + 1px)
+        );
+    }
+
+    &__section
+    {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding-block: 0.5rem;
+        border-block: solid 1px #D3D3D3;
+    }
+
+    &__section[hidden]
+    {
+        display: none;
+    }
+
+    &__layout
+    {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    &__value
+    {
+        font-weight: bold;
+    }
+
+    &__buttons
+    {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+}

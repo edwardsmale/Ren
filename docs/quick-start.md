@@ -294,6 +294,21 @@ A few things to note:
   report's file already has its visualisations, and applying both would put two of each on the
   page.
 
+__Page background__
+
+`pageBackground` gives the page a colour, an image, or an image over a colour.  "Page background..."
+on the page's menu sets it.
+
+```json
+"pageBackground": { "colour": "#f4f7fa", "imageUrl": "/images/hills.jpg", "scaling": "contain" }
+```
+
+- `scaling` is `cover` (the default, filling the page), `contain` (fitting within it), `stretch` or
+  `original`.
+- `position` is a CSS position such as `left top`, and is `center` by default.
+- `isRepeated` tiles the image, and `scrollsWithPage` lets it scroll rather than stay still.
+- An embedded report's background is only used when it's a page of its own.
+
 __Anchored popups__
 
 A popup can be anchored to a corner of another visualisation, so that it stays beside it as that
@@ -733,6 +748,17 @@ There are four `load` and four `save` endpoints, one for each kind of saved sett
 - `deleteUserReportSettings` is a POST of `{ reportName, settingsName }`.
 - `listReportSettingsFiles` is a GET with `?reportName=&onEditorPage=`, returning a JSON list of
   the settings files.
+
+__Images__
+
+"Page background..." on the page's menu offers a colour, and images too if `backgroundImages` is
+given.
+- `backgroundImages` is a GET returning a JSON list of `{ name, url }`.
+- `uploadBackgroundImage` is a POST of a form with the image as `file`,
+  returning its `{ name, url }`.
+  Without it, only the images already on the server are offered.
+- The `url` is kept in the report settings.  One starting with `/` is relative
+  to the page's server.
 
 __Everything else__
 
