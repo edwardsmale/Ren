@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.7.0 (2026-12-27)
 
 - Show a spinner beside the uploaded files module's buttons while uploaded or pasted data is being loaded.
 - Keep the report's controls at the top right in front of popped-in popups only, rather than of floating popups and focus mode too.
