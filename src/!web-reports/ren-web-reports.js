@@ -112,7 +112,7 @@ Ren.WebReports = (() => {
         );
 
         window.addEventListener("mousedown",
-            (e) => { Ren.Messages.Events.windowMouseDown.notify(e.target); },
+            (e) => { Ren.Messages.Events.windowMouseDown.notify(e.target, e.timeStamp); },
             true
         );
 

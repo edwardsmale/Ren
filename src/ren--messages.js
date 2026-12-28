@@ -185,7 +185,7 @@ Ren.Messages = (() => {
         visualisationDestroyed: createMessage(),
         // Without parameters, so a burst of renders makes one retry of what waits on them.
         visualisationRendered: createMessage(),
-        windowMouseDown: createMessage(["target"]),
+        windowMouseDown: createMessage(["target", "pressedTime"]),
         windowMouseUp: createMessage(["target"])
     };
 

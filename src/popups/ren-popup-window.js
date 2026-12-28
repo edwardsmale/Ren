@@ -357,9 +357,12 @@
                 closeWindow(false);
             });
 
-            Ren.Messages.Events.windowMouseDown.handle((target) => {
+            const openedTime = performance.now();
 
-                if (options.closeWhenFocusLost) {
+            Ren.Messages.Events.windowMouseDown.handle((target, pressedTime) => {
+
+                // Messages are sent late, so a quick click's can come after the window it opened.
+                if (options.closeWhenFocusLost && !(pressedTime < openedTime)) {
 
                     if (!target.classList.contains(windowGuid) && !_window.contains(target)) {
 
