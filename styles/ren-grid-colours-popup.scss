@@ -1,0 +1,43 @@
+/* The windows of a grid's gridlines and alternate row backgrounds (see
+   Ren.CreateGridColoursPopupWindow). */
+.ren-grid-colours-popup
+{
+    box-sizing: border-box;
+
+    &__content
+    {
+        box-sizing: border-box;
+        width: 20rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        font-size: 0.8125rem;
+    }
+
+    &__enable-label
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+
+        input
+        {
+            margin: 0;
+        }
+    }
+
+    &__rows
+    {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    &__buttons
+    {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+}

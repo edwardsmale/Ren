@@ -7,35 +7,11 @@
     </div>
     <div class="ren-slider-rows ren-alignment-popup__rows js-ren-alignment-popup-rows"></div>
     @(parameters.hasTextStyle ? `
-        <div class="ren-alignment-popup__text-style">
+        <div class="ren-alignment-popup__text-style js-ren-alignment-popup-text-style">
             <label class="ren-alignment-popup__row">
                 <span class="ren-alignment-popup__label">Bold</span>
                 <input type="checkbox" class="ren-alignment-popup__bold js-ren-alignment-popup-bold qa-ren-alignment-bold" />
             </label>
-            <div class="ren-alignment-popup__row js-ren-alignment-popup-colour">
-                <span class="ren-alignment-popup__label">Text</span>
-                <button type="button"
-                        class="ren-alignment-popup__swatch js-ren-alignment-popup-swatch qa-ren-alignment-colour-swatch"
-                        title="Pick a colour"></button>
-                <input type="text"
-                       class="ren-alignment-popup__colour-input js-ren-alignment-popup-colour-input qa-ren-alignment-colour"
-                       placeholder="Default"
-                       title="Pick or type a colour"
-                       autocomplete="off"
-                       spellcheck="false" />
-            </div>
-            <div class="ren-alignment-popup__row js-ren-alignment-popup-background">
-                <span class="ren-alignment-popup__label">Background</span>
-                <button type="button"
-                        class="ren-alignment-popup__swatch js-ren-alignment-popup-swatch qa-ren-alignment-background-swatch"
-                        title="Pick a colour"></button>
-                <input type="text"
-                       class="ren-alignment-popup__colour-input js-ren-alignment-popup-colour-input qa-ren-alignment-background"
-                       placeholder="Default"
-                       title="Pick or type a colour"
-                       autocomplete="off"
-                       spellcheck="false" />
-            </div>
         </div>
     ` : "")
     <div class="ren-alignment-popup__buttons">

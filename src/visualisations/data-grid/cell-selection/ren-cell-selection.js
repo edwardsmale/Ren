@@ -128,6 +128,12 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         adHocVisualisationCreator.createAdHocVisualisation(visualisationTypeName, popupReuseId, options);
     });
 
+    const rowHoverStyles = Ren.DataGridCellSelection_RowHoverStyles(
+        dataGridGuid,
+        gridState,
+        visualisation
+    );
+
     // --- Sub-modules ------------------------------------------------------------------------
 
     // Reading the selection, reacting to the mouse, and wiring the mouse up to the grid are three
@@ -150,7 +156,8 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         selectionStateReader,
         adHocVisualisationCreator,
         doubleClickVisualisationCreator,
-        rawValueReader
+        rawValueReader,
+        rowHoverStyles
     };
 
     const {
@@ -423,6 +430,8 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         setRenderedRows: styleUpdater.setRenderedRows,
         getSelectionVersion,
         onRowsRendered: styleUpdater.onRowsRendered,
+        setIsRowHighlighted: rowHoverStyles.setIsRowHighlighted,
+        updateRowHover: rowHoverStyles.updateRowHover,
         getSelectedColumnIndexes,
         getSelectedColumnIdsOrHeadings,
         getSelectedColumnDisplayHeadings,

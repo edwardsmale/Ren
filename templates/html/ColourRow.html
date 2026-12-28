@@ -1,0 +1,16 @@
+<div class="ren-colour-row">
+    <span class="ren-colour-row__label">@parameters.label</span>
+    <button type="button"
+            class="ren-colour-row__swatch js-ren-colour-row-swatch @(parameters.qaClassName)-swatch"
+            title="Pick a colour"></button>
+    <input type="text"
+           class="ren-colour-row__input js-ren-colour-row-input @parameters.qaClassName"
+           placeholder="@parameters.placeholder"
+           title="Pick or type a colour"
+           autocomplete="off"
+           spellcheck="false" />
+    @(parameters.hasClearButton ? `
+        <button type="button"
+                class="ren-colour-row__clear js-ren-colour-row-clear ${parameters.qaClassName}-clear">Clear</button>
+    ` : "")
+</div>

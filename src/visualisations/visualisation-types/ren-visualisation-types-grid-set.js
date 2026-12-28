@@ -43,6 +43,19 @@ Ren.VisualisationTypes_GridSet = {
         headingRowHeight: "Number",
         totalsRowHeight: "Number",
 
+        // On unless false.  The colour is the theme's where it isn't set.  Like the alternate row
+        // backgrounds, not synchronised, so that each grid set has its own (see
+        // Ren.DataGridRowColours).
+        showGridlines: "Boolean",
+        gridlineColour: "String",
+
+        // The backgrounds the rows of the second-to-outermost grouping alternate between,
+        // { first, second }, either of which can be left out.
+        alternateRowBackgrounds: "Object",
+
+        // Highlights the row last clicked, where it is set.
+        clickedRowBackground: "String",
+
         // Previews function editor code for the row of the cell the editor was opened from (see
         // Ren.FunctionEditorAutoPreview).  Undefined, the default, is on until a preview is slow.
         autoPreviewEnabled: "Boolean",
@@ -147,6 +160,12 @@ Ren.VisualisationTypes_GridSet = {
             name: "totalsRowHeight",
             transform: (totalsRowHeight) => totalsRowHeight === null ? undefined : totalsRowHeight
         },
+
+        // Left out of the settings unless they have been set.
+        "showGridlines",
+        "gridlineColour",
+        "alternateRowBackgrounds",
+        "clickedRowBackground",
 
         // Left out of the settings unless the grid set's bottom edge has been dragged.
         "resizedMaxHeight",

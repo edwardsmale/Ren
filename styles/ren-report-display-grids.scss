@@ -7,6 +7,10 @@ $headingBackground: #EEEEEE;
 $gridFont: var(--ren-data-grid-font-family, Arial, Helvetica, sans-serif);
 $gridBackground: var(--ren-data-grid-background, white);
 $cellPadding: var(--ren-data-grid-cell-padding, 0.25rem);
+
+// Set by the style rules of rows that alternate or are clicked (see Ren.DataGridRowColours).
+$rowBackground: var(--ren-row-background, #{$gridBackground});
+
 $rowBorder: solid var(--ren-data-grid-row-border, 1px #E8E8E8);
 $topBorder: solid var(--ren-data-grid-top-border, var(--ren-data-grid-row-border, 1px #E8E8E8));
 $columnBorder: solid var(--ren-data-grid-column-border, 1px #E8E8E8);
@@ -270,7 +274,7 @@ grid-set
         border-left: $columnBorder;
         border-bottom: $rowBorder;
 
-        background-color: $gridBackground;
+        background-color: $rowBackground;
     }
 
     &__group-expand-collapse-button
@@ -321,16 +325,21 @@ grid-set
         padding-right: calc(#{$cellPadding} + var(--ren-cell-added-padding-right, 0px));
         border-block: $rowBorder;
         border-left: $columnBorder;
-        background-color: $gridBackground;
+        background-color: $rowBackground;
         color: var(--ren-data-grid-text-colour, inherit);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         transition: left 0.1s ease-out, width 0.1s ease-out;
 
-        &.ren-r-0
+        // No more specific than the rule above, so that the gridlines' colour applies to it too.
+        &:where(.ren-r-0)
         {
             border-top: $topBorder;
+        }
+
+        &.ren-r-0
+        {
             font-weight: var(--ren-data-grid-heading-row-font-weight, bold);
             color: var(--ren-data-grid-heading-row-colour, var(--ren-data-grid-text-colour, inherit));
         }

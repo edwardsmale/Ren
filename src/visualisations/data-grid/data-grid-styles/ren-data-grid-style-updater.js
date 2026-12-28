@@ -11,7 +11,8 @@ Ren.DataGridStyleUpdater = (
     gridState,
     dataGridColumnLeftPositions,
     getRowIndexesIncHeadingsInView,
-    getRowTopBase) => { // Taken from a row's top, given its rowY (see Ren.DataGrid's rowTopBase).
+    getRowTopBase, // Taken from a row's top, given its rowY (see Ren.DataGrid's rowTopBase).
+    isRowClicked) => {
 
     const dataGridStylesheet = Ren.DynamicStylesheets.setupDynamicStylesheet(
         dataGridGuid,
@@ -73,7 +74,7 @@ Ren.DataGridStyleUpdater = (
 
         const { rowHeight, headingRowHeight, totalsRowHeight } = rowLayout.heights;
         const rowYs = dataGroupingSettings.rowYs;
-        const styles = [];
+        const styles = Ren.DataGridRowColours.getGridlineStyles(visualisation);
 
         const groupCtrlsWidth = groupingIndentation.groupCtrlsWidth(
             dataGroupingSettings.groupings,
@@ -195,6 +196,40 @@ Ren.DataGridStyleUpdater = (
 
         let cachedDataRowStyles = null;
 
+        const alternateBackgrounds =
+            Ren.DataGridRowColours.getAlternateBackgrounds(visualisation);
+        const clickedRowBackground =
+            Ren.DataGridRowColours.getClickedRowBackground(visualisation);
+
+        const addBaseBackgroundStyle = (r, background) => {
+
+            if (!background) return;
+
+            styles.push(Ren.DataGridRowColours.getBaseBackgroundStyle(r, background));
+        };
+
+        // The clicked row's background takes the place of the one it would have had.
+        const addAlternateRowStyle = (r, ordinal) => addBaseBackgroundStyle(
+            r,
+            isRowClicked(r) && clickedRowBackground ||
+                (ordinal % 2 === 0 ? alternateBackgrounds.first : alternateBackgrounds.second)
+        );
+
+        // For a row whose cells have a background of their own already.
+        const addInnerClickedRowStyles = (r) => {
+
+            if (!clickedRowBackground || !isRowClicked(r)) return;
+
+            addBaseBackgroundStyle(r, clickedRowBackground);
+            styles.push(`.ren-data-grid__cell.ren-r-${r}{background-color:${clickedRowBackground}}`);
+        };
+
+        // The data rows, where there are no groupings, have a totals row before them if it is at
+        // the top.
+        const totalsRowY = dataGroupingSettings.totalsRowY();
+        const firstDataRowY =
+            tabularData.HeadingCount + (totalsRowY === tabularData.HeadingCount ? 1 : 0);
+
         const rowCountIncludingHeadings = rowIndexesIncHeadings.length;
 
         for (let i = tabularData.HeadingCount; i < rowCountIncludingHeadings; i++) {
@@ -256,6 +291,8 @@ Ren.DataGridStyleUpdater = (
                     styles.push(".ren-r-" + r + ".ren-data-grid__group-ctrls{padding-left:" +
                         groupCtrlsPadding[group.groupLevel] + "px}");
 
+                    if (group.groupLevel === 1) addAlternateRowStyle(r, group.shownOrdinal);
+
                     if (group.groupLevel > 1) {
 
                         // Apply styles to rows to indicate they are children of a group.
@@ -267,6 +304,8 @@ Ren.DataGridStyleUpdater = (
                             "background-color:" + groupBackgroundColours[group.groupLevel] + ";" +
                             "color:" + getTextColour(groupForegroundColours[group.groupLevel]) + "}"
                         );
+
+                        addInnerClickedRowStyles(r);
                     }
 
                     if (group.groupLevel > 0) {
@@ -281,6 +320,8 @@ Ren.DataGridStyleUpdater = (
                 // tabularData.isDataRow(rowIndex)
 
                 const group = dataGroupingSettings.groupings.getGroupContainingRow(rowIndex);
+
+                if (group?.groupLevel === 0) addAlternateRowStyle(r, rowY - firstDataRowY);
 
                 if (group && group.groupLevel > 0) {
 
@@ -306,6 +347,8 @@ Ren.DataGridStyleUpdater = (
                     }
 
                     styles.push(".ren-data-grid__cell.ren-r-" + r + cachedDataRowStyles);
+
+                    addInnerClickedRowStyles(r);
                 }
 
                 styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null{background-color:" + nullCellBackgroundColor + "}");
@@ -333,6 +376,14 @@ Ren.DataGridStyleUpdater = (
             const totalsRowStyles = totalsRowStyleProvider.getTotalsRowStyles();
 
             styles.push(".ren-r-" + totalsRowIndexIncHeadings + " {" + totalsRowStyles + "}");
+
+            if (clickedRowBackground && isRowClicked(totalsRowIndexIncHeadings)) {
+
+                styles.push(
+                    `:where(.ren-data-grid__cell).ren-r-${totalsRowIndexIncHeadings} ` +
+                    `{ background-color: ${clickedRowBackground}; }`
+                );
+            }
 
             if (totalsRowHeight !== rowHeight) {
 

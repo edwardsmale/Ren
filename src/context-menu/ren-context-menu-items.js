@@ -90,6 +90,7 @@ Ren.ContextMenuItems = (
         Ren.ContextMenuItems_DataGridRowAndColumnHeadings(visualisation);
     const dataGridHighlightHoveredRowMenuItems =
         Ren.ContextMenuItems_DataGridHighlightHoveredRow(visualisation);
+    const dataGridRowColoursMenuItems = Ren.ContextMenuItems_DataGridRowColours(visualisation);
     const dataGridRowHeightMenuItems = Ren.ContextMenuItems_DataGridRowHeight(visualisation);
     const dataGridAutoPreviewMenuItems = Ren.ContextMenuItems_DataGridAutoPreview(visualisation);
     const dataGridScrollToBottomMenuItems = Ren.ContextMenuItems_DataGridScrollToBottom(gridState);
@@ -501,12 +502,15 @@ Ren.ContextMenuItems = (
 
             // The rows themselves.
             dataGridRowHeightMenuItems.getMenuItem(),
+            dataGridRowColoursMenuItems.getGridlinesMenuItem(),
+            dataGridRowColoursMenuItems.getAlternateBackgroundsMenuItem(),
             {
                 text: "Totals row",
                 id: "layout-totals-row",
                 submenu: totalsRowMenuItems.getMenuItems()
             },
             dataGridHighlightHoveredRowMenuItems.getMenuItem(),
+            dataGridRowColoursMenuItems.getHighlightClickedRowMenuItem(),
             Ren.MENU_SEPARATOR,
 
             // How the grid behaves.

@@ -15,6 +15,9 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the Layout menu to column headings' down arrow menus, which simple column headings show when right-clicked.
 - Add "Show row and column headings" to a grid's Layout menu.
 - Save `showRowAndColumnHeadings` as a grid setting only, rather than in its grid state too, where the two had to match. The grid state's is still read from older settings.
+- Add the `showGridlines` and `gridlineColour` grid settings, and "Gridlines..." on a grid's Layout menu.
+- Add the `alternateRowBackgrounds` grid setting, and "Alternate row backgrounds..." on a grid's Layout menu, for the rows of the second-to-outermost grouping.
+- Add the `clickedRowBackground` grid setting, and "Highlight clicked row..." on a grid's Layout menu.
 - Fix the buttons sticking out of the bottom of the cell and heading settings windows.
 
 ## 2.8.0 (2026-12-27)

@@ -13,10 +13,10 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
     const {
         visualisation,
         dataGroupingSettings,
-        dataGridGuid,
         gridState,
         cellParser,
-        selection
+        selection,
+        rowHoverStyles
     } = parts;
 
     const {
@@ -40,12 +40,6 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
 
     const functionEditorPreviewSource =
         Ren.DataGridCellSelection_FunctionEditorPreviewSource(parts);
-
-    const rowHoverStyles = Ren.DataGridCellSelection_RowHoverStyles(
-        dataGridGuid,
-        gridState,
-        visualisation
-    );
 
     // The row that currently has the hover highlight (heading-inclusive index), or -1 for none.
     // Because event delegation drives hovering, we track the highlighted row here so it can be

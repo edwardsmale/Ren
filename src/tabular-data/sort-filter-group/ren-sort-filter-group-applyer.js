@@ -984,6 +984,9 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
             let pageEnd = 0;
             let shownGroupOrdinal = 0;
 
+            // Tells which background the group's row has where they alternate.
+            let displayedGroupCount = 0;
+
             if (isPaged) {
 
                 updatePaging(group, childGrouping, groupIndexes);
@@ -1031,6 +1034,8 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
                 if (newY !== null) {
 
                     y = newY;
+
+                    if (passTracksRowDisplay) childGroup.shownOrdinal = displayedGroupCount++;
                 }
                 else if (passTracksRowDisplay) {
 

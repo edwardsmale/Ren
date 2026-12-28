@@ -1,0 +1,13 @@
+<div class="ren-grid-colours-popup__content">
+    @(parameters.checkboxLabel ? `
+        <label class="ren-grid-colours-popup__enable-label">
+            <input type="checkbox" class="js-ren-grid-colours-popup-enable qa-ren-grid-colours-enable" />
+            ${parameters.checkboxLabel}
+        </label>
+    ` : "")
+    <div class="ren-grid-colours-popup__rows js-ren-grid-colours-popup-rows"></div>
+    <div class="ren-grid-colours-popup__buttons">
+        <button class="js-ren-grid-colours-popup-ok qa-ren-grid-colours-ok">OK</button>
+        <button class="js-ren-grid-colours-popup-reset qa-ren-grid-colours-reset">Reset</button>
+    </div>
+</div>

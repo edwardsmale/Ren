@@ -919,6 +919,21 @@ Layout menu.  It's saved in the report settings as the grid's `showRowAndColumnH
 `visualisationProperties`, which takes precedence over the attribute.  Older settings have it in
 `gridState` instead, which is used until they're next saved.
 
+### Gridlines and row colours
+
+These can be set on a `<ren-grid>`, or from the grid's Layout menu, which saves them in the report
+settings:
+- `show-gridlines="false"` hides the lines between cells, and `gridline-colour` changes their colour.
+- `alternate-row-backgrounds="#FFFFFF, #F4F4F4"` gives the rows two backgrounds in turn, either of
+  which can be `none`.  Only the rows of the second-to-outermost grouping alternate (or the data
+  rows, in a grid with no groupings), not those inside them.  In the report settings it's
+  `"alternateRowBackgrounds": { "first": "#FFFFFF", "second": "#F4F4F4" }`.
+- `clicked-row-background` highlights the last row to be clicked, until more than one cell is
+  selected.  It shows instead of the hovered row's highlight.
+
+Anything else that colours a cell, such as the selection or a style function, shows over the row
+backgrounds, and the hovered row's highlight shows over the alternate ones.
+
 ### Simple column headings
 
 `simple-column-headings="true"` on a `<ren-grid>` makes its column headings plain text over a line,

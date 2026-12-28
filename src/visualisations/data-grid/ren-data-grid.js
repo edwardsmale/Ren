@@ -444,6 +444,27 @@ Ren.CreateDataGrid = (
         dataGridColumnDrag.initialiseDragListeners();
     });
 
+    const clickedRow = Ren.DataGridClickedRow(
+        tabularData,
+        visualisation,
+        dataGroupingSettings,
+        dataGridGuid,
+        dataGridSections.dataGrid,
+        dataGridCellSelection.areMultipleCellsSelected,
+        () => {
+
+            if (Ren.DataGridRowColours.getClickedRowBackground(visualisation)) {
+
+                dataGridStyleUpdater.updateDataGridStyles();
+                dataGridCellSelection.updateRowHover();
+            }
+        }
+    );
+
+    dataGridCellSelection.setIsRowHighlighted((r) =>
+        clickedRow.isClicked(r) &&
+        Ren.DataGridRowColours.getClickedRowBackground(visualisation) !== null);
+
     const dataGridStyleUpdater = Ren.DataGridStyleUpdater(
         tabularData,
         visualisation,
@@ -454,7 +475,8 @@ Ren.CreateDataGrid = (
         gridState,
         dataGridColumnLeftPositions,
         dataGridRenderer.getRowIndexesIncHeadingsInView,
-        (rowY) => rowY < freezePanesCoords.y + 1 ? 0 : dataGridScrollPos.rowTopBase
+        (rowY) => rowY < freezePanesCoords.y + 1 ? 0 : dataGridScrollPos.rowTopBase,
+        clickedRow.isClicked
     );
 
     Ren.DataGridTooltips(
@@ -1236,6 +1258,7 @@ Ren.CreateDataGrid = (
         }
 
         dataGridStyleUpdater.updateDataGridStyles();
+        dataGridCellSelection.updateRowHover();
 
         const pageSize = Ren.DataGridPaging.getPageSize(visualisation);
 

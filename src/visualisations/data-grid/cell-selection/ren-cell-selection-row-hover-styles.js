@@ -23,6 +23,22 @@ Ren.DataGridCellSelection_RowHoverStyles = (dataGridGuid, gridState, visualisati
 
     let hoverRowIndexIncludingHeadings = -1;
 
+    // Gets a value indicating whether a row has the clicked row's highlight, which is shown rather
+    // than this one, once the grid has given it (see setIsRowHighlighted).
+    let isRowHighlighted = () => false;
+
+    const updateRowHover = () => {
+
+        const r = hoverRowIndexIncludingHeadings;
+
+        rowHoverStylesheet.textContent = r === -1 || isRowHighlighted(r) ? "" : getRowHoverRules(r);
+    };
+
+    const setIsRowHighlighted = (newIsRowHighlighted) => {
+
+        isRowHighlighted = newIsRowHighlighted;
+    };
+
     /**
      * Highlights the row when the mouse is over it.
      */
@@ -43,7 +59,7 @@ Ren.DataGridCellSelection_RowHoverStyles = (dataGridGuid, gridState, visualisati
         if (hoverRowIndexIncludingHeadings !== r) {
 
             hoverRowIndexIncludingHeadings = r;
-            rowHoverStylesheet.textContent = getRowHoverRules(r);
+            updateRowHover();
         }
     };
 
@@ -63,6 +79,8 @@ Ren.DataGridCellSelection_RowHoverStyles = (dataGridGuid, gridState, visualisati
 
     return {
         rowHoverMouseOver,
-        rowHoverMouseLeave
+        rowHoverMouseLeave,
+        setIsRowHighlighted,
+        updateRowHover
     };
 };

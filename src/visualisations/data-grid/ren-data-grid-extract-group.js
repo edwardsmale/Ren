@@ -356,6 +356,10 @@ Ren.DataGrid_ExtractGroup = (() => {
             rowHeight: visualisation.rowHeight,
             headingRowHeight: visualisation.headingRowHeight,
             totalsRowHeight: visualisation.totalsRowHeight,
+            showGridlines: visualisation.showGridlines,
+            gridlineColour: visualisation.gridlineColour,
+            alternateRowBackgrounds: visualisation.alternateRowBackgrounds,
+            clickedRowBackground: visualisation.clickedRowBackground,
             settingsNonSerializable: true,
             style: Ren.DataGridTheme.getOwnThemeStyle(visualisation)
         });

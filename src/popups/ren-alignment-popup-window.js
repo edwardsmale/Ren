@@ -29,74 +29,24 @@ Ren.CreateAlignmentPopupWindow = (options) => {
         boldCheckbox.addEventListener("change", () =>
             setAlignment({ isBold: boldCheckbox.checked }));
 
-        // Only this window's, as another may be open for other columns.
-        const pickerGroupPrefix = Ren.RandomUtils.generateRandomClassName("heading-");
-
-        const setUpColour = (name, pickerTitle, initialPickerColour) => {
-
-            const pickerGroup = pickerGroupPrefix + "-" + name;
-            const row = content.querySelector(".js-ren-alignment-popup-" + name);
-            const swatch = row.querySelector(".js-ren-alignment-popup-swatch");
-            const input = row.querySelector(".js-ren-alignment-popup-colour-input");
-
-            const setColour = (colour) => {
-
-                swatch.style.background = colour || "";
-                setAlignment({ [name]: colour });
-            };
-
-            // A half-typed colour is ignored rather than applied, and none goes back to the
-            // default.
-            input.addEventListener("input", () => {
-
-                const colour = input.value.trim();
-
-                if (colour && !Ren.Colours.toRgb(colour)) return;
-
-                setColour(colour || null);
-
-                if (colour) {
-                    Ren.Messages.Requests.showColourPickerColour.notify(pickerGroup, colour);
-                }
-            });
-
-            const openColourPicker = () => Ren.Messages.Requests.colourPickerWindow.notify(
-                pickerGroup,
+        const createColourRow = (name, label, pickerTitle, initialPickerColour) =>
+            Ren.CreateColourRow({
+                label,
+                placeholder: "Default",
                 pickerTitle,
-                getAlignment()[name] || initialPickerColour,
-                swatch
-            );
-
-            swatch.addEventListener("click", openColourPicker);
-
-            // A colour can still be typed, as the box keeps the focus.
-            input.addEventListener("click", openColourPicker);
-
-            Ren.Messages.Events.colourPicked.handle((colourPickerGroup, colour) => {
-
-                if (colourPickerGroup !== pickerGroup) return;
-
-                input.value = colour;
-                setColour(colour);
+                initialPickerColour,
+                qaClassName: "qa-ren-alignment-" + name,
+                getColour: () => getAlignment()[name],
+                onChange: (colour) => setAlignment({ [name]: colour })
             });
-
-            return {
-                showColour: () => {
-
-                    const colour = getAlignment()[name];
-
-                    input.value = colour || "";
-                    swatch.style.background = colour || "";
-                },
-                closeColourPicker: () =>
-                    Ren.Messages.Requests.closeColourPickerWindow.notify(pickerGroup)
-            };
-        };
 
         const colours = [
-            setUpColour("colour", "Text colour", "#000000"),
-            setUpColour("background", "Background colour", "#ffffff")
+            createColourRow("colour", "Text", "Text colour", "#000000"),
+            createColourRow("background", "Background", "Background colour", "#ffffff")
         ];
+
+        content.querySelector(".js-ren-alignment-popup-text-style")
+            .append(...colours.map(colour => colour.element));
 
         closeColourPickers = () => colours.forEach(colour => colour.closeColourPicker());
 
