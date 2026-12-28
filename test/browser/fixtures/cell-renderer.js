@@ -14,10 +14,10 @@ Ren.Extensions.registerCellRenderer("test-checkbox", ({ value, isGroupRow }) => 
     return checkbox;
 });
 
-// Only the first row has a button, whose icon is an SVG element, as many buttons' are.
+// Only one row has a button, the first unless a test changes it, whose icon is an SVG element, as many buttons' are.
 Ren.Extensions.registerCellRenderer("test-button", ({ value, rowVals }) => {
 
-    if (rowVals.Id !== 1) return null;
+    if (rowVals.Id !== (window.buttonRowId ?? 1)) return null;
 
     const button = Ren.HtmlUtils.create("button")
         ._addClass("test-button")

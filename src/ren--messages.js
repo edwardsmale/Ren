@@ -265,6 +265,10 @@ Ren.Messages = (() => {
         reapplyQueryParameterFilters: createMessage(
             ["dataGroupingSettingsGroup", "containingReportGuid"]
         ),
+        // Draws a column's cells again, given its heading, in every data grid that has it.
+        redrawColumn: createMessage(["columnHeading"], {
+            dedupeKey: (columnHeading) => columnHeading
+        }),
         renderUnrenderedVisualisations: createMessage(),
         repaint: createMessage(),
         reportContextCollectionDebugWindow: createMessage(),

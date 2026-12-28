@@ -22,6 +22,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the `selectClickedCell` grid setting, and "Select clicked cell" on a grid's Layout menu, to turn off selecting a cell by clicking it.
 - Add the `simpleSearchColumns` and `simpleSearchPlaceholder` grid settings, and "Simple search box..." on a grid's Layout menu, for a box above the grid that filters it as the user types.
 - Add the `simpleFilterColumns` grid setting, and "Simple filters..." on a grid's Layout menu, for buttons above the grid that each filter a column by its ticked values.  Its `label` and `placeholder` change a button's text, and the `simpleFilterAlignment` setting puts them at the left or right.
+- Add the `redrawColumn` request, which draws a column's cells again, for cell renderers that read something outside the grid.
 - Fix filtering a text column to NULL showing no rows where the data is plain JSON.
 - Fix clicking a checkbox in the Columns window turning the column off and on again.
 - Fix popups that close when clicked outside sometimes closing as soon as a quick click opened them.

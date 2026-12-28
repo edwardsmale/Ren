@@ -814,6 +814,7 @@ __Requests__
 - `saveDefaultReportSettings()`
 - `scanPageForDataSources(callback)`, which scans for `<ren-*>` elements added since the page loaded
 - `createAdHocVisualisation()`
+- `redrawColumn(columnHeading)`, which draws a column's cells again (see Controls in cells)
 
 `Ren.Messages.Events` and `Ren.Messages.Requests` have the full lists.
 
@@ -900,6 +901,15 @@ its group rows:
   for a new element each time, so keep what the user has changed somewhere other than the element.
 - Copying, exporting, sorting and fitting a column's width all use the column's value, not the
   element.
+
+The grid can't tell when something else a renderer reads has changed, such as which track is playing.
+To draw a column's cells again, in every grid on the page that has it, send its heading:
+
+```js
+Ren.Messages.Requests.redrawColumn.notify("BPM");
+```
+
+The column's format, calc and cell style functions are run again too.
 
 The grid ignores mouse presses on buttons, links, labels and form controls in its cells, whether
 they come from a cell renderer or a format function, so pressing one doesn't select the cell.

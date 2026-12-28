@@ -497,6 +497,20 @@ Ren.CreateDataGrid = (
         if (columnIndexesRendered.has(columnIndex)) dataGridRenderer.renderColumn(columnIndex);
     });
 
+    Ren.Messages.Requests.redrawColumn.handle((columnHeading) => {
+
+        if (visualisation.isDestroyed) return false;
+
+        const columnIndex = tabularData.columnResolver.getColumnIndex(columnHeading);
+
+        // Otherwise the column's cells are drawn when it comes into view.
+        if (!columnIndexesRendered.has(columnIndex)) return;
+
+        // Rows a scroll has just drawn are otherwise not recorded until the next frame.
+        dataGridRenderer.recordRenderedRows();
+        dataGridRenderer.renderColumn(columnIndex);
+    });
+
     Ren.Messages.Events.dataGroupingSettingsChanged.handle((changedDataGroupingSettings) => {
 
         if (visualisation.isDestroyed) return false;

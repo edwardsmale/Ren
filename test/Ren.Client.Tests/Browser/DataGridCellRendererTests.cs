@@ -100,6 +100,36 @@ public class DataGridCellRendererTests : BrowserTest
         await Expect(textBox).ToHaveValueAsync("abc");
     }
 
+    [TestMethod("the redrawColumn request draws a column's cells again, and no others")]
+    public async Task RedrawColumn()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        await Page.Locator(".test-checkbox").First.ClickAsync();
+
+        await Page.EvaluateAsync(
+            """
+            () => {
+                window.buttonRowId = 2;
+                Ren.Messages.Requests.redrawColumn.notify("No such column");
+                Ren.Messages.Requests.redrawColumn.notify("Subject");
+            }
+            """);
+
+        // The cell that had the button shows its value again.
+        await Poll(() => Ren.Report.CellTextAsync("Subject", 2)).ToBe("Your order");
+
+        var cell = Page.Locator(await Ren.Report.CellSelectorAsync("Subject", 3));
+
+        await Expect(cell.Locator(".test-button")).ToHaveCountAsync(1);
+        await Expect(Page.Locator(".test-button")).ToHaveCountAsync(1);
+        await Expect(Page.Locator(".test-checkbox").First).ToBeCheckedAsync();
+
+        await Page.Locator(".test-button").ClickAsync();
+
+        Expect(await ControlEventsAsync()).ToBe("1 true, Clicked A note");
+    }
+
     [TestMethod("the cellRenderer setting is saved with the report")]
     public async Task CellRendererIsSaved()
     {
