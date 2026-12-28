@@ -53,6 +53,12 @@
  *         the predicate is never written to a settings file, and it has no meaning on the
  *         row-object path, where a materialised row does not know its index.
  *
+ *     { type: "containsText", columns: [colA, colB, ...], text: <text> }
+ *         Keeps the rows with the text, whatever its case, somewhere in any of the columns, which
+ *         is what a grid's simple search box writes.  On the grid path a value matches either as it
+ *         is held or as its column's format shows it, such as a date. Columns the data doesn't have
+ *         are ignored.  Like the row indexes, it is never written to a settings file.
+ *
  *     { type: "function", spec: <formatFunctionSpec | rawFunctionString> }
  *         Evaluates a function with the same signature as a format function (value, rowVals,
  *         groupSummaryStats, overallSummaryStats, compressedRowVals); the row is kept when it
@@ -433,6 +439,85 @@ Ren.FilterPredicates = (() => {
         for (let i = 0; i < rowIndexes.length; i++) includedRowIndexes.add(rowIndexes[i]);
 
         return (rowIndex) => includedRowIndexes.has(rowIndex);
+    };
+
+    // Compiles a text search into (rowToken) => isIncluded, or null where there is no text or none
+    // of the columns can be read. buildReader(column) returns a (rowToken) => value reader or null.
+    const compileContainsText = (predicate, buildReader) => {
+
+        const text = normalise(predicate.text).toLowerCase();
+        const columns = Array.isArray(predicate.columns) ? predicate.columns : [];
+
+        if (!text) return null;
+
+        const readers = columns.map(buildReader).filter(reader => reader);
+
+        if (!readers.length) return null;
+
+        return (rowToken) => {
+
+            for (let i = 0; i < readers.length; i++) {
+                if (readers[i](rowToken).toLowerCase().includes(text)) return true;
+            }
+
+            return false;
+        };
+    };
+
+    // The index path's text search, which tests each distinct value of each column once.
+    const compileIndexContainsText = (predicate, tabularData) => {
+
+        const text = normalise(predicate.text).toLowerCase();
+        const matches = [];
+
+        if (!text || !Array.isArray(predicate.columns)) return null;
+
+        for (let c = 0; c < predicate.columns.length; c++) {
+
+            const columnIndex = tabularData.columnResolver.getColumnIndex(predicate.columns[c]);
+            if (columnIndex === null) continue;
+
+            const columnCVs = tabularData.getColumnCV(columnIndex);
+            const compressed = tabularData.IsColumnCompressed[columnIndex];
+            const format = tabularData.ColumnModels[columnIndex].ColumnFormat;
+
+            const distinctCVs = tabularData.getDistinctColumnCV?.(columnIndex)
+                ?? collectDistinctColumnCVs(columnCVs);
+
+            const matchingCVs = new Set();
+
+            for (let i = 0; i < distinctCVs.length; i++) {
+
+                const cv = distinctCVs[i];
+
+                const value = compressed
+                    ? tabularData.CompressionDictionary.decompressValue(cv, columnIndex)
+                    : cv;
+
+                if (normalise(value) === "") continue;
+
+                const shownText = String(Ren.ValueFormatter.formatValueSimple(value, format));
+
+                if (Ren.TextUtils.stripSortPrefix(String(value)).toLowerCase().includes(text) ||
+                    shownText.toLowerCase().includes(text)) {
+
+                    matchingCVs.add(cv);
+                }
+            }
+
+            matches.push({ columnCVs, matchingCVs });
+        }
+
+        if (!matches.length) return null;
+
+        return (rowIndex) => {
+
+            for (let i = 0; i < matches.length; i++) {
+                if (matches[i].matchingCVs.has(matches[i].columnCVs[rowIndex])) return true;
+            }
+
+            return false;
+        };
     };
 
     // Compiles a function specification into (rowIndex) => isIncluded, evaluating the function like
@@ -860,6 +945,9 @@ Ren.FilterPredicates = (() => {
             case "includeRowIndexes":
                 return compileIncludeRowIndexes(predicate) ?? alwaysIncluded;
 
+            case "containsText":
+                return compileIndexContainsText(predicate, tabularData) ?? alwaysIncluded;
+
             case "compare":
                 return compileIndexCompare(predicate, tabularData, paras);
 
@@ -905,6 +993,12 @@ Ren.FilterPredicates = (() => {
                     paras
                 ) ?? alwaysIncluded;
             }
+
+            case "containsText":
+                return compileContainsText(
+                    predicate,
+                    (column) => buildReaders([column])[0]
+                ) ?? alwaysIncluded;
 
             case "function":
             case "includeRowIndexes":
@@ -1026,6 +1120,12 @@ Ren.FilterPredicates = (() => {
             case "function":
                 return compileGroupFunction(predicate.spec, tabularData, null, paras)
                     ?? alwaysIncluded;
+
+            case "containsText":
+                return compileContainsText(
+                    predicate,
+                    (column) => buildReaders([column])?.[0]
+                ) ?? alwaysIncluded;
 
             case "includeRowIndexes":
                 return alwaysIncluded;

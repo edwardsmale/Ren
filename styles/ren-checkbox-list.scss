@@ -36,3 +36,19 @@
         }
     }
 }
+
+.ren-checkbox-list-popup
+{
+    min-width: 12rem;
+
+    .ren-checkbox-list
+    {
+        max-height: min(24rem, 60vh);
+    }
+
+    .ren-checkbox-list__item
+    {
+        padding-right: 0.5rem;
+        white-space: nowrap;
+    }
+}

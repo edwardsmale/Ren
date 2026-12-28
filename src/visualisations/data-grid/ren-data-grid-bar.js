@@ -92,6 +92,9 @@ Ren.DataGrid_Bar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisualisati
             topPos += dataGrid.dimensions.gridSetViewportHeight + 22;
         }
 
+        // Hidden, and so without a height, unless the grid set has a simple search box or filters.
+        topPos += gridSetElement.querySelector(".ren-grid-set__simple-filter-bar")?.offsetHeight ?? 0;
+
         if (popupContainer) topPos += 17;
 
         const placement = options.getPlacement({

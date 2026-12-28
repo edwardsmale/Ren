@@ -69,6 +69,19 @@ Ren.VisualisationTypes_GridSet = {
         headingFontStyle: "String",
         cellFontStyle: "String",
 
+        // The columns searched by a search box above the grid, and those with a filter button
+        // beside it, as arrays or comma-separated.  A filter's can be { column, label, placeholder
+        // }, to change the column's name and what the button shows when the filter is off.  Not
+        // synchronised, so that each grid set has its own (see Ren.DataGridSimpleFilters).
+        simpleSearchColumns: "Object",
+        simpleFilterColumns: "Object",
+
+        // The search box's placeholder, in place of one naming the columns.
+        simpleSearchPlaceholder: "String",
+
+        // The side of the grid the simple filters are on, "left" or "right", the default.
+        simpleFilterAlignment: "String",
+
         // On unless false, when clicking a cell only clears the selection.  Dragging still selects.
         selectClickedCell: "Boolean",
 
@@ -189,6 +202,10 @@ Ren.VisualisationTypes_GridSet = {
         "selectClickedCell",
         "headingFontStyle",
         "cellFontStyle",
+        "simpleSearchColumns",
+        "simpleFilterColumns",
+        "simpleSearchPlaceholder",
+        "simpleFilterAlignment",
 
         // Left out of the settings unless the grid set's bottom edge has been dragged.
         "resizedMaxHeight",
@@ -237,7 +254,11 @@ Ren.VisualisationTypes_GridSet = {
 
         // Not setHTML, which would run any script that a cell's data happens to contain.
         visualisation.instance.container.innerHTML = "";
-        visualisation.instance.container.appendChild(report);
+
+        visualisation.instance.container.append(
+            visualisation.instance.simpleFilterBarElement,
+            report
+        );
 
         //visualisation.settingsWindow = Ren.GridStateEditWindow(visualisation);
 

@@ -1,6 +1,6 @@
 /**
  * A list of checkboxes with their labels beside them, each toggled by pressing anywhere in its row.
- * Used by the show/hide columns window.
+ * Used by the show/hide columns window and Ren.CreateCheckboxListPopupWindow.
  */
 Ren.CheckboxList = (() => {
 

@@ -91,6 +91,10 @@ Ren.ContextMenuItems = (
     const dataGridSelectClickedCellMenuItems =
         Ren.ContextMenuItems_DataGridSelectClickedCell(visualisation);
     const dataGridRowColoursMenuItems = Ren.ContextMenuItems_DataGridRowColours(visualisation);
+
+    const dataGridSimpleFiltersMenuItems =
+        Ren.ContextMenuItems_DataGridSimpleFilters(visualisation, tabularData, dataGroupingSettings);
+
     const dataGridFontMenuItems = Ren.ContextMenuItems_DataGridFonts(visualisation);
     const dataGridRowHeightMenuItems = Ren.ContextMenuItems_DataGridRowHeight(visualisation);
     const dataGridAutoPreviewMenuItems = Ren.ContextMenuItems_DataGridAutoPreview(visualisation);
@@ -503,7 +507,11 @@ Ren.ContextMenuItems = (
                     submenu: [
                         dataGridVariationsMenuItems.getMenuItem(),
                         dataGridQuickLinksMenuItems.getMenuItem(),
-                        dataGridStatBarMenuItems.getMenuItem()
+                        dataGridStatBarMenuItems.getMenuItem(),
+                        Ren.MENU_SEPARATOR,
+                        dataGridSimpleFiltersMenuItems.getSearchBoxMenuItem(),
+                        dataGridSimpleFiltersMenuItems.getFiltersMenuItem(),
+                        dataGridSimpleFiltersMenuItems.getAlignmentMenuItem()
                     ]
                 }
             ]),

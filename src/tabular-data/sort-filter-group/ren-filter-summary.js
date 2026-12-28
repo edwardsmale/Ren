@@ -310,6 +310,13 @@ Ren.FilterSummary = (() => {
                     entries.push(createEntry([createPart("Custom filter", false)]));
                     break;
 
+                case "containsText":
+                    entries.push(createEntry([
+                        createPart("Containing ", false),
+                        createPart(`"${predicate.text}"`, true)
+                    ]));
+                    break;
+
                 case "includeRowIndexes":
                     entries.push(createEntry([createPart("Chosen rows", false)]));
                     break;

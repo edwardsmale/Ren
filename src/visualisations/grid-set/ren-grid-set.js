@@ -67,6 +67,9 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
     if (visualisation.showTabTitles) gridSetViewport.style.marginBottom = "1.5rem";
     gridSet.appendChild(gridSetViewport);
 
+    // Set once the grids are created.
+    let simpleFilterBar = null;
+
     const contextMenu = Ren.SetUpContextMenu();
 
     const visualisationStyles = Ren.VisualisationStyles(visualisation, gridStateGroup);
@@ -162,6 +165,7 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
                 if (gridSetViewport.style.height) delete gridSetViewport.style.height;
             }
 
+            simpleFilterBar?.updateWidth();
             maxHeightResizeHandle.updatePosition();
 
             if (isScrollToBottomPending &&
@@ -357,6 +361,12 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
     selectDataGrid(dataGrids[activeDataGridIndex], gridSet, activeDataGridIndex);
     gridSet.appendChild(gridSetViewport);
 
+    simpleFilterBar = Ren.GridSetSimpleFilterBar(
+        visualisation,
+        gridSetViewport,
+        () => dataGrids[activeDataGridIndex]
+    );
+
     isScrollToBottomPending = !!dataGrids[activeDataGridIndex].gridState.scrollToBottom;
 
     Ren.Messages.Requests.exportData.handle((guid, exportsGroups) => {
@@ -423,11 +433,12 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
     };
 
     /**
-     * Gets a value indicating whether an element is a text box in one of the grid's cells.
+     * Gets a value indicating whether an element is a text box in one of the grid's cells, or its
+     * simple search box.
      */
-    const isInCellTextBox = (target) => {
+    const isInTextBox = (target) => {
 
-        if (!target.closest?.(".ren-data-grid__cell")) return false;
+        if (!target.closest?.(".ren-data-grid__cell, .ren-grid-set__simple-filter-bar")) return false;
 
         return target.isContentEditable ||
             target.matches("textarea, input:not([type=checkbox], [type=radio], [type=button])");
@@ -437,8 +448,8 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
 
         if (!Ren.VisualisationCollection.hasFocus(visualisation)) return;
 
-        // Ctrl+C, Home and End act on the text being edited in a cell's own text box.
-        if (isInCellTextBox(e.target) && !(e.ctrlKey && e.key === "f")) return;
+        // Ctrl+C, Home and End act on the text being edited in a text box.
+        if (isInTextBox(e.target) && !(e.ctrlKey && e.key === "f")) return;
 
         if (e.ctrlKey && e.key === "c") {
 
@@ -466,6 +477,7 @@ Ren.CreateGridSet = (tabularDataSet, visualisation) => {
 
     return {
         element: gridSet,
+        simpleFilterBarElement: simpleFilterBar.element,
         gridSetGuid,
         gridSetTitle,
         dataGrids,

@@ -97,6 +97,43 @@ describe("FilterPredicates", () => {
         }])).toEqual([false, true, false, true, true]);
     });
 
+    test("compilePredicates_ContainsText_KeepsRowsWithTheTextInAnyColumn", () => {
+
+        expect(readExclusions([{
+            type: "containsText",
+            columns: ["Region", "Product", "Missing"],
+            text: "PE"
+        }])).toEqual([false, false, false, false, true]);
+
+        expect(readExclusions([{
+            type: "containsText",
+            columns: ["Region", "Sales"],
+            text: "7"
+        }])).toEqual([true, true, false, true, true]);
+    });
+
+    test("compilePredicates_ContainsTextOfNoKnownColumns_KeepsEveryRow", () => {
+
+        const isExcluded = FilterPredicates.compilePredicates(
+            [{ type: "containsText", columns: ["Missing"], text: "x" }],
+            tabularData
+        );
+
+        expect(!!isExcluded?.(0)).toBe(false);
+    });
+
+    test("compileRowObjectPredicates_ContainsText_ReadsColumnsByName", () => {
+
+        const isExcluded = FilterPredicates.compileRowObjectPredicates([{
+            type: "containsText",
+            columns: ["Region", "Product"],
+            text: "pen"
+        }]);
+
+        expect(isExcluded({ Region: "North", Product: "Pens" })).toBe(false);
+        expect(isExcluded({ Region: "North", Product: null })).toBe(true);
+    });
+
     test("compileRowObjectPredicates_ACombination_ReadsColumnsByName", () => {
 
         const isExcluded = FilterPredicates.compileRowObjectPredicates([{

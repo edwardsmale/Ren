@@ -1,0 +1,22 @@
+{
+    "columns": [
+        "Title",
+        "Artist",
+        "Album",
+        "Genre",
+        { "name": "BPM", "type": "number" },
+        { "name": "Released", "type": "date" }
+    ],
+    "rows": [
+        ["Amber Static", "The Paper Lanterns", "Night Bus", "Indie", 120, "2024-03-01"],
+        ["Blue Kettle", "Mirela Voss", "Kitchen Songs", "Folk", 92, "2023-11-17"],
+        ["Copper Rain", "The Paper Lanterns", "Night Bus", "Indie", 124, "2024-03-01"],
+        ["Drift Engine", "Halcyon Grid", "Low Orbit", "Electronic", 128, "2025-01-10"],
+        ["Evening Tram", "Mirela Voss", "Kitchen Songs", "Folk", 88, "2023-11-17"],
+        ["Falling Upwards", "Halcyon Grid", "Low Orbit", "Electronic", 126, "2025-01-10"],
+        ["Glass Harbour", "Otis Marrow", "Second Floor", "Jazz", 104, "2022-06-24"],
+        ["Hollow Moon", "Otis Marrow", "Second Floor", "Jazz", 96, "2022-06-24"],
+        ["Indigo Rain", "Halcyon Grid", "Low Orbit", "ambient", 70, "2025-01-10"],
+        ["Juniper Lane", "Mirela Voss", "Small Hours", null, 101, "2025-08-08"]
+    ]
+}

@@ -941,6 +941,42 @@ settings:
 Anything else that colours a cell, such as the selection or a style function, shows over the row
 backgrounds, and the hovered row's highlight shows over the alternate ones.
 
+### Simple search box and filters
+
+```html
+<ren-grid src="/tracks" simple-search-columns="Title, Artist, Album" simple-filter-columns="Genre" />
+```
+
+- `simple-search-columns` puts a search box above the grid, which filters it to the rows with the text
+  typed anywhere in any of those columns, whatever its case.  `simple-search-placeholder` sets the
+  box's placeholder, which otherwise names the columns.
+- `simple-filter-columns` puts a button for each column to the right, which opens a list of the
+  column's values in alphabetical order.  Those ticked are the ones shown, or all of them when none
+  are.  Right-clicking a value ticks it alone.  A button shows its column's heading in grey while it isn't filtering, and otherwise the values
+  chosen.
+
+The filters are at the right of the grid, after any search box.  `simple-filter-alignment="left"` puts
+them at the left, before it, as does "Simple filter alignment" on the Layout menu and the buttons' own.
+
+To change the text on a filter's button, give an array as JSON, in which `label` is used in place of
+the column's heading, and `placeholder` is shown while it isn't filtering:
+
+```html
+<ren-grid src="/users" simple-filter-columns='[
+    "Role",
+    { "column": "IsActive", "label": "Active", "placeholder": "Filter by active" }
+]' />
+```
+
+They can be changed with "Simple filter text..." on the button's right-click menu too.  "Hide simple
+filter" there takes the filter away, and "Hide simple search box" on the search box's menu does the
+same for that.  "Placeholder text..." there sets its placeholder.
+
+They can also be changed with "Simple search box..." and "Simple filters...", under "Show features" on
+the grid's Layout menu, which are saved in the report settings as `simpleSearchColumns` and `simpleFilterColumns`, arrays of
+columns, `simpleSearchPlaceholder` and `simpleFilterAlignment`.  They filter the grid as its other filters do, so charts
+sharing its settings group are filtered too.  What is typed in the search box isn't saved.
+
 ### Fonts
 
 `heading-font-style` and `cell-font-style` on a `<ren-grid>` set the fonts of its column headings and

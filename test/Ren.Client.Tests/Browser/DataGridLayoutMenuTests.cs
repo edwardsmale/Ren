@@ -37,7 +37,8 @@ public class DataGridLayoutMenuTests : BrowserTest
 
         await Page.Locator("#layout-show-features").HoverAsync();
         await Expect(Page.Locator("#layout-variations")).ToBeVisibleAsync();
-        Expect(string.Join("|", await MenuTextsAsync("#layout-variations"))).ToBe("Variations|Quick links|Stat bar");
+        Expect(string.Join("|", await MenuTextsAsync("#layout-variations"))).ToBe(
+            "Variations|Quick links|Stat bar|Simple search box...|Simple filters...|Simple filter alignment");
 
         await Page.Locator("#layout-highlight").HoverAsync();
         await Expect(Page.Locator("#layout-highlight-hovered-row")).ToBeVisibleAsync();
