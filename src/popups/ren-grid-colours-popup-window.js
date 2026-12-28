@@ -1,15 +1,15 @@
 /**
- * Creates a small non-modal popup window of colours for a grid, and optionally a checkbox which
- * enables them, all taking effect as they are changed.  The OK button only closes the window, as do
- * its title bar, Enter and Escape.
- *
- * Options: { title, checkbox, colours, reset, point }.  The checkbox is { label, isChecked,
- * onChange }, or left out.  Each of the colours is the options of a Ren.CreateColourRow.  The
- * window opens below and to the right of the point, so that the grid can be seen changing.
+ * Creates a small non-modal popup window of colours for a grid, and optionally checkboxes, any of
+ * which enables them, all taking effect as they are changed.  The OK button only closes the window,
+ * as do its title bar, Enter and Escape.
+ * Options: { title, checkboxes, colours, reset, point }.  Each of the checkboxes, which can be left
+ * out, is { label, qaClassName, isChecked, onChange }.  Each of the colours is the options of a
+ * Ren.CreateColourRow.  The window opens below and to the right of the point, so that the grid can
+ * be seen changing.
  */
 Ren.CreateGridColoursPopupWindow = (options) => {
 
-    const { title, checkbox, colours, reset, point } = options;
+    const { title, checkboxes = [], colours, reset, point } = options;
 
     const gap = 24;
 
@@ -18,33 +18,36 @@ Ren.CreateGridColoursPopupWindow = (options) => {
     const renderContent = (contentContainer, popup) => {
 
         const content = Ren.HtmlTemplateFunctions.reifyHtmlTemplate("GridColoursPopup", {
-            checkboxLabel: checkbox?.label ?? null
+
+            checkboxes
         });
 
-        const enableCheckbox = content.querySelector(".js-ren-grid-colours-popup-enable");
+        const inputs = content.querySelectorAll(".js-ren-grid-colours-popup-checkbox");
 
         colourRows = colours.map(Ren.CreateColourRow);
 
-        const showCheckbox = () => {
+        // All of them, as one can depend on another.
+        const showCheckboxes = () => {
 
-            if (!checkbox) return;
+            if (!checkboxes.length) return;
 
-            const isChecked = checkbox.isChecked();
+            inputs.forEach((input, i) => { input.checked = checkboxes[i].isChecked(); });
 
-            enableCheckbox.checked = isChecked;
-            colourRows.forEach(row => row.setDisabled(!isChecked));
+            const isAnyChecked = checkboxes.some(checkbox => checkbox.isChecked());
+
+            colourRows.forEach(row => row.setDisabled(!isAnyChecked));
         };
 
-        enableCheckbox?.addEventListener("change", () => {
+        inputs.forEach((input, i) => input.addEventListener("change", () => {
 
-            checkbox.onChange(enableCheckbox.checked);
-            showCheckbox();
-        });
+            checkboxes[i].onChange(input.checked);
+            showCheckboxes();
+        }));
 
         content.querySelector(".js-ren-grid-colours-popup-reset").addEventListener("click", () => {
 
             reset();
-            showCheckbox();
+            showCheckboxes();
             colourRows.forEach(row => row.showColour());
         });
 
@@ -65,7 +68,7 @@ Ren.CreateGridColoursPopupWindow = (options) => {
         content.querySelector(".js-ren-grid-colours-popup-rows")
             .append(...colourRows.map(row => row.element));
 
-        showCheckbox();
+        showCheckboxes();
 
         contentContainer.appendChild(content);
     };

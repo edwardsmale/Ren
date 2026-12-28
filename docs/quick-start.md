@@ -923,7 +923,12 @@ Layout menu.  It's saved in the report settings as the grid's `showRowAndColumnH
 
 These can be set on a `<ren-grid>`, or from the grid's Layout menu, which saves them in the report
 settings:
-- `show-gridlines="false"` hides the lines between cells, and `gridline-colour` changes their colour.
+- `show-vertical-gridlines="false"` hides the lines between columns, and `show-horizontal-gridlines="false"`
+  those between rows, each with the grid's outer edges in that direction.  `show-gridlines="false"` does
+  both.  `gridline-colour` changes the lines' colour.
+- `show-heading-gridline="true"` has a line under the column headings, and across the top of any expand
+  buttons beside them, even with the others hidden, and `"false"` has none.  Simple column headings have
+  one unless it's `"false"`.
 - `alternate-row-backgrounds="#FFFFFF, #F4F4F4"` gives the rows two backgrounds in turn, either of
   which can be `none`.  Only the rows of the second-to-outermost grouping alternate (or the data
   rows, in a grid with no groupings), not those inside them.  In the report settings it's

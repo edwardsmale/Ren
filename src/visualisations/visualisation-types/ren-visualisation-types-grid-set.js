@@ -43,10 +43,14 @@ Ren.VisualisationTypes_GridSet = {
         headingRowHeight: "Number",
         totalsRowHeight: "Number",
 
-        // On unless false.  The colour is the theme's where it isn't set.  Like the alternate row
-        // backgrounds, not synchronised, so that each grid set has its own (see
-        // Ren.DataGridRowColours).
+        // On unless false, other than the line under the headings, which depends on the others
+        // unless set.  showGridlines is for both directions, where they aren't set.  The colour is
+        // the theme's where it isn't set.  Like the alternate row backgrounds, not synchronised, so
+        // that each grid set has its own (see Ren.DataGridRowColours).
         showGridlines: "Boolean",
+        showVerticalGridlines: "Boolean",
+        showHorizontalGridlines: "Boolean",
+        showHeadingGridline: "Boolean",
         gridlineColour: "String",
 
         // The backgrounds the rows of the second-to-outermost grouping alternate between,
@@ -172,6 +176,9 @@ Ren.VisualisationTypes_GridSet = {
 
         // Left out of the settings unless they have been set.
         "showGridlines",
+        "showVerticalGridlines",
+        "showHorizontalGridlines",
+        "showHeadingGridline",
         "gridlineColour",
         "alternateRowBackgrounds",
         "clickedRowBackground",

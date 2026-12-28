@@ -6,14 +6,38 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
 
     const { DataGridRowColours } = Ren;
 
+    const getGridlinesCheckbox = (label, qaClassName, propertyName, isChecked) => ({
+        label,
+        qaClassName,
+        isChecked: () => isChecked(visualisation),
+        onChange: (isNowChecked) =>
+            DataGridRowColours.setSettings(visualisation, { [propertyName]: isNowChecked })
+    });
+
+    const gridlinesCheckboxes = [
+        getGridlinesCheckbox(
+            "Vertical gridlines",
+            "qa-ren-gridlines-vertical",
+            "showVerticalGridlines",
+            DataGridRowColours.areVerticalGridlinesShown
+        ),
+        getGridlinesCheckbox(
+            "Horizontal gridlines",
+            "qa-ren-gridlines-horizontal",
+            "showHorizontalGridlines",
+            DataGridRowColours.areHorizontalGridlinesShown
+        ),
+        getGridlinesCheckbox(
+            "Line under column headings",
+            "qa-ren-gridlines-heading",
+            "showHeadingGridline",
+            DataGridRowColours.isHeadingGridlineShown
+        )
+    ];
+
     const openGridlinesPopup = () => Ren.CreateGridColoursPopupWindow({
         title: "Gridlines",
-        checkbox: {
-            label: "Show gridlines",
-            isChecked: () => DataGridRowColours.areGridlinesShown(visualisation),
-            onChange: (isChecked) =>
-                DataGridRowColours.setSettings(visualisation, { showGridlines: isChecked })
-        },
+        checkboxes: gridlinesCheckboxes,
         colours: [
             {
                 label: "Colour",
@@ -28,7 +52,9 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
             }
         ],
         reset: () => DataGridRowColours.setSettings(visualisation, {
-            showGridlines: true,
+            showVerticalGridlines: true,
+            showHorizontalGridlines: true,
+            showHeadingGridline: null,
             gridlineColour: null
         }),
         point: Ren.LastRightClickPosition
@@ -83,7 +109,7 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
         text: "Gridlines...",
         id: "layout-gridlines",
         opensWindow: true,
-        ticked: () => DataGridRowColours.areGridlinesShown(visualisation),
+        ticked: () => gridlinesCheckboxes.some(checkbox => checkbox.isChecked()),
         action: openGridlinesPopup
     });
 

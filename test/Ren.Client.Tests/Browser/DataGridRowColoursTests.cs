@@ -56,34 +56,159 @@ public class DataGridRowColoursTests : BrowserTest
         }
         """);
 
-    [TestMethod("the gridlines dialog hides the gridlines and sets their colour, which is saved")]
+    // The colours of the borders of a cell, as "top right bottom left", with "-" for the hidden.
+    private async Task<string> BordersAsync(string heading, int row) =>
+        await Page.Locator(await Ren.Report.CellSelectorAsync(heading, row)).First.EvaluateAsync<string>(
+            """
+            element => ["Top", "Right", "Bottom", "Left"].map(side => {
+                const style = getComputedStyle(element);
+                const isHidden = parseFloat(style[`border${side}Width`]) === 0 ||
+                    style[`border${side}Color`] === "rgba(0, 0, 0, 0)";
+                return isHidden ? "-" : style[`border${side}Color`].replace(/rgb|[() ]/g, "");
+            }).join(" ")
+            """);
+
+    private Task ExpectBordersAsync(string heading, int row, string expected) =>
+        Poll(() => BordersAsync(heading, row)).ToBe(expected);
+
+    [TestMethod("the gridlines dialog hides the lines in each direction and sets their colour, which is saved")]
     public async Task GridlinesDialog()
     {
         await Ren.OpenAsync(Fixture);
-        Task<string> BorderAsync() => CellStyleAsync("Name", 4, "borderLeftColor");
-        Task<string> TopAsync() => CellStyleAsync("Name", 4, "borderTopColor");
-        var original = await BorderAsync();
+        var original = await BordersAsync("Id", 4);
 
         await OpenDialogAsync("gridlines");
-        await Expect(Input("grid-colours-enable")).ToBeCheckedAsync();
+        await Expect(Input("gridlines-vertical")).ToBeCheckedAsync();
+        await Expect(Input("gridlines-horizontal")).ToBeCheckedAsync();
+        await Expect(Input("gridlines-heading")).ToBeCheckedAsync();
         await Input("gridline-colour").FillAsync("#010101");
-        await Poll(BorderAsync).ToBe(First);
-        await Poll(TopAsync).ToBe(First);
+        await ExpectBordersAsync("Id", 4, "1,1,1 - 1,1,1 1,1,1");
 
-        await Input("grid-colours-enable").UncheckAsync();
-        await Poll(BorderAsync).ToBe(Transparent);
-        await Poll(TopAsync).ToBe(Transparent);
+        await Input("gridlines-vertical").UncheckAsync();
+        await ExpectBordersAsync("Id", 4, "1,1,1 - 1,1,1 -");
+        await Input("gridlines-horizontal").UncheckAsync();
+        await ExpectBordersAsync("Id", 4, "- - - -");
+        await Expect(Input("gridlines-heading")).Not.ToBeCheckedAsync();
         await Expect(Input("gridline-colour")).ToBeDisabledAsync();
+
+        await Input("gridlines-vertical").CheckAsync();
+        await ExpectBordersAsync("Id", 4, "- - - 1,1,1");
         await CloseDialogAsync();
 
         await Ren.OpenWithSettingsAsync(Fixture, await Ren.SavedSettingsAsync());
-        await Poll(BorderAsync).ToBe(Transparent);
+        await ExpectBordersAsync("Id", 4, "- - - 1,1,1");
 
         await OpenDialogAsync("gridlines");
-        await Input("grid-colours-enable").CheckAsync();
-        await Poll(BorderAsync).ToBe(First);
-        await Input("gridline-colour-clear").ClickAsync();
-        await Poll(BorderAsync).ToBe(original);
+        await Page.Locator(".qa-ren-grid-colours-reset").ClickAsync();
+        await ExpectBordersAsync("Id", 4, original);
+    }
+
+    // With and without the strips of headings, and with simple column headings.
+    [TestMethod("with no gridlines the grid has no edges, and can have a line under its headings only")]
+    [DataRow(Fixture, "{}")]
+    [DataRow(Fixture, "{ showRowAndColumnHeadings: false }")]
+    [DataRow("simple-column-headings.html", "{}")]
+    [DataRow(GroupedFixture, "{ showRowAndColumnHeadings: false }")]
+    public async Task HeadingGridline(string fixture, string settings)
+    {
+        await Ren.OpenAsync(fixture);
+        await SetSettingsAsync(settings);
+        await SetSettingsAsync("{ showGridlines: false, showHeadingGridline: false }");
+        await LeaveGridAsync();
+
+        async Task ExpectNoneAsync(int firstRow)
+        {
+            // Every cell shown, by row, but for the line above the totals.
+            await Poll(() => Page.EvaluateAsync<string>(
+                """
+                firstRow => Array.from(document.querySelectorAll(
+                    ".ren-data-grid__cell, .ren-data-grid__group-ctrls"))
+                    .filter(cell => cell.offsetWidth && cell.offsetTop >= 0)
+                    .filter(cell => firstRow === 0 || !cell.classList.contains("ren-r-0"))
+                    .flatMap(cell => ["Top", "Right", "Bottom", "Left"].filter(side => {
+                        const style = getComputedStyle(cell);
+                        return parseFloat(style[`border${side}Width`]) &&
+                            style[`border${side}Color`] !== "rgba(0, 0, 0, 0)" &&
+                            !(side === "Top" && style[`border${side}Color`] === "rgb(187, 187, 187)");
+                    }).map(side => cell.className + " " + side)).join("; ")
+                """, firstRow)).ToBe("");
+        }
+
+        // Whether the bottom pixel of a heading is its own, rather than the row's beneath it.
+        async Task ExpectHeadingOnTopAsync() => Expect(
+            await Page.Locator(await Ren.Report.CellSelectorAsync("Name", 1)).First.EvaluateAsync<bool>(
+                """
+                heading => {
+                    const { left, bottom } = heading.getBoundingClientRect();
+                    return heading.contains(document.elementFromPoint(left + 20, bottom - 0.5));
+                }
+                """)).ToBe(true);
+
+        await ExpectNoneAsync(0);
+        await ExpectHeadingOnTopAsync();
+
+        await SetSettingsAsync("{ showHeadingGridline: true, gridlineColour: '#010101' }");
+        await ExpectBordersAsync("Id", 1, "- - 1,1,1 -");
+        await ExpectBordersAsync("Name", 1, "- - 1,1,1 -");
+        await ExpectNoneAsync(1);
+        await ExpectHeadingOnTopAsync();
+
+        // Even a see-through border between the columns would leave gaps in the line.
+        Expect(await CellStyleAsync("Name", 1, "borderLeftWidth")).ToBe("0px");
+        Expect(await CellStyleAsync("Name", 1, "borderRightWidth")).ToBe("0px");
+
+        // Simple column headings have a line unless it is turned off.
+        await SetSettingsAsync("{ showHeadingGridline: null, gridlineColour: null }");
+        var isSimple = fixture.StartsWith("simple");
+        await ExpectBordersAsync("Name", 1, isSimple ? "- - 227,230,238 -" : "- - - -");
+        if (isSimple) await ExpectHeadingOnTopAsync();
+    }
+
+    [TestMethod("the line under the headings goes across the top of the groups' expand buttons too")]
+    [DataRow("true", "rgb(1, 1, 1)")]
+    [DataRow("false", Transparent)]
+    public async Task HeadingGridlineBesideGroups(string isShown, string expected)
+    {
+        await Ren.OpenAsync(GroupedFixture);
+
+        foreach (var isHorizontalShown in new[] { "true", "false" })
+        {
+            await SetSettingsAsync(
+                "{ showRowAndColumnHeadings: false, showVerticalGridlines: false, gridlineColour: '#010101', " +
+                $"showHorizontalGridlines: {isHorizontalShown}, showHeadingGridline: {isShown} }}");
+
+            // The bottom border of what is on top above the first group's button, level with the
+            // bottom of the headings.
+            await Poll(() => Page.EvaluateAsync<string>(
+                """
+                () => {
+                    const { bottom } = Array.from(document.querySelectorAll(".ren-data-grid__cell.ren-h.ren-r-0"))
+                        .find(heading => heading.offsetWidth)
+                        .getBoundingClientRect();
+                    const { left } = document.querySelector(".ren-data-grid__group-ctrls")
+                        .getBoundingClientRect();
+                    const element = document.elementFromPoint(left + 5, bottom - 0.5);
+                    return element.className + " " + getComputedStyle(element).borderBottomColor;
+                }
+                """)).ToBe("ren-data-grid__frozen-top-left-section " + expected);
+        }
+    }
+
+    [TestMethod("columns can still be resized with their gridlines hidden")]
+    public async Task ResizeWithoutGridlines()
+    {
+        await Ren.OpenAsync(Fixture);
+        await SetSettingsAsync("{ showVerticalGridlines: false }");
+        await ExpectBordersAsync("Id", 4, "232,232,232 - 232,232,232 -");
+
+        var cell = Page.Locator(await Ren.Report.CellSelectorAsync("Id", 4)).First;
+        var box = (await cell.BoundingBoxAsync())!;
+        await Page.Mouse.MoveAsync(box.X + box.Width, box.Y + 5);
+        await Page.Mouse.DownAsync();
+        await Page.Mouse.MoveAsync(box.X + box.Width + 3, box.Y + 5);
+        await Page.Mouse.MoveAsync(box.X + box.Width + 40, box.Y + 5, new() { Steps = 10 });
+        await Page.Mouse.UpAsync();
+        await Poll(async () => (await cell.BoundingBoxAsync())!.Width > box.Width + 30).ToBe(true);
     }
 
     [TestMethod("data rows alternate where there are no groupings, and either colour can be unset")]

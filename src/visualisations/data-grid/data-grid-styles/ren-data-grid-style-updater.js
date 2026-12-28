@@ -133,6 +133,13 @@ Ren.DataGridStyleUpdater = (
 
         styles.push(`.ren-data-grid__row-heading { width: ${rowHeadingWidth}px }`);
 
+        const { DataGridRowColours } = Ren;
+
+        const headingRowBorderColours = [
+            DataGridRowColours.areHorizontalGridlinesShown(visualisation),
+            DataGridRowColours.areVerticalGridlinesShown(visualisation)
+        ].map(isShown => isShown ? headingRowBorderColour : "transparent").join(" ");
+
         for (let i = 0; i < tabularData.HeadingCount; i++) {
 
             styles.push(`.ren-data-grid__row-heading.ren-r-${i}::before { content: '${i}'; color: transparent }`);
@@ -141,9 +148,14 @@ Ren.DataGridStyleUpdater = (
             if (!gridState.showRowAndColumnHeadings &&
                 !Ren.DataGridSimpleHeadings.isEnabled(visualisation)) {
 
-                styles.push(`.ren-data-grid__cell.ren-r-${i} { background-color: ${headingRowBackground}!important; border-color: ${headingRowBorderColour} }`);
+                styles.push(`.ren-data-grid__cell.ren-r-${i} { background-color: ${headingRowBackground}!important; border-color: ${headingRowBorderColours} }`);
             }
         }
+
+        Ren.ArrayUtils.pushAll(
+            styles,
+            DataGridRowColours.getHeadingGridlineStyles(visualisation, tabularData.HeadingCount - 1)
+        );
 
         // A copy, as the renderer caches the array it returns and the totals row is added to it.
         const rowIndexesIncHeadings = getRowIndexesIncHeadingsInView().slice();
@@ -385,6 +397,11 @@ Ren.DataGridStyleUpdater = (
         styles.push(`.ren-r-${lastR} { ${lastRowBorder}}`);
         styles.push(`.ren-r-${lastR} .ren-data-grid__cell{height: ${rowHeight}px}`);
 
+        Ren.ArrayUtils.pushAll(
+            styles,
+            DataGridRowColours.getBottomEdgeStyles(visualisation, lastR)
+        );
+
         // Totals row.
 
         // There is an intermediate state during initialisation when the datagrid has no groupings
@@ -442,7 +459,12 @@ Ren.DataGridStyleUpdater = (
                 "content: ''; position: absolute; box-sizing: border-box; " +
                 "top: -1px; left: calc(100% + 1px); height: calc(100% + 2px); " +
                 "width: " + groupCtrlsWidth + "px; " +
-                totalsRowStyles + " }"
+                totalsRowStyles +
+                (totalsRowIndexIncHeadings === lastR &&
+                    !DataGridRowColours.areHorizontalGridlinesShown(visualisation)
+                    ? "; border-bottom-color: transparent"
+                    : "") +
+                " }"
             );
         }
 
@@ -535,6 +557,11 @@ Ren.DataGridStyleUpdater = (
         // Last column.
         const lastColumnBorder = borderStyleProvider.lastColumnBorder();
         styles.push(".ren-c-" + lastColumnIndex + "{" + lastColumnBorder + "}");
+
+        Ren.ArrayUtils.pushAll(
+            styles,
+            Ren.DataGridRowColours.getRightEdgeStyles(visualisation, lastColumnIndex)
+        );
 
         Ren.ArrayUtils.pushAll(styles, Ren.DataGridSimpleHeadings.getStyles(visualisation));
         Ren.ArrayUtils.pushAll(styles, Ren.DataGridFonts.getStyles(visualisation));
