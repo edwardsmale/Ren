@@ -2,7 +2,7 @@
 {
     position: absolute;
     user-select: none;
-    min-width: 142px; /* Prevent links disappearing off the side when the datagrid is narrow. */
+    min-width: 160px; /* Prevent links disappearing off the side when the datagrid is narrow. */
 }
 
 .ren-data-grid__quick-links a
@@ -16,6 +16,7 @@
     text-decoration-color: #225544;
     font-size: 0.75rem;
     font-family: var(--ren-data-grid-font-family, Arial);
+    line-height: 0.875rem;
     text-decoration: none;
     cursor: pointer;
 
@@ -44,11 +45,39 @@
     white-space: nowrap;
 }
 
+// The cog opening the grid's settings window, left of the links and as faint as Export Data.
+.ren-data-grid__settings-button
+{
+    position: absolute;
+    top: -1rem;
+    right: 8.875rem;
+    display: flex;
+    align-items: center;
+    height: 0.875rem; // The links' line height, so that the cog is level with their text.
+    padding: 0 2px;
+    border: none;
+    background: none;
+    color: #225544;
+    cursor: pointer;
+    opacity: 0.75;
+
+    &:hover
+    {
+        opacity: 1;
+    }
+}
+
+.ren-data-grid__settings-icon
+{
+    display: block;
+    fill: currentColor;
+}
+
 /* The link is only shown while a Find window 'Filter Rows' filter is in effect.  The selectors are
    qualified with the container so that they outweigh a quick link's display and colour. */
 .ren-data-grid__quick-links a.ren-data-grid__remove-row-filter-link
 {
-    right: 9.1rem;
+    right: 10.25rem;
     display: none;
     white-space: nowrap;
     color: #CC2277!important;

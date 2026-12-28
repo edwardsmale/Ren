@@ -1,6 +1,6 @@
 /**
- * Adds the 'Remove Row Filter', 'Show/Hide Columns' and 'Export Data' links to the top right of the
- * datagrid.
+ * Adds the 'Remove Row Filter' link, the cog opening the grid's settings, and the 'Show/Hide
+ * Columns' and 'Export Data' links to the top right of the datagrid.
  */
 Ren.AddDataGridQuickLinks = (
     gridSetGuid,
@@ -10,7 +10,8 @@ Ren.AddDataGridQuickLinks = (
     container,
     visualisation,
     dataGridCellSelection,
-    dataGroupingSettings) => {
+    dataGroupingSettings,
+    settingsButton) => {
 
     const dataGridQuickLinks = Ren.HtmlUtils.create("div")
         ._addClass(
@@ -47,6 +48,8 @@ Ren.AddDataGridQuickLinks = (
             "ren-data-grid__remove-row-filter-link--visible",
             hasFilterRows
         );
+
+        updateQuickLinksPosition();
     };
 
     removeRowFilterLink.addEventListener("click", () => {
@@ -94,7 +97,7 @@ Ren.AddDataGridQuickLinks = (
         showOrHideRemoveRowFilterLink();
     });
 
-    showOrHideRemoveRowFilterLink();
+    dataGridQuickLinks.appendChild(settingsButton);
 
     const showHideColumnsLink = Ren.HtmlUtils.create("a")
         ._addClass(
@@ -144,7 +147,7 @@ Ren.AddDataGridQuickLinks = (
 
         if (!visualisation || !visualisation.isWebReportBased) {
 
-            left = Math.min(dimensions.dataGridWidth, container.clientWidth) - 134;
+            left = Math.min(dimensions.dataGridWidth, container.clientWidth) - 152;
         }
         else {
 
@@ -152,8 +155,17 @@ Ren.AddDataGridQuickLinks = (
 
             // In this case, the 'convert to popup' button is visible.
             left = Math.min(dimensions.dataGridWidth, container.clientWidth) -
-                138 -
+                156 -
                 convertToPopupButtonWidth;
+        }
+
+        // On a narrow grid the 'Remove Row Filter' link, which sticks out to the left, would go
+        // beneath the variation links or off the page, so the links move right to fit it.
+        if (removeRowFilterLink.offsetWidth) {
+
+            const variationLinks = container.querySelector(".ren-data-grid__variation-links");
+
+            left = Math.max(left, (variationLinks?.offsetWidth || 0) - removeRowFilterLink.offsetLeft);
         }
 
         // Kept within the container, which in a popup would otherwise scroll sideways to show the
@@ -203,7 +215,9 @@ Ren.AddDataGridQuickLinks = (
         // Popup content may be scaled.
         const scale = parentRect.width / parent.offsetWidth || 1;
         const parentBorderRight = parent.offsetWidth - parent.clientLeft - parent.clientWidth;
-        const linksLeft = dataGridQuickLinks.getBoundingClientRect().left;
+        const linksLeft = removeRowFilterLink.offsetWidth
+            ? removeRowFilterLink.getBoundingClientRect().left
+            : dataGridQuickLinks.getBoundingClientRect().left;
 
         // The button's right edge sits 4px inside the links' (empty) left end.
         const right = (parentRect.right - linksLeft) / scale - parentBorderRight - 4;
@@ -215,4 +229,6 @@ Ren.AddDataGridQuickLinks = (
 
         if (guid === dataGridGuid) updateQuickLinksPosition();
     });
+
+    showOrHideRemoveRowFilterLink();
 };

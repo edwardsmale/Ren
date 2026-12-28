@@ -101,6 +101,8 @@ Ren.ContextMenuItemSorter = () => {
             CELL_MENU_SECTIONS_SLOT, "Search", "Word Cloud",
             "Columns", "Create", "Data", "Sort", "Filter", "Group", "Aggregation",
             "Functions", "Layout",
+            // The Layout menu's own, which a grid's settings window shows as a menu of their own.
+            "Features", "Headings", "Rows", "Lines and colours", "Behaviour",
             // A chart: the series clicked, then what it plots and which series it draws, then the
             // dates every series is drawn along, then how the whole of it looks.
             "Y-Axis", "X-Axis", "Axis Label", "Series", "Chart data", "Dates",

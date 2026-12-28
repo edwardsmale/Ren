@@ -12,33 +12,21 @@ Ren.ContextMenuItems_TotalsRow = (dataGroupingSettings) => {
             dataGroupingSettings.sortFilterGroup.setTotalsRowPosition(position);
         };
 
+        const getPositionMenuItem = (text, position) => ({
+            text,
+            ticked: () => dataGroupingSettings.totalsRow.position === position,
+            action: () => setTotalsRowPosition(position)
+        });
+
+        const { Top, TopFixed, Bottom, BottomFixed, None } = Ren.DataGridTotalsRowPositionEnum;
+
         return [
-            {
-                text: "Top",
-                actionParameters: [Ren.DataGridTotalsRowPositionEnum.Top],
-                action: setTotalsRowPosition
-            },
-            {
-                text: "Top - Fixed",
-                actionParameters: [Ren.DataGridTotalsRowPositionEnum.TopFixed],
-                action: setTotalsRowPosition
-            },
-            {
-                text: "Bottom",
-                actionParameters: [Ren.DataGridTotalsRowPositionEnum.Bottom],
-                action: setTotalsRowPosition
-            },
-            {
-                text: "Bottom - Fixed",
-                actionParameters: [Ren.DataGridTotalsRowPositionEnum.BottomFixed],
-                action: setTotalsRowPosition
-            },
-            Ren.MENU_SEPARATOR,
-            {
-                text: "None",
-                actionParameters: [Ren.DataGridTotalsRowPositionEnum.None],
-                action: setTotalsRowPosition
-            }
+            getPositionMenuItem("Top", Top),
+            getPositionMenuItem("Top - Fixed", TopFixed),
+            getPositionMenuItem("Bottom", Bottom),
+            getPositionMenuItem("Bottom - Fixed", BottomFixed),
+            Ren.MENU_OPTION_GROUP_SEPARATOR,
+            getPositionMenuItem("None", None)
         ];
     };
 

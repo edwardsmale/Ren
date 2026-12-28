@@ -1089,7 +1089,15 @@ Ren.CreateDataGrid = (
         container,
         visualisation,
         dataGridCellSelection,
-        dataGroupingSettings
+        dataGroupingSettings,
+        Ren.DataGridSettingsWindow.createButton({
+            visualisation,
+            dataTabIndex,
+            element: dataGridSections.dataGrid,
+            contextMenuItems,
+            dataGroupingSettings,
+            gridState
+        })
     );
 
     Ren.QA.init(dataGroupingSettings, dataGridCellSelection);

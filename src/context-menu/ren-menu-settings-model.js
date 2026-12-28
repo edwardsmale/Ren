@@ -27,6 +27,8 @@
  *   - Items ending in an ellipsis open something.  Each is probed (see Ren.MenuItemProbe) to find
  *     out what: a number or text editor becomes a field holding the number or text, and anything
  *     else a button opening it.
+ *     An item with a tick that opens a window, rather than switching what is ticked, has
+ *     opensWindow, and is treated the same way.
  *   - A submenu becomes a group headed by its text, unless it comes to a single control, which
  *     then stands for it, a choice taking the submenu's text as its label.
  *   - A submenu too big to lay out as controls (more than MAX_INLINE_CONTROLS of them), such as a
@@ -151,7 +153,7 @@ Ren.MenuSettingsModel = (() => {
     const isSeparator = (item) => item === Ren.MENU_SEPARATOR || item.text === "-";
 
     const isTickable = (item) =>
-        item.ticked !== undefined && item.ticked !== null && !!item.action;
+        item.ticked !== undefined && item.ticked !== null && !!item.action && !item.opensWindow;
 
     const firstWord = (text) => text.split(/\s+/)[0].toLowerCase();
 

@@ -82,6 +82,7 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
     const getGridlinesMenuItem = () => ({
         text: "Gridlines...",
         id: "layout-gridlines",
+        opensWindow: true,
         ticked: () => DataGridRowColours.areGridlinesShown(visualisation),
         action: openGridlinesPopup
     });
@@ -89,6 +90,7 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
     const getAlternateBackgroundsMenuItem = () => ({
         text: "Alternate row backgrounds...",
         id: "layout-alternate-row-backgrounds",
+        opensWindow: true,
         ticked: () => {
 
             const { first, second } = DataGridRowColours.getAlternateBackgrounds(visualisation);
@@ -101,6 +103,7 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
     const getHighlightClickedRowMenuItem = () => ({
         text: "Clicked row...",
         id: "layout-highlight-clicked-row",
+        opensWindow: true,
         ticked: () => !!DataGridRowColours.getClickedRowBackground(visualisation),
         action: openClickedRowPopup
     });

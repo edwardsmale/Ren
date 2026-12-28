@@ -518,6 +518,7 @@ Ren.ContextMenuItems = (
                 {
                     text: "Totals row",
                     id: "layout-totals-row",
+                    isChoice: true,
                     submenu: totalsRowMenuItems.getMenuItems()
                 },
                 dataGridPagingMenuItems.getMenuItem()

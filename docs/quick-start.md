@@ -934,6 +934,12 @@ settings:
 Anything else that colours a cell, such as the selection or a style function, shows over the row
 backgrounds, and the hovered row's highlight shows over the alternate ones.
 
+### The grid settings window
+
+The cog beside a grid's Columns link opens a window with the settings on its Layout menu.  Reset puts
+them back as they were when the window was opened.  The cog is hidden with the other quick links by
+`quick-links="false"`.
+
 ### Selecting cells
 
 Clicking a cell selects it.  With `select-clicked-cell="false"` on a `<ren-grid>`, or "Select clicked
