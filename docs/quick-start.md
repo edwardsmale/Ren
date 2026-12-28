@@ -934,6 +934,12 @@ settings:
 Anything else that colours a cell, such as the selection or a style function, shows over the row
 backgrounds, and the hovered row's highlight shows over the alternate ones.
 
+### Selecting cells
+
+Clicking a cell selects it.  With `select-clicked-cell="false"` on a `<ren-grid>`, or "Select clicked
+cell" turned off on the grid's Layout menu, it only clears the selection.  Dragging still selects
+cells, as do Ctrl- and Shift-clicking, and right-clicking a cell, which its menu needs.
+
 ### Simple column headings
 
 `simple-column-headings="true"` on a `<ren-grid>` makes its column headings plain text over a line,

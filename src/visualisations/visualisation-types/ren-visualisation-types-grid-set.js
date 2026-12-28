@@ -56,6 +56,9 @@ Ren.VisualisationTypes_GridSet = {
         // Highlights the row last clicked, where it is set.
         clickedRowBackground: "String",
 
+        // On unless false, when clicking a cell only clears the selection.  Dragging still selects.
+        selectClickedCell: "Boolean",
+
         // Previews function editor code for the row of the cell the editor was opened from (see
         // Ren.FunctionEditorAutoPreview).  Undefined, the default, is on until a preview is slow.
         autoPreviewEnabled: "Boolean",
@@ -166,6 +169,7 @@ Ren.VisualisationTypes_GridSet = {
         "gridlineColour",
         "alternateRowBackgrounds",
         "clickedRowBackground",
+        "selectClickedCell",
 
         // Left out of the settings unless the grid set's bottom edge has been dragged.
         "resizedMaxHeight",

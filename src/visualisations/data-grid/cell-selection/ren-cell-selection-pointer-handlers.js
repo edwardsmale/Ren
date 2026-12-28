@@ -24,9 +24,19 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
     const isHeaderCell = (elem) =>
         elem.closest(".ren-data-grid__cell")?.classList?.contains("ren-h");
 
-    // Whether the cell the mouse was pressed on was the only one selected, so that releasing it
-    // there deselects it, rather than selecting it again.  A drag from it still selects.
-    let isPressOnOnlySelectedCell = false;
+    // Whether releasing the mouse on the cell it was pressed on leaves nothing selected, as that
+    // cell was the only one selected, or clicking cells doesn't select them.  A drag from it still
+    // selects.
+    let isClickDeselecting = false;
+
+    // The cell the mouse was pressed on where clicking cells doesn't select them, until it is
+    // dragged to another.  Otherwise null.
+    let pressedCell = null;
+
+    /**
+     * Gets a value indicating whether clicking a cell selects it, as it does unless turned off.
+     */
+    const isSelectingClickedCell = () => visualisation.selectClickedCell !== false;
 
     /**
      * Gets a value indicating whether a rect's start and end are both the given cell.
@@ -192,7 +202,8 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
 
         const clickedCell = cellParser.toCell(this);
 
-        isPressOnOnlySelectedCell = false;
+        isClickDeselecting = false;
+        pressedCell = null;
 
         if (e.shiftKey && !e.ctrlKey) {
 
@@ -247,15 +258,21 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
         }
         else {
 
-            if (!isHeaderCell(e.target)) {
-                isPressOnOnlySelectedCell = isOnlySelectedCell(clickedCell);
+            const selectionType = isHeaderCell(e.target) ? "column" : "cell";
+
+            if (selectionType === "cell") {
+
+                isClickDeselecting = !isSelectingClickedCell() || isOnlySelectedCell(clickedCell);
+
+                if (!isSelectingClickedCell()) pressedCell = clickedCell;
             }
 
             selection.clearSelectedRects();
 
-            const selectionType = isHeaderCell(e.target) ? "column" : "cell";
+            selection.dragRect(pressedCell
+                ? null
+                : { startCell: clickedCell, endCell: clickedCell, selectionType });
 
-            selection.dragRect({ startCell: clickedCell, endCell: clickedCell, selectionType });
             selection.focussedCell(clickedCell);
             selection.selectionType(selectionType);
         }
@@ -274,6 +291,21 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
         if (!selection.isMouseDown()) return;
 
         if (e.target.classList.contains("js-ren-context-menu-button")) return; // down arrow buttons
+
+        if (pressedCell) {
+
+            const { x, y } = cellParser.toCell(cellElement);
+
+            if (x === pressedCell.x && y === pressedCell.y) return;
+
+            selection.dragRect({
+                startCell: pressedCell,
+                endCell: pressedCell,
+                selectionType: "cell"
+            });
+
+            pressedCell = null;
+        }
 
         const dragRect = selection.dragRect();
 
@@ -307,15 +339,16 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
 
         e.preventDefault();
 
+        pressedCell = null;
+
         if (!selection.dragRect()) return;
         if (!selection.dragRectExtent()) return;
 
         const dragRect = selection.dragRect();
 
-        // Clicking the only selected cell deselects it, leaving nothing selected.
-        if (isPressOnOnlySelectedCell && isRectOfCell(dragRect, dragRect.startCell)) {
+        if (isClickDeselecting && isRectOfCell(dragRect, dragRect.startCell)) {
 
-            isPressOnOnlySelectedCell = false;
+            isClickDeselecting = false;
 
             selection.clearDragRect();
             selection.isMouseDown(false);
@@ -324,7 +357,7 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
             return;
         }
 
-        isPressOnOnlySelectedCell = false;
+        isClickDeselecting = false;
 
         const dragRectExtent = selection.dragRectExtent();
 
@@ -624,6 +657,8 @@ Ren.DataGridCellSelection_PointerHandlers = (parts, updateUI) => {
      * pointer, so that it also serves a mouse leaving the grid mid-drag.
      */
     const finalizeDragOnMouseUp = (e) => {
+
+        pressedCell = null;
 
         const dragType = selection.dragRectSelectionType();
 

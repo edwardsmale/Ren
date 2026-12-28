@@ -18,6 +18,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the `showGridlines` and `gridlineColour` grid settings, and "Gridlines..." on a grid's Layout menu.
 - Add the `alternateRowBackgrounds` grid setting, and "Alternate row backgrounds..." on a grid's Layout menu, for the rows of the second-to-outermost grouping.
 - Add the `clickedRowBackground` grid setting, and "Highlight clicked row..." on a grid's Layout menu.
+- Add the `selectClickedCell` grid setting, and "Select clicked cell" on a grid's Layout menu, to turn off selecting a cell by clicking it.
 - Add an opacity slider and box to the colour picker, which gives a see-through colour as `#rrggbbaa`.
 - Keep the colour picker from opening off the bottom or right of the screen.
 - Fix the buttons sticking out of the bottom of the cell and heading settings windows.

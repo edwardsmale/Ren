@@ -360,6 +360,7 @@ Ren.DataGrid_ExtractGroup = (() => {
             gridlineColour: visualisation.gridlineColour,
             alternateRowBackgrounds: visualisation.alternateRowBackgrounds,
             clickedRowBackground: visualisation.clickedRowBackground,
+            selectClickedCell: visualisation.selectClickedCell,
             settingsNonSerializable: true,
             style: Ren.DataGridTheme.getOwnThemeStyle(visualisation)
         });

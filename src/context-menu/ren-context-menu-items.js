@@ -88,6 +88,8 @@ Ren.ContextMenuItems = (
         Ren.ContextMenuItems_DataGridSimpleColumnHeadings(visualisation);
     const dataGridRowAndColumnHeadingsMenuItems =
         Ren.ContextMenuItems_DataGridRowAndColumnHeadings(visualisation);
+    const dataGridSelectClickedCellMenuItems =
+        Ren.ContextMenuItems_DataGridSelectClickedCell(visualisation);
     const dataGridHighlightHoveredRowMenuItems =
         Ren.ContextMenuItems_DataGridHighlightHoveredRow(visualisation);
     const dataGridRowColoursMenuItems = Ren.ContextMenuItems_DataGridRowColours(visualisation);
@@ -514,6 +516,7 @@ Ren.ContextMenuItems = (
             Ren.MENU_SEPARATOR,
 
             // How the grid behaves.
+            dataGridSelectClickedCellMenuItems.getMenuItem(),
             dataGridPagingMenuItems.getMenuItem(),
             dataGridScrollToBottomMenuItems.getMenuItem(),
             dataGridAutoPreviewMenuItems.getMenuItem()
