@@ -363,6 +363,10 @@ Ren.GridState = (
     const hasHeadingSymbols = () =>
         visualisation.showColumnHeaderDownArrows || Ren.DataGridSimpleHeadings.isEnabled(visualisation);
 
+    // Limit initial width to 200px; allow the last column to be wider.
+    const getMaxInitialWidth = (columnIndex, lastVisibleColumnIndex) =>
+        columnIndex < lastVisibleColumnIndex ? 200 : 800;
+
     /**
      * Sets the column widths for all columns.
      */
@@ -386,8 +390,7 @@ Ren.GridState = (
             // Set width each column would have if the text were not truncated.
             fullColumnWidths[columnIndex] = columnWidths[columnIndex];
 
-            // Limit initial width to 200px; allow the last column to be wider.
-            const maxWidth = columnIndex < lastVisibleColumnIndex ? 200 : 800;
+            const maxWidth = getMaxInitialWidth(columnIndex, lastVisibleColumnIndex);
             columnWidths[columnIndex] = Math.min(columnWidths[columnIndex], maxWidth);
 
             // Set unhidden column width before hiding the column.
@@ -421,26 +424,56 @@ Ren.GridState = (
     const hasColumnWidthChanged = (columnIndex) => columnWidths[columnIndex] !== unhiddenColumnWidths[columnIndex];
 
     /**
-     * Sets the column widths afresh, such as for a new font, other than those of columns that have
-     * been resized or are hidden.
+     * Notes the column widths as they are now, returning a function that puts them back.
      */
-    const refitColumnWidths = () => {
+    const keepColumnWidths = () => {
 
-        const previousColumnWidths = columnWidths.slice();
-        const previousUnhiddenColumnWidths = unhiddenColumnWidths.slice();
-        const hasChanged = columnWidths.map((_, columnIndex) => hasColumnWidthChanged(columnIndex));
+        const keptColumnWidths = columnWidths.slice();
+        const keptUnhiddenColumnWidths = unhiddenColumnWidths.slice();
 
-        resetColumnWidths();
+        return () => {
+
+            // The arrays themselves are shared.
+            keptColumnWidths.forEach((width, i) => { columnWidths[i] = width; });
+            keptUnhiddenColumnWidths.forEach((width, i) => { unhiddenColumnWidths[i] = width; });
+
+            notifyColumnWidthChanged();
+        };
+    };
+
+    /**
+     * Widens or narrows the columns by as much as a new font needs, given how to measure the text
+     * in the font before and the new one (see Ren.DataGridTextMetrics), other than those that have
+     * been resized or are hidden.  They aren't fitted afresh, as that would also change them for
+     * values that weren't there when they were first fitted, such as totals.
+     */
+    const refitColumnWidths = (previousTextMetrics, textMetrics) => {
+
+        const lastVisibleColumnIndex = getLastVisibleColumnIndex();
 
         for (let columnIndex = 0; columnIndex < tabularData.ColumnCount; columnIndex++) {
 
-            if (!isColumnVisible(columnIndex)) {
-                unhiddenColumnWidths[columnIndex] = previousUnhiddenColumnWidths[columnIndex];
-            }
-            else if (hasChanged[columnIndex]) {
+            const measure = (metrics) => Math.round(Ren.TextMeasurement.calculateColumnWidth(
+                tabularData,
+                dataGroupingSettings,
+                columnIndex,
+                hasHeadingSymbols(),
+                metrics
+            ));
 
-                columnWidths[columnIndex] = previousColumnWidths[columnIndex];
-            }
+            const fullWidth = measure(textMetrics);
+
+            fullColumnWidths[columnIndex] = fullWidth;
+
+            if (hasColumnWidthChanged(columnIndex) || !isColumnVisible(columnIndex)) continue;
+
+            const maxWidth = getMaxInitialWidth(columnIndex, lastVisibleColumnIndex);
+
+            const difference = Math.min(fullWidth, maxWidth) -
+                Math.min(measure(previousTextMetrics), maxWidth);
+
+            columnWidths[columnIndex] = Math.max(1, columnWidths[columnIndex] + difference);
+            unhiddenColumnWidths[columnIndex] = columnWidths[columnIndex];
         }
 
         notifyColumnWidthChanged();
@@ -459,6 +492,7 @@ Ren.GridState = (
         visualisationGuid,
         dataSourceUri,
         tabularDataGuid,
+        keepColumnWidths,
         refitColumnWidths,
         resetColumnWidths,
         measureColumns,

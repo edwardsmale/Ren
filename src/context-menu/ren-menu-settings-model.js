@@ -11,7 +11,7 @@
  *   { type: "number", label, title, key, value, min, max, step, unit, showSlider,
  *     applyOnEnterOnly, onChange, onCommit }
  *   { type: "text", label, title, key, value, onApply }
- *   { type: "button", label, title, key, item }
+ *   { type: "button", label, buttonText, title, key, item }
  *   { type: "menu", label, title, key, value, getMenuItems }
  * where key identifies a node from one build to the next, and item is the menu item to run.
  *
@@ -28,7 +28,8 @@
  *     out what: a number or text editor becomes a field holding the number or text, and anything
  *     else a button opening it.
  *     An item with a tick that opens a window, rather than switching what is ticked, has
- *     opensWindow, and is treated the same way.
+ *     opensWindow, and is treated the same way.  Its button has the item's text, or its
+ *     buttonText where it has one, with the item's text as the label beside it.
  *   - A submenu becomes a group headed by its text, unless it comes to a single control, which
  *     then stands for it, a choice taking the submenu's text as its label.
  *   - A submenu too big to lay out as controls (more than MAX_INLINE_CONTROLS of them), such as a
@@ -54,6 +55,9 @@
  * A submenu with isChoiceLed, whose first run is a choice and whose other items are settings for
  * what it chooses, is that choice, labelled with the submenu's text, with those settings as its
  * children.  It's a control, so it keeps its place as they come and go.
+ *
+ * A submenu with isMenu is a menu too however few options it has, such as one whose options are
+ * previewed as they are hovered.
  *
  * options.includeHidden keeps the items the menu hides for now, marked isHidden, so that a form
  * built again after a change has the same controls, only some of them unavailable.  An item with
@@ -319,6 +323,10 @@ Ren.MenuSettingsModel = (() => {
                 value: details.initialText || "",
                 onApply: details.onApply
             };
+        }
+
+        if (item.buttonText) {
+            return { type: "button", label, buttonText: item.buttonText, title, key, item };
         }
 
         return { type: "button", label: label + "…", title, key, item };
@@ -685,7 +693,7 @@ Ren.MenuSettingsModel = (() => {
                     };
                 }
 
-                if (countControls(nodes) > MAX_INLINE_CONTROLS) {
+                if (item.isMenu || countControls(nodes) > MAX_INLINE_CONTROLS) {
 
                     const node = createMenuNode(item, label, title, key, nodes);
 

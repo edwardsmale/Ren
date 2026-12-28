@@ -194,6 +194,12 @@ Ren.DataGridStyleUpdater = (
 
         const lightChildRowForeground = groupColourProvider.lightChildRowForeground();
 
+        // The rows inside groups have text colours of their own, rather than the one set for cells.
+        const unsetSelectedColour =
+            Ren.DataGridFonts.getProperty(visualisation, "cell", "color") !== null
+                ? ";--ren-selected-cell-colour:initial"
+                : "";
+
         let cachedDataRowStyles = null;
 
         const alternateBackgrounds =
@@ -319,7 +325,8 @@ Ren.DataGridStyleUpdater = (
                             ".ren-data-grid__cell.ren-r-" + r + "{" +
                             "padding-left:" + groupLevelPadding[group.groupLevel] + ";" +
                             "background-color:" + groupBackgroundColours[group.groupLevel] + ";" +
-                            "color:" + getTextColour(groupForegroundColours[group.groupLevel]) + "}"
+                            "color:" + getTextColour(groupForegroundColours[group.groupLevel]) +
+                            unsetSelectedColour + "}"
                         );
 
                         addInnerClickedRowStyles(r, groupBackgroundColours[group.groupLevel]);
@@ -360,7 +367,7 @@ Ren.DataGridStyleUpdater = (
                                 ";color:" + getTextColour(lightChildRowForeground);
                         }
 
-                        cachedDataRowStyles += "}";
+                        cachedDataRowStyles += unsetSelectedColour + "}";
                     }
 
                     styles.push(".ren-data-grid__cell.ren-r-" + r + cachedDataRowStyles);
@@ -530,6 +537,7 @@ Ren.DataGridStyleUpdater = (
         styles.push(".ren-c-" + lastColumnIndex + "{" + lastColumnBorder + "}");
 
         Ren.ArrayUtils.pushAll(styles, Ren.DataGridSimpleHeadings.getStyles(visualisation));
+        Ren.ArrayUtils.pushAll(styles, Ren.DataGridFonts.getStyles(visualisation));
 
         Ren.ArrayUtils.pushAll(styles, Ren.DataGridAlignment.getStyles(
             tabularData,

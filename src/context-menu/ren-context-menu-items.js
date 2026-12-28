@@ -93,6 +93,7 @@ Ren.ContextMenuItems = (
     const dataGridHighlightHoveredRowMenuItems =
         Ren.ContextMenuItems_DataGridHighlightHoveredRow(visualisation);
     const dataGridRowColoursMenuItems = Ren.ContextMenuItems_DataGridRowColours(visualisation);
+    const dataGridFontMenuItems = Ren.ContextMenuItems_DataGridFonts(visualisation);
     const dataGridRowHeightMenuItems = Ren.ContextMenuItems_DataGridRowHeight(visualisation);
     const dataGridAutoPreviewMenuItems = Ren.ContextMenuItems_DataGridAutoPreview(visualisation);
     const dataGridScrollToBottomMenuItems = Ren.ContextMenuItems_DataGridScrollToBottom(gridState);
@@ -511,10 +512,12 @@ Ren.ContextMenuItems = (
             ...inSection("Headings", [
                 dataGridRowAndColumnHeadingsMenuItems.getMenuItem(),
                 dataGridColumnHeaderDownArrowsMenuItems.getMenuItem(),
-                dataGridSimpleColumnHeadingsMenuItems.getMenuItem()
+                dataGridSimpleColumnHeadingsMenuItems.getMenuItem(),
+                dataGridFontMenuItems.getHeadingFontMenuItem()
             ]),
             ...inSection("Rows", [
                 dataGridRowHeightMenuItems.getMenuItem(),
+                dataGridFontMenuItems.getCellFontMenuItem(),
                 {
                     text: "Totals row",
                     id: "layout-totals-row",

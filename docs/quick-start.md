@@ -934,6 +934,27 @@ settings:
 Anything else that colours a cell, such as the selection or a style function, shows over the row
 backgrounds, and the hovered row's highlight shows over the alternate ones.
 
+### Fonts
+
+`heading-font-style` and `cell-font-style` on a `<ren-grid>` set the fonts of its column headings and
+its cells, as CSS:
+
+```html
+<ren-grid src="/tracks" heading-font-style="font-weight: normal; font-size: 14px"
+          cell-font-style="font-family: Georgia, serif" />
+```
+
+Only the `font` properties and `color` are used.  They can also be changed with "Column heading font..." and "Cell
+font..." on the grid's Layout menu, whose windows show each option on the grid as it's hovered, and are
+saved in the report settings as `headingFontStyle` and `cellFontStyle`.  Rows are made tall enough for
+the font's size unless their height is set.  The Light and Semi-bold weights are only offered for fonts
+that have them, such as Segoe UI, as others show them as normal and bold.
+
+They take precedence over the theme's fonts.  Fonts given to particular rows and cells take precedence
+over them: the family of data rows inside more than one level of groups, the totals row's bold, and
+those set by style functions or for a single column's heading.  So do the text colours of the rows
+inside groups, which suit their backgrounds, and of the heading that simple column headings are sorted by.
+
 ### The grid settings window
 
 The cog beside a grid's Columns link opens a window with the settings on its Layout menu.  Reset puts

@@ -9,8 +9,8 @@ public class DataGridLayoutMenuTests : BrowserTest
     private static readonly string[] Expected =
     {
         "Features:", "Show features",
-        "Headings:", "Show row and column headings", "Show filter arrow buttons", "Simple column headings",
-        "Rows:", "Row heights...", "Totals row", "Paging",
+        "Headings:", "Show row and column headings", "Show filter arrow buttons", "Simple column headings", "Column heading font...",
+        "Rows:", "Row heights...", "Cell font...", "Totals row", "Paging",
         "Lines and colours:", "Gridlines...", "Alternate row backgrounds...", "Highlight",
         "Behaviour:", "Select clicked cell", "Scroll to bottom on load", "Auto preview"
     };

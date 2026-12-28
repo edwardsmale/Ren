@@ -21,6 +21,8 @@ Ren.DataGridSettingsWindow = (() => {
         "highlightHoveredRow",
         "clickedRowBackground",
         "selectClickedCell",
+        "headingFontStyle",
+        "cellFontStyle",
         "autoPreviewEnabled"
     ];
 

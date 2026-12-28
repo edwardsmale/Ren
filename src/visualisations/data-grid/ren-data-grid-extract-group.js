@@ -361,6 +361,8 @@ Ren.DataGrid_ExtractGroup = (() => {
             alternateRowBackgrounds: visualisation.alternateRowBackgrounds,
             clickedRowBackground: visualisation.clickedRowBackground,
             selectClickedCell: visualisation.selectClickedCell,
+            headingFontStyle: visualisation.headingFontStyle,
+            cellFontStyle: visualisation.cellFontStyle,
             settingsNonSerializable: true,
             style: Ren.DataGridTheme.getOwnThemeStyle(visualisation)
         });

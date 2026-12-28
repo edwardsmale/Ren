@@ -212,6 +212,10 @@ Ren.DataGridAlignment = (() => {
             return true;
         }
 
+        const setWeight = Ren.DataGridFonts.getShownWeight(visualisation, "heading");
+
+        if (setWeight) return setWeight >= 600;
+
         const weight = Ren.Theme.getValue(
             "data-grid-heading-row-font-weight",
             isSimple ? "normal" : "bold",

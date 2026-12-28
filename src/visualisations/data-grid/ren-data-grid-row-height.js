@@ -1,7 +1,9 @@
 /**
  * The height of a grid set's rows, from its rowHeight setting, which its headingRowHeight and
  * totalsRowHeight settings override for the heading rows and the totals row.  The strip of column
- * headings and the row headings' widths stay as they are, whatever the height of the rows.
+ * headings and the row headings' widths stay as they are, whatever the height of the rows.  Rows
+ * whose height isn't set are made tall enough for their font size, where that is (see
+ * Ren.DataGridFonts).
  */
 Ren.DataGridRowHeight = (() => {
 
@@ -26,7 +28,13 @@ Ren.DataGridRowHeight = (() => {
      * Gets the height of a grid set's rows, other than any with a height of their own.
      */
     const getRowHeight = (gridSetVisualisation) =>
-        parseHeight(gridSetVisualisation?.rowHeight, Ren.DataGridConstants.defaultRowHeight);
+        parseHeight(
+            gridSetVisualisation?.rowHeight,
+            Math.max(
+                Ren.DataGridConstants.defaultRowHeight,
+                Ren.DataGridFonts.getRowHeightToFit(gridSetVisualisation, "cell")
+            )
+        );
 
     /**
      * Gets the heights of a grid set's rows, heading rows and totals row.
@@ -35,9 +43,14 @@ Ren.DataGridRowHeight = (() => {
 
         const rowHeight = getRowHeight(gridSetVisualisation);
 
+        const headingRowHeight = Math.max(
+            rowHeight,
+            Ren.DataGridFonts.getRowHeightToFit(gridSetVisualisation, "heading")
+        );
+
         return {
             rowHeight,
-            headingRowHeight: parseHeight(gridSetVisualisation?.headingRowHeight, rowHeight),
+            headingRowHeight: parseHeight(gridSetVisualisation?.headingRowHeight, headingRowHeight),
             totalsRowHeight: parseHeight(gridSetVisualisation?.totalsRowHeight, rowHeight)
         };
     };

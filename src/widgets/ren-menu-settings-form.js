@@ -326,12 +326,12 @@ Ren.MenuSettingsForm = (container, options) => {
         const button = create("button", "button")
             ._set("type", "button")
             ._attr("data-key", node.key)
-            ._textContent(node.label);
+            ._textContent(node.buttonText || node.label);
 
         button.addEventListener("click", () => change(() => runItem(node.item), node.key));
 
         return {
-            row: createRow(node, button, true),
+            row: createRow(node, button, !node.buttonText),
             inputs: [button],
             show: (newNode) => { node = newNode; }
         };

@@ -115,7 +115,8 @@ public class DataGridThemeTests : BrowserTest
             }
             """);
 
-        Expect(await WidthAsync(Cell(ThemedGrid, ResultColumn, 0)) >= text + 16).ToBe(true);
+        // Polled, as a column's width changes gradually.
+        await Poll(async () => await WidthAsync(Cell(ThemedGrid, ResultColumn, 0)) >= text + 16).ToBe(true);
 
         // Its saved width.
         Expect(await WidthAsync(Cell(ThemedGrid, ActionsColumn, 0))).ToBe(110);

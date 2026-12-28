@@ -789,20 +789,44 @@ Ren.CreateDataGrid = (
 
     dataGridRenderer.initialrepaint();
 
-    let textMetricsSignifier = Ren.DataGridTextMetrics.getTextMetrics(visualisation).signifier;
+    let appliedTextMetrics = Ren.DataGridTextMetrics.getTextMetrics(visualisation);
+
+    // { signifier, restore } for the column widths from before a font was previewed.
+    let widthsBeforePreview = null;
+
+    // Fits the columns to their text again if its font has changed.  They go back to just what they
+    // were when a preview ends.
+    const refitColumnsToFont = () => {
+
+        const isPreviewing = Ren.DataGridFonts.isPreviewing(visualisation);
+
+        const textMetrics = Ren.DataGridTextMetrics.getTextMetrics(visualisation);
+        const { signifier } = textMetrics;
+
+        if (signifier !== appliedTextMetrics.signifier) {
+
+            if (isPreviewing && !widthsBeforePreview) {
+
+                widthsBeforePreview = {
+                    signifier: appliedTextMetrics.signifier,
+                    restore: gridState.keepColumnWidths()
+                };
+            }
+
+            if (widthsBeforePreview?.signifier === signifier) widthsBeforePreview.restore();
+            else gridState.refitColumnWidths(appliedTextMetrics, textMetrics);
+
+            appliedTextMetrics = textMetrics;
+        }
+
+        if (!isPreviewing) widthsBeforePreview = null;
+    };
 
     Ren.Messages.Events.themeChanged.handle(() => {
 
         if (visualisation.isDestroyed) return false;
 
-        const { signifier } = Ren.DataGridTextMetrics.getTextMetrics(visualisation);
-
-        if (signifier !== textMetricsSignifier) {
-
-            textMetricsSignifier = signifier;
-            gridState.refitColumnWidths();
-        }
-
+        refitColumnsToFont();
         dataGridStyleUpdater.updateColourScheme();
     });
 
@@ -1250,6 +1274,16 @@ Ren.CreateDataGrid = (
         Ren.Messages.Requests.repaint.notify();
     };
 
+    Ren.Messages.Events.dataGridFontPreviewChanged.handle((previewedVisualisation) => {
+
+        if (visualisation.isDestroyed) return false;
+        if (previewedVisualisation !== visualisation) return;
+
+        refitColumnsToFont();
+        applyRowHeights();
+        dataGridStyleUpdater.updateDataGridStyles();
+    });
+
     Ren.Messages.Events.visualisationSettingsChanged.handle((changedVisualisation) => {
 
         if (visualisation.isDestroyed) return false;
@@ -1257,6 +1291,7 @@ Ren.CreateDataGrid = (
         if (changedVisualisation.visualisationSettingsGroup !==
             visualisation.visualisationSettingsGroup) return;
 
+        refitColumnsToFont();
         applyRowHeights();
 
         if (layOutRowAndColumnHeadings()) {

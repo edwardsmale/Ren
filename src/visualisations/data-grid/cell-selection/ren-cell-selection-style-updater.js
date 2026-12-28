@@ -7,7 +7,10 @@ Ren.DataGridCellSelection_StyleUpdater = (
 
     const state = stateUpdater.state;
 
-    const selectedCellStyle = "background:#DFDFDF;border-color:#CCCCCC;color:#17213A!important;";
+    // A text colour set for the cells or headings is kept (see Ren.DataGridFonts), so that it can
+    // be seen as it is changed.
+    const selectedCellStyle = "background:#DFDFDF;border-color:#CCCCCC;" +
+        "color:var(--ren-selected-cell-colour, #17213A)!important;";
 
     // A cell that the Find window has just found is picked out in orange, so that the user can see
     // where the search landed without hunting for the usual grey among the rows.

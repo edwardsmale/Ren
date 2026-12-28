@@ -56,6 +56,12 @@ Ren.VisualisationTypes_GridSet = {
         // Highlights the row last clicked, where it is set.
         clickedRowBackground: "String",
 
+        // The fonts of the column headings and the cells, as CSS such as "font-weight: bold;
+        // font-size: 14px".  Not synchronised, so that each grid set has its own (see
+        // Ren.DataGridFonts).
+        headingFontStyle: "String",
+        cellFontStyle: "String",
+
         // On unless false, when clicking a cell only clears the selection.  Dragging still selects.
         selectClickedCell: "Boolean",
 
@@ -170,6 +176,8 @@ Ren.VisualisationTypes_GridSet = {
         "alternateRowBackgrounds",
         "clickedRowBackground",
         "selectClickedCell",
+        "headingFontStyle",
+        "cellFontStyle",
 
         // Left out of the settings unless the grid set's bottom edge has been dragged.
         "resizedMaxHeight",

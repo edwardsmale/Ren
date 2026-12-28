@@ -22,6 +22,8 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Reorganise a grid's Layout menu into sections, with "Show features" and "Highlight" submenus.
 - Add a cog to grids' quick links, which opens the Layout menu's settings as a window.
 - Tick the totals row's position on a grid's Layout menu.
+- Add text colours to the `headingFontStyle` and `cellFontStyle` grid settings and their windows.
+- Add the `headingFontStyle` and `cellFontStyle` grid settings, and "Column heading font..." and "Cell font..." on a grid's Layout menu.
 - Add an opacity slider and box to the colour picker, which gives a see-through colour as `#rrggbbaa`.
 - Keep the colour picker from opening off the bottom or right of the screen.
 - Fix the buttons sticking out of the bottom of the cell and heading settings windows.

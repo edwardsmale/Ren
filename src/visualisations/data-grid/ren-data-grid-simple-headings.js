@@ -90,6 +90,13 @@ Ren.DataGridSimpleHeadings = (() => {
     };
 
     /**
+     * Gets the font weight of the heading of the column the grid is sorted by, which is at least as
+     * heavy as the others.
+     */
+    const getSortedWeight = (visualisation) =>
+        Math.max(600, Ren.DataGridFonts.getShownWeight(visualisation, "heading") || 0);
+
+    /**
      * Gets the style rules picking out the heading of the column the grid is sorted by.
      */
     const getSortStyles = (visualisation, dataGroupingSettings) => {
@@ -100,8 +107,10 @@ Ren.DataGridSimpleHeadings = (() => {
 
         const selector = `.ren-data-grid__cell.ren-h.ren-r-0.ren-c-${sort.columnIndex}`;
 
+        const weight = getSortedWeight(visualisation);
+
         return [
-            `${selector} { font-weight: 600; ` +
+            `${selector} { font-weight: ${weight}; ` +
             `color: ${Ren.Theme.cssValue("data-grid-sorted-heading-colour", "#1D3FA8")}; }`,
 
             `${selector} ` +
@@ -116,6 +125,7 @@ Ren.DataGridSimpleHeadings = (() => {
         getSort,
         toggleSort,
         getStyles,
+        getSortedWeight,
         getSortStyles
     };
 })();

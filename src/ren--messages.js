@@ -76,6 +76,7 @@ Ren.Messages = (() => {
         dataGridSelectRowsCompleted: createMessage(["dataGridGuid", "rowCount", "wasCopied"]),
         dataGridFilterRowsCompleted: createMessage(["dataGridGuid", "rowCount"]),
         dataGridClearFilterRowsCompleted: createMessage(["dataGridGuid"]),
+        dataGridFontPreviewChanged: createMessage(["visualisation"]),
         dataGridTabChanged: createMessage(["dataGridGuid"], {
             dedupeKey: (dataGridGuid) => dataGridGuid
         }),
