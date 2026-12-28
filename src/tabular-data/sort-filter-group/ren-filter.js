@@ -260,6 +260,22 @@ Ren.Filter = (() => {
                     compressed
                 );
 
+                // The dictionary of data that didn't come compressed, such as plain JSON, holds
+                // NULL as null, which the sentinel doesn't find.
+                if (filterSet.has(Ren.NullSentinel)) {
+
+                    const distinctCVs = tabularData.getDistinctColumnCV?.(columnIndex)
+                        ?? collectDistinctColumnCVs(columnCVs);
+
+                    for (let i = 0; i < distinctCVs.length; i++) {
+
+                        const value = tabularData.CompressionDictionary
+                            .decompressValue(distinctCVs[i], columnIndex);
+
+                        if (value == null) compressedValues.add(distinctCVs[i]);
+                    }
+                }
+
                 isExcluded = (rowIndex) =>
                     compressedValues.has(columnCVs[rowIndex]) === isNegated;
             }
@@ -302,6 +318,7 @@ Ren.Filter = (() => {
 
                     const value = compressed
                         ? tabularData.CompressionDictionary.decompressValue(cv, columnIndex)
+                            ?? Ren.NullSentinel
                         : (cv == null ? Ren.NullSentinel : cv.toString());
 
                     map.set(cv, filterSet.has(value) === isNegated);
