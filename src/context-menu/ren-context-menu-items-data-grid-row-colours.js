@@ -1,6 +1,6 @@
 /**
  * Functions for getting the menu items for changing a grid set's gridlines, the backgrounds its
- * rows alternate between, and that of the row last clicked.
+ * rows alternate between, and those of the row under the mouse and the row last clicked.
  */
 Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
 
@@ -85,6 +85,42 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
         point: Ren.LastRightClickPosition
     });
 
+    // On unless false, as grids built without the grid set's default options don't have it.
+    const isHoveredRowHighlighted = () => visualisation.highlightHoveredRow !== false;
+
+    const openHoveredRowPopup = () => Ren.CreateGridColoursPopupWindow({
+        title: "Highlight Hovered Row",
+        checkboxes: [
+            {
+                label: "Highlight the hovered row",
+                qaClassName: "qa-ren-hovered-row-enable",
+                isChecked: isHoveredRowHighlighted,
+                onChange: (isChecked) =>
+                    DataGridRowColours.setSettings(visualisation, {
+                        highlightHoveredRow: isChecked
+                    })
+            }
+        ],
+        colours: [
+            {
+                label: "Background",
+                placeholder: "Default",
+                pickerTitle: "Hovered row background",
+                initialPickerColour: "#FFEFFE",
+                hasClearButton: true,
+                qaClassName: "qa-ren-hovered-row",
+                getColour: () => DataGridRowColours.getHoveredRowBackground(visualisation),
+                onChange: (colour) =>
+                    DataGridRowColours.setSettings(visualisation, { hoveredRowBackground: colour })
+            }
+        ],
+        reset: () => DataGridRowColours.setSettings(visualisation, {
+            highlightHoveredRow: true,
+            hoveredRowBackground: null
+        }),
+        point: Ren.LastRightClickPosition
+    });
+
     const openClickedRowPopup = () => Ren.CreateGridColoursPopupWindow({
         title: "Highlight Clicked Row",
         colours: [
@@ -126,6 +162,14 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
         action: openAlternateBackgroundsPopup
     });
 
+    const getHighlightHoveredRowMenuItem = () => ({
+        text: "Hovered row...",
+        id: "layout-highlight-hovered-row",
+        opensWindow: true,
+        ticked: isHoveredRowHighlighted,
+        action: openHoveredRowPopup
+    });
+
     const getHighlightClickedRowMenuItem = () => ({
         text: "Clicked row...",
         id: "layout-highlight-clicked-row",
@@ -137,6 +181,7 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
     return {
         getGridlinesMenuItem,
         getAlternateBackgroundsMenuItem,
+        getHighlightHoveredRowMenuItem,
         getHighlightClickedRowMenuItem
     };
 };

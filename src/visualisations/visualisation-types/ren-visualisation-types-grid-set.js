@@ -60,6 +60,9 @@ Ren.VisualisationTypes_GridSet = {
         // Highlights the row last clicked, where it is set.
         clickedRowBackground: "String",
 
+        // The background of the row under the mouse, in place of the theme's.
+        hoveredRowBackground: "String",
+
         // The fonts of the column headings and the cells, as CSS such as "font-weight: bold;
         // font-size: 14px".  Not synchronised, so that each grid set has its own (see
         // Ren.DataGridFonts).
@@ -182,6 +185,7 @@ Ren.VisualisationTypes_GridSet = {
         "gridlineColour",
         "alternateRowBackgrounds",
         "clickedRowBackground",
+        "hoveredRowBackground",
         "selectClickedCell",
         "headingFontStyle",
         "cellFontStyle",

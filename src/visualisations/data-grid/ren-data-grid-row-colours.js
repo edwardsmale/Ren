@@ -2,7 +2,8 @@
  * A grid set's gridlines, from its showVerticalGridlines, showHorizontalGridlines,
  * showHeadingGridline and gridlineColour settings, and the backgrounds its rows alternate between,
  * from its alternateRowBackgrounds setting, { first, second }, of which either can be left out. Its
- * clickedRowBackground setting highlights the row last clicked (see Ren.DataGridClickedRow).
+ * clickedRowBackground setting highlights the row last clicked (see Ren.DataGridClickedRow), and
+ * hoveredRowBackground is for the row under the mouse.
  *
  * Only the rows of the second-to-outermost grouping alternate, or the data rows where there are no
  * groupings.  Any rows inside them are left as they are.
@@ -181,6 +182,12 @@ Ren.DataGridRowColours = (() => {
         : [`.ren-data-grid__cell.ren-c-${c} { border-right: none; }`];
 
     /**
+     * Gets the background set for the row under the mouse, or null where it has the theme's.
+     */
+    const getHoveredRowBackground = (visualisation) =>
+        parseColour(visualisation.hoveredRowBackground);
+
+    /**
      * Gets the style rule for the background a row has where no other rule gives it one, from its
      * index including headings.  It only sets what ren.css makes that background from.
      */
@@ -201,6 +208,7 @@ Ren.DataGridRowColours = (() => {
         getBottomEdgeStyles,
         getRightEdgeStyles,
         getBaseBackgroundStyle,
-        getClickedRowBackground
+        getClickedRowBackground,
+        getHoveredRowBackground
     };
 })();

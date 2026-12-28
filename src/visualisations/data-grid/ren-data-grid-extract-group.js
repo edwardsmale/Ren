@@ -363,6 +363,7 @@ Ren.DataGrid_ExtractGroup = (() => {
             gridlineColour: visualisation.gridlineColour,
             alternateRowBackgrounds: visualisation.alternateRowBackgrounds,
             clickedRowBackground: visualisation.clickedRowBackground,
+            hoveredRowBackground: visualisation.hoveredRowBackground,
             selectClickedCell: visualisation.selectClickedCell,
             headingFontStyle: visualisation.headingFontStyle,
             cellFontStyle: visualisation.cellFontStyle,

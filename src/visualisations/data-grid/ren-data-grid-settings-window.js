@@ -22,6 +22,7 @@ Ren.DataGridSettingsWindow = (() => {
         "gridlineColour",
         "alternateRowBackgrounds",
         "highlightHoveredRow",
+        "hoveredRowBackground",
         "clickedRowBackground",
         "selectClickedCell",
         "headingFontStyle",

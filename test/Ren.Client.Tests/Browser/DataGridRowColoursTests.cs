@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace Ren.Client.Tests.Browser;
 
-// A grid's gridlines, alternate row backgrounds and clicked row highlight, from their dialogs on the
+// A grid's gridlines, alternate row backgrounds and hovered and clicked rows' highlights, from their dialogs on the
 // Layout menu, its markup and the report settings.
 [TestClass]
 public class DataGridRowColoursTests : BrowserTest
@@ -209,6 +209,36 @@ public class DataGridRowColoursTests : BrowserTest
         await Page.Mouse.MoveAsync(box.X + box.Width + 40, box.Y + 5, new() { Steps = 10 });
         await Page.Mouse.UpAsync();
         await Poll(async () => (await cell.BoundingBoxAsync())!.Width > box.Width + 30).ToBe(true);
+    }
+
+    [TestMethod("the hovered row's dialog sets its colour, or turns it off, which is saved")]
+    public async Task HoveredRowDialog()
+    {
+        await Ren.OpenAsync(Fixture);
+        async Task HoverAsync()
+        {
+            await LeaveGridAsync();
+            await Page.Locator(await Ren.Report.CellSelectorAsync("Name", 4)).HoverAsync();
+        }
+
+        await Ren.Report.ChooseFromCellMenuAsync(
+            "Name", 2, "#layout-menu", "#layout-highlight", "#layout-highlight-hovered-row");
+        await Input("hovered-row").FillAsync("#030303");
+        await Page.Keyboard.PressAsync("Enter");
+        await Expect(Input("hovered-row")).ToHaveCountAsync(0);
+        await HoverAsync();
+        await ExpectBackgroundAsync(4, Clicked);
+
+        // So that it can be read.
+        Expect(await CellStyleAsync("Name", 4, "color")).ToBe(White);
+
+        await Ren.OpenWithSettingsAsync(Fixture, await Ren.SavedSettingsAsync());
+        await HoverAsync();
+        await ExpectBackgroundAsync(4, Clicked);
+
+        await SetSettingsAsync("{ highlightHoveredRow: false }");
+        await HoverAsync();
+        await ExpectBackgroundAsync(4, White);
     }
 
     [TestMethod("data rows alternate where there are no groupings, and either colour can be unset")]

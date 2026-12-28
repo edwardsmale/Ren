@@ -12,8 +12,22 @@ Ren.DataGridCellSelection_RowHoverStyles = (dataGridGuid, gridState, visualisati
     // Ren.DataGridCellStyles.
     const getRowHoverRules = (r) => {
 
-        const background = Ren.Theme.cssValue("data-grid-row-hover-background", "#FFEFFE");
-        const colour = Ren.Theme.cssValue("data-grid-row-hover-colour", "black");
+        const setBackground = Ren.DataGridRowColours.getHoveredRowBackground(visualisation);
+        const gridBackground = Ren.Theme.cssValue("data-grid-background", "white");
+
+        // Kept opaque, as rows scroll beneath the frozen ones.
+        const background = setBackground
+            ? Ren.Colours.flattenOver(
+                setBackground,
+                `var(--ren-row-background, ${gridBackground})`
+            )
+            : Ren.Theme.cssValue("data-grid-row-hover-background", "#FFEFFE");
+
+        // The theme's text colour suits its own background, or one that is mostly see-through.
+        const colour = setBackground && Ren.Colours.getOpacity(setBackground) >= 0.5
+            ? Ren.Colours.contrastingTextColour(setBackground)
+            : Ren.Theme.cssValue("data-grid-row-hover-colour", "black");
+
         const rowSelector = `.${gridState.dataGridGuid} .ren-r-${r}`;
 
         return `${rowSelector}:not(.ren-data-grid__cell--styled-background)` +

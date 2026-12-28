@@ -935,6 +935,8 @@ settings:
   `"alternateRowBackgrounds": { "first": "#FFFFFF", "second": "#F4F4F4" }`.
 - `clicked-row-background` highlights the last row to be clicked, until more than one cell is
   selected.  It shows instead of the hovered row's highlight.
+- `hovered-row-background` changes the colour of the hovered row's highlight, and
+  `highlight-hovered-row="false"` turns it off.
 
 Anything else that colours a cell, such as the selection or a style function, shows over the row
 backgrounds, and the hovered row's highlight shows over the alternate ones.

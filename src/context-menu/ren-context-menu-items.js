@@ -90,8 +90,6 @@ Ren.ContextMenuItems = (
         Ren.ContextMenuItems_DataGridRowAndColumnHeadings(visualisation);
     const dataGridSelectClickedCellMenuItems =
         Ren.ContextMenuItems_DataGridSelectClickedCell(visualisation);
-    const dataGridHighlightHoveredRowMenuItems =
-        Ren.ContextMenuItems_DataGridHighlightHoveredRow(visualisation);
     const dataGridRowColoursMenuItems = Ren.ContextMenuItems_DataGridRowColours(visualisation);
     const dataGridFontMenuItems = Ren.ContextMenuItems_DataGridFonts(visualisation);
     const dataGridRowHeightMenuItems = Ren.ContextMenuItems_DataGridRowHeight(visualisation);
@@ -533,7 +531,7 @@ Ren.ContextMenuItems = (
                     text: "Highlight",
                     id: "layout-highlight",
                     submenu: [
-                        dataGridHighlightHoveredRowMenuItems.getMenuItem(),
+                        dataGridRowColoursMenuItems.getHighlightHoveredRowMenuItem(),
                         dataGridRowColoursMenuItems.getHighlightClickedRowMenuItem()
                     ]
                 }

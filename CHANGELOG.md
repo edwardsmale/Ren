@@ -17,6 +17,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Save `showRowAndColumnHeadings` as a grid setting only, rather than in its grid state too, where the two had to match. The grid state's is still read from older settings.
 - Add the `showVerticalGridlines`, `showHorizontalGridlines`, `showHeadingGridline` and `gridlineColour` grid settings, and "Gridlines..." on a grid's Layout menu.
 - Add the `alternateRowBackgrounds` grid setting, and "Alternate row backgrounds..." on a grid's Layout menu, for the rows of the second-to-outermost grouping.
+- Add the `hoveredRowBackground` grid setting, and "Hovered row..." under Highlight on a grid's Layout menu.
 - Add the `clickedRowBackground` grid setting, and "Clicked row..." under Highlight on a grid's Layout menu.
 - Add the `selectClickedCell` grid setting, and "Select clicked cell" on a grid's Layout menu, to turn off selecting a cell by clicking it.
 - Reorganise a grid's Layout menu into sections, with "Show features" and "Highlight" submenus.

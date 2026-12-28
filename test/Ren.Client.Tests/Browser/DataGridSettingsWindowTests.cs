@@ -51,7 +51,7 @@ public class DataGridSettingsWindowTests : BrowserTest
 
         // What opens a window is a button, whether or not the menu ticks it.
         await SelectSectionAsync("Lines and colours");
-        await Expect(Window.Locator(".ren-menu-settings-form__button:visible")).ToHaveCountAsync(3);
+        await Expect(Window.Locator(".ren-menu-settings-form__button:visible")).ToHaveCountAsync(4);
         await Window.Locator(".ren-menu-settings-form__button:visible").First.ClickAsync();
         await Expect(Page.Locator(".qa-ren-gridline-colour")).ToBeVisibleAsync();
     }

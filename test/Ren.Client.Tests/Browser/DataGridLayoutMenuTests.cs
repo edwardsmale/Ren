@@ -41,7 +41,7 @@ public class DataGridLayoutMenuTests : BrowserTest
 
         await Page.Locator("#layout-highlight").HoverAsync();
         await Expect(Page.Locator("#layout-highlight-hovered-row")).ToBeVisibleAsync();
-        Expect(string.Join("|", await MenuTextsAsync("#layout-highlight-hovered-row"))).ToBe("Hovered row|Clicked row...");
+        Expect(string.Join("|", await MenuTextsAsync("#layout-highlight-hovered-row"))).ToBe("Hovered row...|Clicked row...");
     }
 
     [TestMethod("a column heading's Layout menu is the same")]
