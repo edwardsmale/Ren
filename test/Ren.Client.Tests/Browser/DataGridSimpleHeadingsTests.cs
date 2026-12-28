@@ -237,4 +237,35 @@ public class DataGridSimpleHeadingsTests : BrowserTest
         await HeaderCell("Name").ClickAsync(new() { Position = new() { X = 5, Y = 5 } });
         await ExpectNamesAsync(NamesDescending);
     }
+
+    [TestMethod("the quick links are nearer to simple headings, which have no box, whatever the row's height")]
+    public async Task QuickLinksOffset()
+    {
+        await Ren.OpenAsync("simple-column-headings.html");
+
+        // How far the links reach below the top of the heading row, and whether they can be clicked there.
+        async Task ExpectOverlapAsync(string setting, int expected) => await Poll(() => Page.EvaluateAsync<string>(
+            """
+            setting => {
+                const [grid] = Ren.VisualisationCollection.getVisualisations("GridSet");
+                if (setting) {
+                    const [name, value] = setting.split("=");
+                    const parsed = JSON.parse(value);
+                    if (grid[name] !== parsed) {
+                        grid[name] = parsed;
+                        Ren.VisualisationSettingsSynchroniser.commitChange(grid);
+                    }
+                }
+                const link = document.querySelector(".ren-data-grid__export-link");
+                const heading = Array.from(document.querySelectorAll(".ren-data-grid__cell.ren-h.ren-r-0")).find(cell => cell.offsetWidth);
+                const box = link.getBoundingClientRect();
+                const isOnTop = link.contains(document.elementFromPoint(box.left + box.width / 2, box.bottom - 1));
+                return Math.round(box.bottom - heading.getBoundingClientRect().top) + " " + isOnTop;
+            }
+            """, setting)).ToBe(expected + " true");
+
+        await ExpectOverlapAsync("", 3);
+        await ExpectOverlapAsync("rowHeight=30", 7);
+        await ExpectOverlapAsync("simpleColumnHeadings=false", 0);
+    }
 }

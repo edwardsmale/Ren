@@ -25,6 +25,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Fix filtering a text column to NULL showing no rows where the data is plain JSON.
 - Fix clicking a checkbox in the Columns window turning the column off and on again.
 - Fix popups that close when clicked outside sometimes closing as soon as a quick click opened them.
+- Move a grid's quick links nearer to simple column headings.
 - Reorganise a grid's Layout menu into sections, with "Show features" and "Highlight" submenus.
 - Add a cog to grids' quick links, which opens the Layout menu's settings as a window.
 - Tick the totals row's position on a grid's Layout menu.

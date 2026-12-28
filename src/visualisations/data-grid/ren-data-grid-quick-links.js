@@ -223,6 +223,10 @@ Ren.AddDataGridQuickLinks = (
         const right = (parentRect.right - linksLeft) / scale - parentBorderRight - 4;
 
         button.style.right = right + "px";
+
+        // Level with the links.
+        button.style.marginTop =
+            Ren.DataGridSimpleHeadings.getQuickLinksOffset(visualisation) + "px";
     };
 
     Ren.Messages.Events.dataGridDimensionsUpdated.handle((guid) => {

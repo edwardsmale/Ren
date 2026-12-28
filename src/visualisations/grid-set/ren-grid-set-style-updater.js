@@ -16,6 +16,16 @@ Ren.GridSetStyleUpdater = (visualisation) => {
 
         styles.push(`.js-ren-dataGrid-quick-links { visibility: ${quickLinksVisibility} }`);
 
+        const quickLinksOffset = Ren.DataGridSimpleHeadings.getQuickLinksOffset(visualisation);
+
+        if (quickLinksOffset) {
+
+            // Above the frozen headings, which they overlap.
+            styles.push(
+                `.js-ren-dataGrid-quick-links { margin-top: ${quickLinksOffset}px; z-index: 501 }`
+            );
+        }
+
         if (!visualisation.quickLinks && !visualisation.variations) {
 
             styles.push(" { transform: translateY(-18px); margin-bottom: -18px; }");

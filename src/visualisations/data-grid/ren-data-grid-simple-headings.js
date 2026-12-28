@@ -119,8 +119,28 @@ Ren.DataGridSimpleHeadings = (() => {
         ];
     };
 
+    /**
+     * Gets how far down to move the quick links, in pixels, which otherwise sit on top of the
+     * heading row.  Simple headings have no box, so the space above their text looks like a gap.
+     */
+    const getQuickLinksOffset = (visualisation) => {
+
+        // The strip of column headings is between them.
+        if (!isEnabled(visualisation) || visualisation.showRowAndColumnHeadings) return 0;
+
+        const { headingRowHeight } = Ren.DataGridRowHeight.getRowHeights(visualisation);
+
+        const textRowHeight = Math.max(
+            Ren.DataGridConstants.defaultRowHeight,
+            Ren.DataGridFonts.getRowHeightToFit(visualisation, "heading")
+        );
+
+        return 3 + Math.max(0, Math.floor((headingRowHeight - textRowHeight) / 2));
+    };
+
     return {
         isEnabled,
+        getQuickLinksOffset,
         areDownArrowsShown,
         getSort,
         toggleSort,
