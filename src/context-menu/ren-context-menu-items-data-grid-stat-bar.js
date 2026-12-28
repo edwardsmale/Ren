@@ -23,7 +23,7 @@ Ren.ContextMenuItems_DataGridStatBar = (gridSetVisualisation) => {
     const getMenuItem = () => {
 
         return {
-            text: "Show stat bar",
+            text: "Stat bar",
             id: "layout-stat-bar",
             ticked: () => !!gridSetVisualisation.statBar,
             action: toggleDataGridStatBarVisibility

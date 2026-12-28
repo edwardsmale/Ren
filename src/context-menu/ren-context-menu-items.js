@@ -491,35 +491,54 @@ Ren.ContextMenuItems = (
      */
     const getLayoutMenuItem = () => {
 
+        const inSection = (section, menuItems) =>
+            menuItems.map(menuItem => Object.assign({ section }, menuItem));
+
         const layoutMenuItems = [
 
-            // What shows around the rows, from the top down.
-            dataGridVariationsMenuItems.getMenuItem(),
-            dataGridQuickLinksMenuItems.getMenuItem(),
-            dataGridColumnHeaderDownArrowsMenuItems.getMenuItem(),
-            dataGridSimpleColumnHeadingsMenuItems.getMenuItem(),
-            dataGridRowAndColumnHeadingsMenuItems.getMenuItem(),
-            dataGridStatBarMenuItems.getMenuItem(),
-            Ren.MENU_SEPARATOR,
-
-            // The rows themselves.
-            dataGridRowHeightMenuItems.getMenuItem(),
-            dataGridRowColoursMenuItems.getGridlinesMenuItem(),
-            dataGridRowColoursMenuItems.getAlternateBackgroundsMenuItem(),
-            {
-                text: "Totals row",
-                id: "layout-totals-row",
-                submenu: totalsRowMenuItems.getMenuItems()
-            },
-            dataGridHighlightHoveredRowMenuItems.getMenuItem(),
-            dataGridRowColoursMenuItems.getHighlightClickedRowMenuItem(),
-            Ren.MENU_SEPARATOR,
-
-            // How the grid behaves.
-            dataGridSelectClickedCellMenuItems.getMenuItem(),
-            dataGridPagingMenuItems.getMenuItem(),
-            dataGridScrollToBottomMenuItems.getMenuItem(),
-            dataGridAutoPreviewMenuItems.getMenuItem()
+            // What shows around the grid, from the top down.
+            ...inSection("Features", [
+                {
+                    text: "Show features",
+                    id: "layout-show-features",
+                    submenu: [
+                        dataGridVariationsMenuItems.getMenuItem(),
+                        dataGridQuickLinksMenuItems.getMenuItem(),
+                        dataGridStatBarMenuItems.getMenuItem()
+                    ]
+                }
+            ]),
+            ...inSection("Headings", [
+                dataGridRowAndColumnHeadingsMenuItems.getMenuItem(),
+                dataGridColumnHeaderDownArrowsMenuItems.getMenuItem(),
+                dataGridSimpleColumnHeadingsMenuItems.getMenuItem()
+            ]),
+            ...inSection("Rows", [
+                dataGridRowHeightMenuItems.getMenuItem(),
+                {
+                    text: "Totals row",
+                    id: "layout-totals-row",
+                    submenu: totalsRowMenuItems.getMenuItems()
+                },
+                dataGridPagingMenuItems.getMenuItem()
+            ]),
+            ...inSection("Lines and colours", [
+                dataGridRowColoursMenuItems.getGridlinesMenuItem(),
+                dataGridRowColoursMenuItems.getAlternateBackgroundsMenuItem(),
+                {
+                    text: "Highlight",
+                    id: "layout-highlight",
+                    submenu: [
+                        dataGridHighlightHoveredRowMenuItems.getMenuItem(),
+                        dataGridRowColoursMenuItems.getHighlightClickedRowMenuItem()
+                    ]
+                }
+            ]),
+            ...inSection("Behaviour", [
+                dataGridSelectClickedCellMenuItems.getMenuItem(),
+                dataGridScrollToBottomMenuItems.getMenuItem(),
+                dataGridAutoPreviewMenuItems.getMenuItem()
+            ])
         ];
 
         return {

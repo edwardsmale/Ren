@@ -99,7 +99,7 @@ Ren.ContextMenuItems_DataGridRowColours = (visualisation) => {
     });
 
     const getHighlightClickedRowMenuItem = () => ({
-        text: "Highlight clicked row...",
+        text: "Clicked row...",
         id: "layout-highlight-clicked-row",
         ticked: () => !!DataGridRowColours.getClickedRowBackground(visualisation),
         action: openClickedRowPopup

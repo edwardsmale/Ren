@@ -17,7 +17,7 @@ Ren.ContextMenuItems_DataGridHighlightHoveredRow = (visualisation) => {
     const getMenuItem = () => {
 
         return {
-            text: "Highlight hovered row",
+            text: "Hovered row",
             id: "layout-highlight-hovered-row",
             ticked: isHighlightingHoveredRow,
             action: toggleHighlightHoveredRow

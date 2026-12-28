@@ -174,6 +174,7 @@ public class DataGridRowColoursTests : BrowserTest
         await Page.Locator(await Ren.Report.CellSelectorAsync("Name", 2))
             .ClickAsync(new() { Button = MouseButton.Right });
         await Page.Locator("#layout-menu").HoverAsync();
+        await Page.Locator("#layout-highlight").HoverAsync();
         await Page.Locator("#layout-highlight-clicked-row").ClickAsync();
         await Input("clicked-row").FillAsync("#030303");
         await LeaveGridAsync();
