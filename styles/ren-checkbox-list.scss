@@ -1,0 +1,38 @@
+.ren-checkbox-list
+{
+    padding-left: 0;
+    margin: 0;
+    font-size: 11px;
+    overflow: auto;
+    scrollbar-color: #AAAAAA #EEEEDD;
+    scrollbar-width: thin;
+
+    &__item
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.125rem;
+        padding: 0.0625rem;
+        margin: 0.125rem 0;
+        height: 1.4rem;
+        list-style-type: none;
+        color: black;
+        background-color: white;
+        cursor: pointer;
+        user-select: none;
+        transition: opacity 0.2s ease, background-color 0.2s ease;
+
+        // The whole row is pressed instead.
+        input
+        {
+            flex-shrink: 0;
+            pointer-events: none;
+        }
+
+        &--checked
+        {
+            color: white;
+            background-color: #4d85ff;
+        }
+    }
+}

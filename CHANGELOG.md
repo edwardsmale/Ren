@@ -20,6 +20,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add the `hoveredRowBackground` grid setting, and "Hovered row..." under Highlight on a grid's Layout menu.
 - Add the `clickedRowBackground` grid setting, and "Clicked row..." under Highlight on a grid's Layout menu.
 - Add the `selectClickedCell` grid setting, and "Select clicked cell" on a grid's Layout menu, to turn off selecting a cell by clicking it.
+- Fix clicking a checkbox in the Columns window turning the column off and on again.
 - Reorganise a grid's Layout menu into sections, with "Show features" and "Highlight" submenus.
 - Add a cog to grids' quick links, which opens the Layout menu's settings as a window.
 - Tick the totals row's position on a grid's Layout menu.

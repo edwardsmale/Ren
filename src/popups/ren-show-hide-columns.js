@@ -141,18 +141,10 @@ Ren.ShowShowHideColumnsWindow = (
 
     const showItemAsVisibleOrHidden = (item) => {
 
-        const checkbox = item.querySelector("input[type='checkbox']");
+        const isItemVisible = isVisible(item.dataset.columnIndex);
 
-        if (isVisible(item.dataset.columnIndex)) {
-
-            item._addClass(visibleItemClass);
-            checkbox._attr("checked", "checked");
-        }
-        else {
-
-            item._removeClass(visibleItemClass);
-            checkbox.removeAttribute("checked");
-        }
+        Ren.CheckboxList.showChecked(item, isItemVisible);
+        item.classList.toggle(visibleItemClass, isItemVisible);
     };
 
     const updateGridStateColumnOrder = () => {
@@ -169,11 +161,7 @@ Ren.ShowShowHideColumnsWindow = (
 
         columnInfo.forEach((columnData, index) => {
 
-            const classNames = `${listItemClass} ` +
-                `qa-ren-show-hide-columns-list-item--${columnData.heading.replace(/\s+/g, "")} ` +
-                (isVisible(columnData.columnIndex) ? visibleItemClass : "");
-
-            content.appendChild(createListItem(columnData, index, classNames));
+            content.appendChild(createListItem(columnData, index));
         });
     };
 
@@ -253,9 +241,19 @@ Ren.ShowShowHideColumnsWindow = (
     /**
      * Creates a list item element for a column in the show/hide columns window.
      */
-    const createListItem = (columnData, index, classNames) => {
+    const createListItem = (columnData, index) => {
 
-        const listItem = Ren.HtmlUtils.create("li", { class: classNames });
+        const listItem = Ren.CheckboxList.createItem(
+            columnData.heading,
+            isVisible(columnData.columnIndex),
+            () => toggleColumnVisibility(columnData.columnIndex)
+        );
+
+        listItem._addClass(
+            listItemClass,
+            `qa-ren-show-hide-columns-list-item--${columnData.heading.replace(/\s+/g, "")}`
+        );
+
         listItem.dataset.index = index;
         listItem.dataset.columnIndex = columnData.columnIndex;
 
@@ -264,40 +262,16 @@ Ren.ShowShowHideColumnsWindow = (
             ._attr("title", "Drag to reorder columns")
             ._text("⋮⋮⋮");
 
-        const checkbox = Ren.HtmlUtils.create("input")
-            ._attr("type", "checkbox");
-
-        if (isVisible(columnData.columnIndex)) {
-            checkbox._attr("checked", "checked");
-        }
-
-        const label = document.createTextNode(` ${columnData.heading}`);
-
-        listItem.appendChild(checkbox);
-        listItem.appendChild(label);
         listItem.appendChild(dragHandle);
+        showItemAsVisibleOrHidden(listItem);
 
         dragHandle.addEventListener("mousedown", (e) => {
 
             if (e.which === 3) return; // Ignore right-clicks.
             e.preventDefault();
+            e.stopPropagation(); // Dragging the item doesn't toggle it.
 
             startDraggingListItem(listItem, e);
-        });
-
-        listItem.addEventListener("mousedown", (e) => {
-
-            if (e.target === dragHandle) return;
-
-            if (e.which === 3) return; // Ignore right-clicks.
-            e.stopPropagation();
-
-            toggleColumnVisibility(columnData.columnIndex);
-        });
-
-        checkbox.addEventListener("change", () => {
-
-            toggleColumnVisibility(columnData.columnIndex);
         });
 
         return listItem;
@@ -305,7 +279,7 @@ Ren.ShowShowHideColumnsWindow = (
 
     const renderContent = (contentContainer) => {
 
-        content = document.createElement("ul");
+        content = Ren.CheckboxList.createList();
         content.classList.add("ren-show-hide-columns-window__column-list");
 
         Ren.HtmlUtils.setHTML(contentContainer, content);

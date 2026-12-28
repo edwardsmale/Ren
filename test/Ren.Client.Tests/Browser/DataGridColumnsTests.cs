@@ -131,4 +131,18 @@ public class DataGridColumnsTests : BrowserTest
 
         Expect(await ColumnWidthAsync("Units")).ToBe(widthBefore);
     }
+
+    [TestMethod("clicking a checkbox in the Columns window toggles its column once")]
+    public async Task ColumnsWindowCheckbox()
+    {
+        await Ren.OpenAsync("ported/SortCalcFunctionTest01.html");
+        await Page.Locator(".ren-data-grid__show-hide-columns-link").ClickAsync();
+
+        var checkbox = Page.Locator(".qa-ren-show-hide-columns-list-item--Name input");
+        var box = (await checkbox.BoundingBoxAsync())!;
+        await Page.Mouse.ClickAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
+
+        await Expect(checkbox).Not.ToBeCheckedAsync();
+        await Expect(Page.Locator(".ren-data-grid__cell.ren-r-0:visible").Filter(new() { HasText = "Name" })).ToHaveCountAsync(0);
+    }
 }

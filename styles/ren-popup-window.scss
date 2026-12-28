@@ -473,42 +473,10 @@ html.ren-report-popup-window-full-screen-open body
 {
     min-width: 12rem;
 
-    &__column-list
+    // The list is otherwise styled as a checkbox list (see ren-checkbox-list.scss).
+    &__column-list-item--dragging
     {
-        padding-left: 0;
-        margin: 0;
-        font-size: 11px;
-        overflow: auto;
-        scrollbar-color: #AAAAAA #EEEEDD;
-        scrollbar-width: thin;
-    }
-
-    &__column-list-item
-    {
-        display: flex;
-        align-items: center;
-        gap: 0.125rem;
-        padding: 0.0625rem;
-        margin: 0.125rem 0;
-        height: 1.4rem;
-        list-style-type: none;
-        cursor: default;
-        color: black;
-        background-color: white;
-        cursor: pointer;
-        user-select: none;
-        transition: opacity 0.2s ease, background-color 0.2s ease;
-
-        &--visible
-        {
-            color: white;
-            background-color: #4d85ff;
-        }
-
-        &--dragging
-        {
-            opacity: 0.6;
-        }
+        opacity: 0.6;
     }
 
     &__drag-handle
