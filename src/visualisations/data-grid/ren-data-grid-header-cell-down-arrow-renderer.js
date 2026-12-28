@@ -7,7 +7,8 @@ Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer = (
     visualisation,
     dataGroupingSettings,
     gridState,
-    dataGridCellSelection) => {
+    dataGridCellSelection,
+    contextMenuItems) => {
 
     const columnSortingMenuItems = Ren.ContextMenuItems_ColumnSorting(
         tabularData,
@@ -39,7 +40,7 @@ Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer = (
 
     /**
      * Creates the down arrow button for a header cell.  Its menu is also shown by right-clicking
-     * the cell where clicking headings sorts the grid, as the button is then hidden.
+     * the cell where the grid has simple column headings, as the button is then hidden.
      */
     const createHeaderCellDownArrowButton = (columnIndex) => {
 
@@ -75,8 +76,9 @@ Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer = (
             columnFilterMenuItemsHelper.createClearAllFiltersMenuItem(),
             groupingSettingsEditorMenuItemHelper.createEditGroupingsMenuItem(downArrowButton),
             columnStylingMenuItems.getMenuItem(columnIndex),
+            alignmentMenuItems.getHeadingMenuItem(columnIndex),
             alignmentMenuItems.getCellMenuItem(columnIndex, null),
-            alignmentMenuItems.getHeadingMenuItem(columnIndex)
+            contextMenuItems.getLayoutMenuItem()
         );
 
         Ren.AddButtonMenuItems(downArrowButton, menuItems);

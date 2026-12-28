@@ -34,17 +34,14 @@ Ren.GridSetStyleUpdater = (visualisation) => {
             styles.push(".ren-data-grid__variation-links { display: none }");
         }
 
-        if (Ren.DataGridHeadingSort.isEnabled(visualisation)) {
+        if (Ren.DataGridSimpleHeadings.isEnabled(visualisation)) {
 
             // Hidden rather than removed, as popups opened from a button's menu are placed by it.
             styles.push(
                 ".ren-data-grid__header-cell-down-arrow-button-container { visibility: hidden }"
             );
 
-            // Outranks the style updater's alignment of number columns.
-            styles.push(
-                ".ren-data-grid__cell.ren-h.ren-h.ren-h { text-align: center; cursor: pointer }"
-            );
+            styles.push(".ren-data-grid__cell.ren-h { cursor: pointer }");
         }
         else if (visualisation.showColumnHeaderDownArrows) {
 

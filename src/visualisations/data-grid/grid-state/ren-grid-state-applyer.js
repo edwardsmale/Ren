@@ -75,7 +75,7 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
         const widthsByName = {};
         const displayOrderByName = new Map();
         const headingOverridesByName = new Map();
-        const headingAlignmentsByName = new Map();
+        const headingStylesByName = new Map();
 
         for (let i = 0; i < savedColumns.length; i++) {
 
@@ -97,13 +97,10 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
                 headingOverridesByName.set(savedColumn.column, savedColumn.displayHeadingOverride);
             }
 
-            if (savedColumn.headingAlignment || savedColumn.headingPadding) {
-
-                headingAlignmentsByName.set(savedColumn.column, {
-                    alignment: savedColumn.headingAlignment,
-                    padding: savedColumn.headingPadding
-                });
-            }
+            headingStylesByName.set(
+                savedColumn.column,
+                Ren.DataGridAlignment.readHeadingStyle(savedColumn)
+            );
         }
 
         return {
@@ -111,7 +108,7 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
             widthsByName,
             displayOrderByName,
             headingOverridesByName,
-            headingAlignmentsByName
+            headingStylesByName
         };
     };
 
@@ -206,14 +203,14 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
         });
     };
 
-    const applyHeadingAlignments = (headingAlignmentsByName) => {
+    const applyHeadingStyles = (headingStylesByName) => {
 
-        headingAlignmentsByName.forEach((alignment, columnName) => {
+        headingStylesByName.forEach((headingStyle, columnName) => {
 
             const columnIndex = tabularData.columnResolver.getColumnIndex(columnName);
 
             if (columnIndex !== null) {
-                gridState.setHeadingAlignment([columnIndex], alignment, true);
+                gridState.setHeadingStyle([columnIndex], headingStyle, true);
             }
         });
     };
@@ -266,7 +263,7 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
                 applyHeadingOverrides(savedColumns.headingOverridesByName);
             }
 
-            applyHeadingAlignments(savedColumns.headingAlignmentsByName);
+            applyHeadingStyles(savedColumns.headingStylesByName);
         }
 
         // Legacy: also check for columnWidths at the root level for backward compatibility.

@@ -14,6 +14,9 @@
  *   - displayHeadingOverride: (optional) Text to render in place of the column's actual heading
  *   - headingAlignment: (optional) "left", "centre" or "right"
  *   - headingPadding: (optional) Pixels added to the heading's padding on the side it's aligned to
+ *   - headingBold: (optional) Whether the heading is bold
+ *   - headingColour: (optional) The heading's text colour
+ *   - headingBackground: (optional) The heading's background colour
  *
  * - columnOrder array: Display order of columns (array of columnIndex values)
  *
@@ -236,21 +239,16 @@ Ren.GridState = (
     };
 
     /**
-     * Sets the alignment and padding of columns' headings (see Ren.DataGridAlignment).  Either is
-     * left as it is where undefined, and cleared where null.
+     * Sets the alignment, padding, boldness and colours of columns' headings (see
+     * Ren.DataGridAlignment.writeHeadingStyle).
      */
-    const setHeadingAlignment = (columnIndexes, { alignment, padding }, doNotNotify) => {
+    const setHeadingStyle = (columnIndexes, headingStyle, doNotNotify) => {
 
         for (let i = 0; i < columnIndexes.length; i++) {
 
             const column = columns[columnIndexes[i]];
 
-            if (!column) continue;
-
-            if (alignment) column.headingAlignment = alignment;
-            if (alignment === null) delete column.headingAlignment;
-            if (padding) column.headingPadding = padding;
-            if (padding === null || padding === 0) delete column.headingPadding;
+            if (column) Ren.DataGridAlignment.writeHeadingStyle(column, headingStyle);
         }
 
         if (!doNotNotify) Ren.Messages.Events.gridStateChanged.notify(_settings);
@@ -363,7 +361,7 @@ Ren.GridState = (
      * arrow button or for the arrow on the column the grid is sorted by.
      */
     const hasHeadingSymbols = () =>
-        visualisation.showColumnHeaderDownArrows || Ren.DataGridHeadingSort.isEnabled(visualisation);
+        visualisation.showColumnHeaderDownArrows || Ren.DataGridSimpleHeadings.isEnabled(visualisation);
 
     /**
      * Sets the column widths for all columns.
@@ -479,7 +477,7 @@ Ren.GridState = (
         setAllColumnsVisibility,
         getDisplayHeadingOverride,
         setDisplayHeadingOverride,
-        setHeadingAlignment,
+        setHeadingStyle,
         setColumnOrder,
         visibleColumnIndexes,
         getLastVisibleColumnIndex,

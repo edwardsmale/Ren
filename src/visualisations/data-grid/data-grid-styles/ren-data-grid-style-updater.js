@@ -136,7 +136,10 @@ Ren.DataGridStyleUpdater = (
 
             styles.push(`.ren-data-grid__row-heading.ren-r-${i}::before { content: '${i}'; color: transparent }`);
 
-            if (!gridState.showRowAndColumnHeadings) {
+            // Simple headings have a look of their own.
+            if (!gridState.showRowAndColumnHeadings &&
+                !Ren.DataGridSimpleHeadings.isEnabled(visualisation)) {
+
                 styles.push(`.ren-data-grid__cell.ren-r-${i} { background-color: ${headingRowBackground}!important; border-color: ${headingRowBorderColour} }`);
             }
         }
@@ -453,6 +456,8 @@ Ren.DataGridStyleUpdater = (
         const lastColumnBorder = borderStyleProvider.lastColumnBorder();
         styles.push(".ren-c-" + lastColumnIndex + "{" + lastColumnBorder + "}");
 
+        Ren.ArrayUtils.pushAll(styles, Ren.DataGridSimpleHeadings.getStyles(visualisation));
+
         Ren.ArrayUtils.pushAll(styles, Ren.DataGridAlignment.getStyles(
             tabularData,
             visualisation,
@@ -487,7 +492,7 @@ Ren.DataGridStyleUpdater = (
 
         Ren.ArrayUtils.pushAll(
             styles,
-            Ren.DataGridHeadingSort.getStyles(visualisation, dataGroupingSettings)
+            Ren.DataGridSimpleHeadings.getSortStyles(visualisation, dataGroupingSettings)
         );
 
         dataGridMiscStylesheet.updateIfChanged(styles);
@@ -496,7 +501,6 @@ Ren.DataGridStyleUpdater = (
     return {
         updateColourScheme,
         updateDataGridStyles,
-        updateDataGridColumnStyles,
-        updateMiscStyles
+        updateDataGridColumnStyles
     };
 };

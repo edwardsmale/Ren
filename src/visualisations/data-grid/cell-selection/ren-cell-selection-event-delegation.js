@@ -114,17 +114,56 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
     };
 
     /**
-     * Gets a value indicating whether an element is a header cell that sorts the grid when clicked.
+     * Gets a value indicating whether an element is a simple column heading, which sorts the grid
+     * when clicked.
      */
     const isSortingHeaderCell = (element) =>
-        element.classList.contains("ren-h") && Ren.DataGridHeadingSort.isEnabled(visualisation);
+        element.classList.contains("ren-h") && Ren.DataGridSimpleHeadings.isEnabled(visualisation);
 
-    // How far the mouse can move between a header cell being pressed and released for it to be a
-    // click, rather than the column being dragged.
+    // How far the mouse can move after pressing a header cell that sorts the grid, and for how
+    // long the button can be held, before the press selects the column rather than sorting by it.
     const CLICK_TOLERANCE_PX = 4;
+    const LONG_PRESS_MS = 500;
 
-    // Null unless the last mouse press was on a header cell that sorts the grid.
-    let headerCellPressX = null;
+    // The { element, event, timeout } of a press on a header cell that sorts the grid, until it
+    // selects the column instead.  Otherwise null.
+    let headerCellPress = null;
+
+    // Whether a press on a header cell that sorts the grid is selecting columns.
+    let isSelectingByHeaderCell = false;
+
+    const cancelHeaderCellPress = () => {
+
+        if (headerCellPress) clearTimeout(headerCellPress.timeout);
+
+        headerCellPress = null;
+    };
+
+    /**
+     * Selects the column of the header cell that was pressed, as pressing the strip of column
+     * headings does, so that dragging from there selects more columns.
+     */
+    const selectPressedColumn = () => {
+
+        const { element, event } = headerCellPress;
+
+        cancelHeaderCellPress();
+        isSelectingByHeaderCell = true;
+
+        selection.isFoundCell(false);
+        dataGridColumnHeadingOnMouseDown.call(element, event);
+    };
+
+    /**
+     * Extends a selection of columns started from a header cell to the column under the mouse,
+     * whether or not the mouse is still over the header cells.
+     */
+    const selectColumnsTo = (actor) => {
+
+        if (actor?.role !== "column" && actor?.role !== "cell") return;
+
+        dataGridColumnHeadingOnMouseOver.call(actor.element);
+    };
 
     /**
      * Attaches a single set of mouse-event listeners to the datagrid container and dispatches each
@@ -140,7 +179,8 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
 
         container.addEventListener("mousedown", (e) => {
 
-            headerCellPressX = null;
+            cancelHeaderCellPress();
+            isSelectingByHeaderCell = false;
 
             if (isInControl(e.target, container)) return;
 
@@ -156,10 +196,20 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
 
             if (isSortingHeaderCell(actor.element)) {
 
-                headerCellPressX = e.clientX;
+                if (!e.ctrlKey && !e.shiftKey) {
 
-                // Clicking it sorts, so only a click with Ctrl or Shift held selects its column.
-                if (!e.ctrlKey && !e.shiftKey) return;
+                    if (e.button !== 0) return; // Left mouse button only.
+
+                    e.preventDefault();
+
+                    headerCellPress = {
+                        element: actor.element,
+                        event: e,
+                        timeout: setTimeout(selectPressedColumn, LONG_PRESS_MS)
+                    };
+
+                    return;
+                }
             }
 
             // The user is making a selection of their own, so it is no longer the cell that Find
@@ -181,17 +231,38 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
 
         container.addEventListener("click", (e) => {
 
-            if (headerCellPressX === null || e.ctrlKey || e.shiftKey) return;
+            const wasHeaderCellPressed = headerCellPress !== null;
+
+            cancelHeaderCellPress();
+
+            if (!wasHeaderCellPressed || e.ctrlKey || e.shiftKey) return;
 
             const actor = resolveEventActor(e.target);
 
             if (!actor || !isSortingHeaderCell(actor.element)) return;
-            if (Math.abs(e.clientX - headerCellPressX) > CLICK_TOLERANCE_PX) return;
 
-            Ren.DataGridHeadingSort.toggleSort(
+            Ren.DataGridSimpleHeadings.toggleSort(
                 dataGroupingSettings,
                 cellParser.getColumnIndex(actor.element)
             );
+        });
+
+        container.addEventListener("mousemove", (e) => {
+
+            if (!headerCellPress) return;
+
+            const { clientX, clientY } = headerCellPress.event;
+
+            if (Math.abs(e.clientX - clientX) <= CLICK_TOLERANCE_PX &&
+                Math.abs(e.clientY - clientY) <= CLICK_TOLERANCE_PX) {
+
+                return;
+            }
+
+            selectPressedColumn();
+
+            // The mouse may already be over another column.
+            selectColumnsTo(resolveEventActor(e.target));
         });
 
         container.addEventListener("mouseover", (e) => {
@@ -199,6 +270,13 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
             const actor = resolveEventActor(e.target);
 
             if (!actor) { clearRowHover(); return; }
+
+            if (isSelectingByHeaderCell) {
+
+                selectColumnsTo(actor);
+                clearRowHover();
+                return;
+            }
 
             if (actor.role === "column") {
 
@@ -211,7 +289,15 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
                 if (actor.element.offsetWidth) {
 
                     dataGridCellOnMouseOver(e, actor.element);
-                    setRowHover(cellParser.getRowIndex(actor.element));
+
+                    // The highlight would hide which column's heading is picked out as sorted.
+                    if (isSortingHeaderCell(actor.element)) {
+                        clearRowHover();
+                    }
+                    else {
+
+                        setRowHover(cellParser.getRowIndex(actor.element));
+                    }
                 }
             }
             else if (actor.role === "row") {
@@ -226,6 +312,20 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
         });
 
         container.addEventListener("mouseup", (e) => {
+
+            // The press is kept for the click event that follows, which sorts the grid.
+            if (headerCellPress) {
+
+                clearTimeout(headerCellPress.timeout);
+                return;
+            }
+
+            if (isSelectingByHeaderCell) {
+
+                isSelectingByHeaderCell = false;
+                dataGridColumnHeadingOnMouseUp(e);
+                return;
+            }
 
             // Route by the element released over, matching the previous per-element handlers.  If
             // released over a gap (or a group-ctrl, which has no mouseup handler), fall back to
@@ -297,6 +397,8 @@ Ren.DataGridCellSelection_EventDelegation = (parts, handlers) => {
         // otherwise land outside the grid and be missed), and clear any row hover highlight.
         container.addEventListener("mouseleave", (e) => {
 
+            cancelHeaderCellPress();
+            isSelectingByHeaderCell = false;
             finalizeDragOnMouseUp(e);
             clearRowHover();
         });

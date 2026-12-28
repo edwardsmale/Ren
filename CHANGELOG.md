@@ -4,6 +4,17 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Rename the `sortByHeadingClick` grid setting to `simpleColumnHeadings`, and its menu item to "Simple column headings".
+- Give simple column headings a plainer look, aligned as their cells are, with the sorted column's in bold blue.
+- Select columns by a long press on a simple column heading, or by dragging across several.
+- Add the `headingBold`, `headingColour` and `headingBackground` column settings, and add them to "Heading settings...".
+- Rename "Heading alignment..." to "Heading settings...", and move it to just before "Column cell alignment..." on column headings' menus.
+- Rename "Cell alignment..." to "Column cell alignment..." on column headings' menus, where it aligns the cells at every grouping level.
+- Add the Layout menu to column headings' down arrow menus, which simple column headings show when right-clicked.
+- Fix the buttons sticking out of the bottom of the cell and heading settings windows.
+
 ## 2.8.0 (2026-12-27)
 
 - Add the `sortByHeadingClick` grid setting, and "Sort by clicking headings" on a grid's Layout menu, to sort by clicking column headings instead of using their down arrow buttons.

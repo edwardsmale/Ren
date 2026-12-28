@@ -170,7 +170,8 @@ Ren.DataGridCellRenderer = (
         visualisation,
         dataGroupingSettings,
         gridState,
-        dataGridCellSelection
+        dataGridCellSelection,
+        contextMenuItems
     );
 
     /**
@@ -229,7 +230,7 @@ Ren.DataGridCellRenderer = (
         Ren.ContextMenuRegistry.useButtonMenuForRightClick(
             cell,
             downArrowButton.querySelector(".ren-data-grid__header-cell-down-arrow-button"),
-            () => Ren.DataGridHeadingSort.isEnabled(visualisation)
+            () => Ren.DataGridSimpleHeadings.isEnabled(visualisation)
         );
 
         section.appendChild(cell);

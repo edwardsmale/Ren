@@ -1204,7 +1204,7 @@ Ren.CreateDataGrid = (
             visualisation.visualisationSettingsGroup) return;
 
         applyRowHeights();
-        dataGridStyleUpdater.updateMiscStyles();
+        dataGridStyleUpdater.updateDataGridStyles();
 
         const pageSize = Ren.DataGridPaging.getPageSize(visualisation);
 

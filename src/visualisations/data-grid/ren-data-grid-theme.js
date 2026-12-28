@@ -21,6 +21,7 @@ Ren.DataGridTheme = (() => {
         "data-grid-row-border",
         "data-grid-row-hover-background",
         "data-grid-row-hover-colour",
+        "data-grid-sorted-heading-colour",
         "data-grid-strip-background",
         "data-grid-strip-border-colour",
         "data-grid-strip-colour",

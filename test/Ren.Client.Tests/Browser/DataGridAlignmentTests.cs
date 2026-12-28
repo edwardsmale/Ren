@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace Ren.Client.Tests.Browser;
 
-// The "Cell alignment..." and "Heading alignment..." dialogs, which align a grid's cells and column
+// The "Cell alignment..." and "Heading settings..." dialogs, which align a grid's cells and column
 // headings, and pad them on the side they're aligned to, as their settings are changed.
 [TestClass]
 public class DataGridAlignmentTests : BrowserTest
@@ -12,7 +12,7 @@ public class DataGridAlignmentTests : BrowserTest
     // The same data, grouped by Id.
     private const string GroupedFixture = "ported/SortCalcFunctionTest02.html";
 
-    private const string SortByHeadingClickFixture = "sort-by-heading-click.html";
+    private const string SimpleHeadingsFixture = "simple-column-headings.html";
 
     private ILocator Button(string name) => Page.Locator(".qa-ren-alignment-" + name);
 
@@ -40,6 +40,34 @@ public class DataGridAlignmentTests : BrowserTest
 
     private Task OpenCellAlignmentAsync(string heading, int row) =>
         Ren.Report.ChooseFromCellMenuAsync(heading, row, "#cell-alignment");
+
+    // Simple headings show their menus themselves, and others' are on the strip of column headings.
+    private async Task OpenHeadingMenuAsync(string fixture)
+    {
+        if (fixture == SimpleHeadingsFixture)
+        {
+            await HeaderCell("Name").ClickAsync(new() { Button = MouseButton.Right });
+        }
+        else
+        {
+            await Ren.Report.RightClickAsync(".ren-data-grid__column-heading[title='Name']");
+        }
+    }
+
+    private async Task OpenHeadingAlignmentAsync(string fixture)
+    {
+        await OpenHeadingMenuAsync(fixture);
+        await Page.Locator("#heading-alignment").ClickAsync();
+    }
+
+    // An element's font weight, and its text and background colours.
+    private static Task<string> TextStyleAsync(ILocator element) => element.EvaluateAsync<string>(
+        """
+        element => {
+            const { fontWeight, color, backgroundColor } = getComputedStyle(element);
+            return [fontWeight, color, backgroundColor].join(" ");
+        }
+        """);
 
     private Task DragPaddingToAsync(int padding) => PaddingSlider.EvaluateAsync(
         "(slider, padding) => { slider.value = padding; slider.dispatchEvent(new Event('input')); }", padding);
@@ -134,6 +162,27 @@ public class DataGridAlignmentTests : BrowserTest
         await ExpectStyleAsync(await CellAsync("Name", 2), $"right {paddingLeft}px 19px");
     }
 
+    [TestMethod("the down arrow menu's cell dialog applies to every level, which is saved")]
+    public async Task DownArrowMenuAlignsEveryLevel()
+    {
+        await Ren.OpenAsync(GroupedFixture);
+        await Ren.Report.ExpandCollapseGroupAsync(2);
+
+        await HeaderCell("Name").Locator(".qa-ren-down-arrow-button").ClickAsync();
+        await Expect(Page.Locator("#cell-alignment")).ToHaveTextAsync("Column cell alignment...");
+        await Page.Locator("#cell-alignment").ClickAsync();
+        await Button("right").ClickAsync();
+
+        await Expect(await CellAsync("Name", 2)).ToHaveCSSAsync("text-align", "right");
+        await Expect(await CellAsync("Name", 3)).ToHaveCSSAsync("text-align", "right");
+        Expect((await StyleAsync(HeaderCell("Name"))).StartsWith("start")).ToBe(true);
+
+        await Ren.OpenWithSettingsAsync(GroupedFixture, await Ren.SavedSettingsAsync());
+        await Ren.Report.ExpandCollapseGroupAsync(2);
+        await Expect(await CellAsync("Name", 2)).ToHaveCSSAsync("text-align", "right");
+        await Expect(await CellAsync("Name", 3)).ToHaveCSSAsync("text-align", "right");
+    }
+
     [TestMethod("the heading dialog's padding is added to that for the down arrow button, for all selected columns")]
     public async Task HeadingDialogAlignsHeadings()
     {
@@ -159,19 +208,119 @@ public class DataGridAlignmentTests : BrowserTest
         await ExpectStyleAsync(HeaderCell("Id"), "right 4px 33px");
     }
 
-    [TestMethod("headings that sort when clicked can be aligned from their menu, and are centred until then")]
-    public async Task SortingHeadingsCanBeAligned()
+    [TestMethod("simple headings can be aligned from their menu, and are aligned as their cells are until then")]
+    public async Task SimpleHeadingsCanBeAligned()
     {
-        await Ren.OpenAsync(SortByHeadingClickFixture);
+        await Ren.OpenAsync(SimpleHeadingsFixture);
 
         await HeaderCell("Name").ClickAsync(new() { Button = MouseButton.Right });
         await Page.Locator("#heading-alignment").ClickAsync();
-        await Expect(Button("centre")).ToHaveAttributeAsync("aria-pressed", "true");
+        await Expect(Button("left")).ToHaveAttributeAsync("aria-pressed", "true");
 
-        await Button("left").ClickAsync();
+        await Button("right").ClickAsync();
         await PaddingInput.FillAsync("5");
-        await ExpectStyleAsync(HeaderCell("Name"), "left 9px 4px");
-        await ExpectStyleAsync(HeaderCell("Id"), "center 4px 4px");
+        await ExpectStyleAsync(HeaderCell("Name"), "right 4px 9px");
+        await ExpectStyleAsync(HeaderCell("Id"), "start 4px 4px");
+    }
+
+    [TestMethod("the heading dialog sets whether a heading is bold and its colours, which are saved")]
+    [DataRow(Fixture, true)]
+    [DataRow(SimpleHeadingsFixture, false)]
+    public async Task HeadingDialogSetsTextStyle(string fixture, bool isBoldByDefault)
+    {
+        var bold = Page.Locator(".qa-ren-alignment-bold");
+        var colour = Page.Locator(".qa-ren-alignment-colour");
+        var background = Page.Locator(".qa-ren-alignment-background");
+
+        await Ren.OpenAsync(fixture);
+
+        var other = await TextStyleAsync(HeaderCell("Id"));
+
+        await OpenHeadingAlignmentAsync(fixture);
+
+        // Read now, as the right-click may have selected the column.
+        var original = await TextStyleAsync(HeaderCell("Name"));
+        await Expect(bold).ToBeCheckedAsync(new() { Checked = isBoldByDefault });
+        await Expect(colour).ToHaveValueAsync("");
+
+        await bold.SetCheckedAsync(!isBoldByDefault);
+        await colour.FillAsync("#112233");
+        await background.FillAsync("#ffeedd");
+
+        var expected = (isBoldByDefault ? "400" : "700") + " rgb(17, 34, 51) rgb(255, 238, 221)";
+        await Poll(() => TextStyleAsync(HeaderCell("Name"))).ToBe(expected);
+        Expect(await TextStyleAsync(HeaderCell("Id"))).ToBe(other);
+
+        // A half-typed colour is ignored.
+        await colour.FillAsync("#1122");
+        await Poll(() => TextStyleAsync(HeaderCell("Name"))).ToBe(expected);
+
+        await Ren.OpenWithSettingsAsync(fixture, await Ren.SavedSettingsAsync());
+        await Poll(() => TextStyleAsync(HeaderCell("Name"))).ToBe(expected);
+
+        await OpenHeadingAlignmentAsync(fixture);
+        await Expect(colour).ToHaveValueAsync("#112233");
+
+        await Button("reset").ClickAsync();
+        await Poll(() => TextStyleAsync(HeaderCell("Name"))).ToBe(original);
+        await Expect(bold).ToBeCheckedAsync(new() { Checked = isBoldByDefault });
+        await Expect(colour).ToHaveValueAsync("");
+    }
+
+    [TestMethod("the heading dialog's colour picker sets the colour, and closes with the dialog")]
+    public async Task HeadingDialogPicksColours()
+    {
+        await Ren.OpenAsync(SimpleHeadingsFixture);
+        await OpenHeadingAlignmentAsync(SimpleHeadingsFixture);
+
+        await Page.Locator(".qa-ren-alignment-colour-swatch").ClickAsync();
+        await Page.Locator(".js-ren-colour-picker-swatch[data-colour='#b2182b']").ClickAsync();
+
+        await Expect(Page.Locator(".qa-ren-alignment-colour")).ToHaveValueAsync("#b2182b");
+        await Expect(HeaderCell("Name")).ToHaveCSSAsync("color", "rgb(178, 24, 43)");
+
+        await Page.Locator(".qa-ren-alignment-colour").PressAsync("Enter");
+        await Expect(PaddingInput).ToHaveCountAsync(0);
+        await Expect(Page.Locator(".js-ren-colour-picker-square")).ToHaveCountAsync(0);
+    }
+
+    [TestMethod("the dialogs' buttons are inside them, however tall the page makes its buttons")]
+    [DataRow("#cell-alignment")]
+    [DataRow("#heading-alignment")]
+    public async Task ButtonsFitInTheDialog(string menuItem)
+    {
+        await Ren.OpenAsync(SimpleHeadingsFixture);
+        await Page.AddStyleTagAsync(new() { Content = "button { padding: 8px 12px; }" });
+
+        await HeaderCell("Name").ClickAsync(new() { Button = MouseButton.Right });
+        await Page.Locator(menuItem).ClickAsync();
+
+        await Poll(() => Button("ok").EvaluateAsync<bool>(
+            """
+            button => {
+                const popup = button.closest(".ren-report-popup-window").getBoundingClientRect();
+                return button.getBoundingClientRect().bottom + 4 <= popup.bottom;
+            }
+            """)).ToBe(true);
+    }
+
+    [TestMethod("the heading item is just before the cell one on both of a heading's menus")]
+    [DataRow(Fixture)]
+    [DataRow(SimpleHeadingsFixture)]
+    public async Task HeadingItemIsBeforeCellItem(string fixture)
+    {
+        await Ren.OpenAsync(fixture);
+        await OpenHeadingMenuAsync(fixture);
+        await Expect(Page.Locator("#cell-alignment")).ToBeVisibleAsync();
+
+        Expect(await Page.EvaluateAsync<bool>(
+            """
+            () => {
+                const items = Array.from(document.querySelectorAll("[id]"));
+                const index = items.findIndex(item => item.id === "heading-alignment");
+                return items[index + 1].id === "cell-alignment";
+            }
+            """)).ToBe(true);
     }
 
     [TestMethod("number columns, right-aligned unless set otherwise, can be aligned and padded")]

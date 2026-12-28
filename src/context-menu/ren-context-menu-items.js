@@ -84,8 +84,8 @@ Ren.ContextMenuItems = (
     const dataGridStatBarMenuItems = Ren.ContextMenuItems_DataGridStatBar(visualisation);
     const dataGridPagingMenuItems = Ren.ContextMenuItems_DataGridPaging(visualisation);
     const dataGridColumnHeaderDownArrowsMenuItems = Ren.ContextMenuItems_DataGridColumnHeaderDownArrows(visualisation);
-    const dataGridSortByHeadingClickMenuItems =
-        Ren.ContextMenuItems_DataGridSortByHeadingClick(visualisation);
+    const dataGridSimpleColumnHeadingsMenuItems =
+        Ren.ContextMenuItems_DataGridSimpleColumnHeadings(visualisation);
     const dataGridHighlightHoveredRowMenuItems =
         Ren.ContextMenuItems_DataGridHighlightHoveredRow(visualisation);
     const dataGridRowHeightMenuItems = Ren.ContextMenuItems_DataGridRowHeight(visualisation);
@@ -481,7 +481,10 @@ Ren.ContextMenuItems = (
         addSemanticMenuItems(columnIndex, element, cellValue, rowVals);
     };
 
-    const addLayoutMenu = (element) => {
+    /**
+     * Gets the "Layout" menu item, whose submenu changes how the grid as a whole looks and behaves.
+     */
+    const getLayoutMenuItem = () => {
 
         const layoutMenuItems = [
 
@@ -489,7 +492,7 @@ Ren.ContextMenuItems = (
             dataGridVariationsMenuItems.getMenuItem(),
             dataGridQuickLinksMenuItems.getMenuItem(),
             dataGridColumnHeaderDownArrowsMenuItems.getMenuItem(),
-            dataGridSortByHeadingClickMenuItems.getMenuItem(),
+            dataGridSimpleColumnHeadingsMenuItems.getMenuItem(),
             dataGridStatBarMenuItems.getMenuItem(),
             Ren.MENU_SEPARATOR,
 
@@ -509,12 +512,12 @@ Ren.ContextMenuItems = (
             dataGridAutoPreviewMenuItems.getMenuItem()
         ];
 
-        addMenuItems(element, [{
+        return {
             section: "Layout",
             text: "Layout",
             id: "layout-menu",
             submenu: layoutMenuItems
-        }]);
+        };
     };
 
     /**
@@ -574,7 +577,7 @@ Ren.ContextMenuItems = (
     const addDataGridMenuItems = (element) => {
 
         addShowWindowsMenuItems(element);
-        addLayoutMenu(element);
+        addMenuItems(element, [getLayoutMenuItem()]);
 
         addMenuItems(element, [getInsertStatementMenuItem(
             () => dataGridCellSelection.selectionType() === "row"
@@ -1308,6 +1311,7 @@ Ren.ContextMenuItems = (
     };
 
     return {
+        getLayoutMenuItem,
         addCellMenuItems,
         addColumnMenuItems,
         addFilteringMenuItems,

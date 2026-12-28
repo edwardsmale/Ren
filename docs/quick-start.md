@@ -682,6 +682,7 @@ As well as those above, they are:
 | `--ren-data-grid-top-border` | The row border | The line above the heading row |
 | `--ren-data-grid-heading-row-colour` | The text colour | |
 | `--ren-data-grid-heading-row-font-weight` | `bold` | |
+| `--ren-data-grid-sorted-heading-colour` | `#1D3FA8` | The sorted column's simple heading |
 | `--ren-data-grid-number-align` | `right` | Or `left` |
 | `--ren-data-grid-null-cell-text` | `'NULL'` | In quotes, so `""` shows nothing |
 | `--ren-data-grid-row-hover-background` | `#FFEFFE` | |
@@ -910,29 +911,36 @@ all its rows taller, with their contents centred.  It can be from 22 to 200.  `h
 All three can also be changed with "Row heights..." on the grid's Layout menu, where the heading and
 totals rows are the same height as the others unless their section is enabled.
 
-### Sorting by clicking headings
+### Simple column headings
 
-`sort-by-heading-click="true"` on a `<ren-grid>` replaces the down arrow buttons on its column
-headings.  The headings are centred, and clicking one sorts by its column: ascending, then descending
-when clicked again.  The column the grid is sorted by has a ▴ or ▾ after its heading.
-Right-clicking a heading shows the menu its down arrow button would have.  Ctrl- and Shift-clicking
-headings still select columns.
+`simple-column-headings="true"` on a `<ren-grid>` makes its column headings plain text over a line,
+without down arrow buttons.  Clicking one sorts by its column: ascending, then descending when clicked
+again.  The heading of the column the grid is sorted by is bold and blue, with a ▴ or ▾ after it.
+Right-clicking a heading shows the menu its down arrow button would have.
 
-It can also be changed with "Sort by clicking headings" on the grid's Layout menu, and takes
+Holding the mouse button down on a heading for half a second selects its column, and dragging from
+it selects each column dragged over.  Ctrl- and Shift-clicking headings select columns too.
+
+The `--ren-data-grid-heading-row-*` properties (see Theming grids) still apply, but default to a
+`normal` font weight, `#5B6378` text, the grid's own background and a `#E3E6EE` line.
+
+The setting can also be changed with "Simple column headings" on the grid's Layout menu, and takes
 precedence over `show-column-header-down-arrows`.
 
 ### Aligning cells and headings
 
 "Cell alignment..." on a cell's menu aligns a column's cells to the left, centre or right, and adds
 padding on the side they're aligned to.  It applies to the clicked cell's level: the data rows, or
-the groups of one grouping.  "Heading alignment..." on a column heading's menu does the same for the
-heading, and "Cell alignment..." there applies to every level.  With several columns selected, they
-apply to them all.
+the groups of one grouping.  "Heading settings..." on a column heading's menu does the same for the
+heading, and can also make it bold or not and set its text and background colours.  "Column cell
+alignment..." there, and on its down arrow button's menu, aligns the cells of every level at once: the
+data rows and each grouping.  With several columns selected, they all apply to them all.
 
 They're saved in the report settings, where they can also be set by hand:
 - `cellAlignment` (`"left"`, `"centre"` or `"right"`) and `cellPadding` (pixels, up to 100), on a
   column in the `columns` of `dataRows`, or of a grouping, in `dataGroupingSettings`.
-- `headingAlignment` and `headingPadding`, on a column in the `columns` of `gridState`.
+- `headingAlignment`, `headingPadding`, `headingBold` (`true` or `false`), `headingColour` and
+  `headingBackground` (both hex), on a column in the `columns` of `gridState`.
 
 Padding is in addition to what the cells and headings already have, isn't used when centred, and
 doesn't change the column's width.

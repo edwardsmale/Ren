@@ -1,7 +1,7 @@
 /**
- * Gets the menu items for the alignment and padding of a grid's cells and column headings (see
- * Ren.DataGridAlignment).  Where the clicked cell or heading is part of the selection, they apply
- * to all the selected columns.
+ * Gets the menu items for the alignment and padding of a grid's cells and column headings, and the
+ * headings' colours (see Ren.DataGridAlignment).  Where the clicked cell or heading is part of the
+ * selection, they apply to all the selected columns.
  */
 Ren.ContextMenuItems_Alignment = (
     tabularData,
@@ -77,7 +77,7 @@ Ren.ContextMenuItems_Alignment = (
         const shownLevelKey = rowIndex === null ? levelKeys[0] : getRowLevelKey(rowIndex);
 
         Ren.CreateAlignmentPopupWindow({
-            title: "Cell Alignment",
+            title: rowIndex === null ? "Column Cell Alignment" : "Cell Alignment",
             getAlignment: () => Ren.DataGridAlignment.getCellAlignment(
                 tabularData,
                 visualisation,
@@ -100,32 +100,35 @@ Ren.ContextMenuItems_Alignment = (
         const columnIndexes = getColumnIndexes(columnIndex);
 
         Ren.CreateAlignmentPopupWindow({
-            title: "Heading Alignment",
-            getAlignment: () => Ren.DataGridAlignment.getHeadingAlignment(
+            title: "Heading Settings",
+            hasTextStyle: true,
+            getAlignment: () => Ren.DataGridAlignment.getHeadingStyle(
                 tabularData,
                 visualisation,
+                dataGroupingSettings,
                 gridState,
                 columnIndex
             ),
             setAlignment: (alignment) =>
-                gridState.setHeadingAlignment(columnIndexes, alignment),
+                gridState.setHeadingStyle(columnIndexes, alignment),
             point: Ren.LastRightClickPosition
         });
     };
 
     /**
-     * Gets the menu item for the cells of a row's level, or of every level for a null row index.
+     * Gets the menu item for the cells of a row's level, or of every level - the data rows and each
+     * grouping - for a null row index.
      */
     const getCellMenuItem = (columnIndex, rowIndex) => ({
         section: "Functions",
-        text: "Cell alignment...",
+        text: rowIndex === null ? "Column cell alignment..." : "Cell alignment...",
         id: "cell-alignment",
         action: () => openCellAlignment(columnIndex, rowIndex)
     });
 
     const getHeadingMenuItem = (columnIndex) => ({
-        section: "Columns",
-        text: "Heading alignment...",
+        section: "Functions",
+        text: "Heading settings...",
         id: "heading-alignment",
         action: () => openHeadingAlignment(columnIndex)
     });

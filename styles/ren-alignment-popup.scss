@@ -2,12 +2,11 @@
 .ren-alignment-popup
 {
     box-sizing: border-box;
-    height: 100%;
 
     &__content
     {
         box-sizing: border-box;
-        height: 100%;
+        width: 20rem;
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
@@ -25,12 +24,12 @@
     /* The labels' widths are fixed, so that the slider lines up with the buttons above it. */
     &__label
     {
-        width: 4.25rem;
+        width: 4.75rem;
     }
 
     &__rows.ren-slider-rows
     {
-        grid-template-columns: 4rem 1fr 3.5rem auto;
+        grid-template-columns: 4.5rem 1fr 3.5rem auto;
     }
 
     &__alignment
@@ -50,6 +49,53 @@
         display: flex;
         justify-content: flex-end;
         gap: 0.5rem;
-        margin-top: auto;
+    }
+
+    &__text-style
+    {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    &__row
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    &__row &__label
+    {
+        width: 4.5rem;
+    }
+
+    &__bold
+    {
+        margin: 0;
+    }
+
+    &__colour-input
+    {
+        box-sizing: border-box;
+        width: 6rem;
+        padding: 0.1875rem 0.25rem;
+        border: solid 1px #B1B1B1;
+        font-size: 0.8125rem;
+    }
+
+    &__swatch
+    {
+        width: 1.5rem;
+        height: 1.25rem;
+        padding: 0;
+        border: solid 1px darkgray;
+        border-radius: 0.1875rem;
+        cursor: pointer;
+
+        /* The default colour shows as a crossed-out swatch. */
+        background: linear-gradient(
+            to top right, white calc(50% - 1px), red, white calc(50% + 1px)
+        );
     }
 }
