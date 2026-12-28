@@ -1,6 +1,7 @@
 /**
- * Creates a colour picker: a saturation/value square over a hue slider, and swatches of common
- * colours beneath.  It reports the colour picked as #rrggbb.
+ * Creates a colour picker: a saturation/value square over a hue slider and an opacity slider, and
+ * swatches of common colours beneath.  It reports the colour picked as #rrggbb, or as #rrggbbaa
+ * where it isn't opaque.
  */
 Ren.ColourPicker = (() => {
 
@@ -67,6 +68,7 @@ Ren.ColourPicker = (() => {
         let hue = 0;
         let saturation = 0;
         let value = 0;
+        let opacity = 1;
 
         const element = Ren.HtmlTemplateFunctions.reifyHtmlTemplate("ColourPicker", {
             colours: COMMON_COLOURS
@@ -75,6 +77,8 @@ Ren.ColourPicker = (() => {
         const square = element.querySelector(".js-ren-colour-picker-square");
         const marker = element.querySelector(".js-ren-colour-picker-marker");
         const hueSlider = element.querySelector(".js-ren-colour-picker-hue");
+        const opacitySlider = element.querySelector(".js-ren-colour-picker-opacity");
+        const opacityInput = element.querySelector(".js-ren-colour-picker-opacity-input");
         const swatches = element.querySelectorAll(".js-ren-colour-picker-swatch");
 
         const render = () => {
@@ -84,12 +88,25 @@ Ren.ColourPicker = (() => {
             marker.style.top = ((1 - value) * 100) + "%";
             marker.style.backgroundColor = hsvToHex(hue, saturation, value);
             hueSlider.value = String(Math.round(hue));
+
+            const percentage = String(Math.round(opacity * 100));
+
+            opacitySlider.value = percentage;
+            opacitySlider.style.setProperty(
+                "--ren-colour-picker-colour",
+                hsvToHex(hue, saturation, value)
+            );
+
+            // Left alone while it says the same, so that typing in it isn't interrupted.
+            if (parseFloat(opacityInput.value) !== parseFloat(percentage)) {
+                opacityInput.value = percentage;
+            }
         };
 
         const report = () => {
 
             render();
-            onChange(hsvToHex(hue, saturation, value));
+            onChange(Ren.Colours.withOpacity(hsvToHex(hue, saturation, value), opacity));
         };
 
         const setColour = (colour) => {
@@ -105,6 +122,7 @@ Ren.ColourPicker = (() => {
 
             saturation = hsv.saturation;
             value = hsv.value;
+            opacity = Ren.Colours.getOpacity(colour);
             render();
         };
 
@@ -135,14 +153,38 @@ Ren.ColourPicker = (() => {
             report();
         });
 
+        opacitySlider.addEventListener("input", () => {
+
+            opacity = parseFloat(opacitySlider.value) / 100;
+            report();
+        });
+
+        // A half-typed or out-of-range number is ignored rather than applied.
+        opacityInput.addEventListener("input", () => {
+
+            const percentage = parseFloat(opacityInput.value);
+
+            if (isNaN(percentage) || percentage < 0 || percentage > 100) return;
+
+            opacity = Math.round(percentage) / 100;
+            report();
+        });
+
+        opacityInput.addEventListener("change", () => {
+
+            opacityInput.value = String(Math.round(opacity * 100));
+        });
+
         for (let index = 0; index < swatches.length; index++) {
 
             const colour = swatches[index].dataset.colour;
 
             swatches[index].addEventListener("click", () => {
 
-                setColour(colour);
-                onChange(colour);
+                const newColour = Ren.Colours.withOpacity(colour, opacity);
+
+                setColour(newColour);
+                onChange(newColour);
             });
         }
 

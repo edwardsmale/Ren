@@ -1,4 +1,4 @@
-// A saturation/value square over a hue slider, with swatches of common colours beneath.
+// A saturation/value square over a hue slider and an opacity slider, with swatches of common colours beneath.
 .ren-colour-picker
 {
     display: flex;
@@ -71,6 +71,34 @@
             box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
             background: transparent;
         }
+    }
+
+    &__opacity-row
+    {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        font-size: 0.8125rem;
+    }
+
+    // Over a chequered pattern, which shows through as the colour, set in JavaScript, fades.
+    &__opacity
+    {
+        flex: 1;
+        width: 0;
+        min-width: 0;
+        background:
+            linear-gradient(to right, transparent, var(--ren-colour-picker-colour, black)),
+            repeating-conic-gradient(#C6C6C6 0% 25%, white 0% 50%) 0 0 / 0.5rem 0.5rem;
+    }
+
+    &__opacity-input
+    {
+        box-sizing: border-box;
+        width: 3.125rem;
+        padding: 0.1875rem 0.25rem;
+        border: solid 1px #B1B1B1;
+        font-size: 0.8125rem;
     }
 
     &__swatches

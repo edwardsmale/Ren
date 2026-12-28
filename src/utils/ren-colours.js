@@ -50,14 +50,18 @@ Ren.Colours = (() => {
 
     // Settings and palettes use hex; a browser reports a computed colour as rgb()/rgba(), or a
     // color-mix() in srgb as color(srgb ...) with components from 0 to 1.
+    // All but #rgb can also have an opacity, which only getOpacity reads.  #rgba isn't taken as a
+    // colour, as it's what #rrggbb looks like when half typed.
     const SHORT_HEX_PATTERN = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i;
-    const LONG_HEX_PATTERN = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
+    const LONG_HEX_PATTERN = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})?$/i;
     const RGB_PATTERN = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i;
     const SRGB_PATTERN = /^color\(\s*srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/i;
+    const OPACITY_PATTERN =
+        /^(?:rgba?\((?:[^,]+,){3}|(?:rgba?|color)\([^/]+\/)\s*([\d.]+)(%?)\s*\)$/i;
 
     /**
      * Gets a colour's { red, green, blue } components from #rgb, #rrggbb, rgb(...), rgba(...) or
-     * color(srgb ...), or null for anything else (a gradient, say).
+     * color(srgb ...), or null for anything else (a gradient, say).  Any opacity is left out.
      */
     const toRgb = (colour) => {
 
@@ -109,6 +113,45 @@ Ren.Colours = (() => {
         }
 
         return null;
+    };
+
+    /**
+     * Gets a colour's opacity, 0 to 1, which is 1 where it doesn't state one.
+     */
+    const getOpacity = (colour) => {
+
+        const trimmed = colour?.trim() ?? "";
+        const longHex = LONG_HEX_PATTERN.exec(trimmed);
+
+        if (longHex?.[4]) return parseInt(longHex[4], 16) / 255;
+
+        const opacity = OPACITY_PATTERN.exec(trimmed);
+
+        if (!opacity) return 1;
+
+        return Ren.NumberUtils.clamp(parseFloat(opacity[1]) / (opacity[2] ? 100 : 1), 0, 1);
+    };
+
+    /**
+     * Gets a #rrggbb colour with an opacity, 0 to 1, as #rrggbbaa, or as it is where it's opaque.
+     */
+    const withOpacity = (hex, opacity) =>
+        opacity >= 1 ? hex : hex + toHexComponent(opacity * 255);
+
+    /**
+     * Gets the opaque CSS colour that a colour which may be see-through makes over a background,
+     * itself an opaque CSS colour, such as a var().
+     */
+    const flattenOver = (colour, background) => {
+
+        const opacity = getOpacity(colour);
+
+        if (opacity === 1) return colour;
+
+        const { red, green, blue } = toRgb(colour);
+        const percentage = Math.round(opacity * 1000) / 10;
+
+        return `color-mix(in srgb, ${rgbToHex(red, green, blue)} ${percentage}%, ${background})`;
     };
 
     /**
@@ -373,6 +416,9 @@ Ren.Colours = (() => {
         rgbToHex,
         invertHexColour,
         toRgb,
+        getOpacity,
+        withOpacity,
+        flattenOver,
         brightnessOfColour,
         toPastel,
         scaleBrightness,

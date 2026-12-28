@@ -299,6 +299,20 @@ Ren.DataGridAlignment = (() => {
     };
 
     /**
+     * Gets the background a heading has where none has been set, as a CSS colour.
+     */
+    const getDefaultHeadingBackground = (visualisation, gridState) => {
+
+        const { cssValue } = Ren.Theme;
+        const gridBackground = cssValue("data-grid-background", "white");
+        const isSimple = Ren.DataGridSimpleHeadings.isEnabled(visualisation);
+
+        if (!isSimple && gridState.showRowAndColumnHeadings) return gridBackground;
+
+        return cssValue("data-grid-heading-row-background", isSimple ? gridBackground : "#EEEEEE");
+    };
+
+    /**
      * Gets the style rules for what has been set of a column heading's style.
      */
     const getHeadingStyles = (
@@ -331,7 +345,17 @@ Ren.DataGridAlignment = (() => {
         // The colours outrank the selection's, so that they can be seen as they are changed, which
         // is usually with the column selected.
         if (colour) declarations.push(`color: ${colour}!important;`);
-        if (background) declarations.push(`background-color: ${background}!important;`);
+
+        if (background) {
+
+            // Kept opaque, as the rows scroll beneath the headings.
+            const opaqueBackground = Ren.Colours.flattenOver(
+                background,
+                getDefaultHeadingBackground(visualisation, gridState)
+            );
+
+            declarations.push(`background-color: ${opaqueBackground}!important;`);
+        }
 
         return [
             `.ren-data-grid__cell.ren-h.ren-h.ren-h.ren-c-${columnIndex} ` +

@@ -201,6 +201,11 @@ Ren.DataGridStyleUpdater = (
         const clickedRowBackground =
             Ren.DataGridRowColours.getClickedRowBackground(visualisation);
 
+        const { flattenOver } = Ren.Colours;
+        const baseBackground = Ren.Theme.cssValue("data-grid-background", "white");
+
+        // Any see-through background is mixed with what's behind it, as rows scroll beneath the
+        // frozen ones and overlap one another.
         const addBaseBackgroundStyle = (r, background) => {
 
             if (!background) return;
@@ -209,19 +214,31 @@ Ren.DataGridStyleUpdater = (
         };
 
         // The clicked row's background takes the place of the one it would have had.
-        const addAlternateRowStyle = (r, ordinal) => addBaseBackgroundStyle(
-            r,
-            isRowClicked(r) && clickedRowBackground ||
-                (ordinal % 2 === 0 ? alternateBackgrounds.first : alternateBackgrounds.second)
-        );
+        const addAlternateRowStyle = (r, ordinal) => {
+
+            const alternateBackground =
+                ordinal % 2 === 0 ? alternateBackgrounds.first : alternateBackgrounds.second;
+
+            const background =
+                alternateBackground && flattenOver(alternateBackground, baseBackground);
+
+            addBaseBackgroundStyle(
+                r,
+                clickedRowBackground && isRowClicked(r)
+                    ? flattenOver(clickedRowBackground, background || baseBackground)
+                    : background
+            );
+        };
 
         // For a row whose cells have a background of their own already.
-        const addInnerClickedRowStyles = (r) => {
+        const addInnerClickedRowStyles = (r, rowBackground) => {
 
             if (!clickedRowBackground || !isRowClicked(r)) return;
 
-            addBaseBackgroundStyle(r, clickedRowBackground);
-            styles.push(`.ren-data-grid__cell.ren-r-${r}{background-color:${clickedRowBackground}}`);
+            const background = flattenOver(clickedRowBackground, rowBackground);
+
+            addBaseBackgroundStyle(r, flattenOver(clickedRowBackground, baseBackground));
+            styles.push(`.ren-data-grid__cell.ren-r-${r}{background-color:${background}}`);
         };
 
         // The data rows, where there are no groupings, have a totals row before them if it is at
@@ -305,7 +322,7 @@ Ren.DataGridStyleUpdater = (
                             "color:" + getTextColour(groupForegroundColours[group.groupLevel]) + "}"
                         );
 
-                        addInnerClickedRowStyles(r);
+                        addInnerClickedRowStyles(r, groupBackgroundColours[group.groupLevel]);
                     }
 
                     if (group.groupLevel > 0) {
@@ -348,7 +365,7 @@ Ren.DataGridStyleUpdater = (
 
                     styles.push(".ren-data-grid__cell.ren-r-" + r + cachedDataRowStyles);
 
-                    addInnerClickedRowStyles(r);
+                    addInnerClickedRowStyles(r, childRowBackgroundColours[group.groupLevel]);
                 }
 
                 styles.push(".ren-data-grid__cell.ren-r-" + r + ".ren-data-grid__cell--null{background-color:" + nullCellBackgroundColor + "}");
@@ -379,9 +396,14 @@ Ren.DataGridStyleUpdater = (
 
             if (clickedRowBackground && isRowClicked(totalsRowIndexIncHeadings)) {
 
+                const background = flattenOver(
+                    clickedRowBackground,
+                    Ren.Theme.cssValue("data-grid-totals-row-background", "#EEEEEE")
+                );
+
                 styles.push(
                     `:where(.ren-data-grid__cell).ren-r-${totalsRowIndexIncHeadings} ` +
-                    `{ background-color: ${clickedRowBackground}; }`
+                    `{ background-color: ${background}; }`
                 );
             }
 

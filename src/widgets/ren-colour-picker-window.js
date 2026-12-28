@@ -1,6 +1,7 @@
 /**
- * Opens colour picker windows just below the element each was asked for from.  A window is linked
- * to whatever opened it by its colour picker group alone, through Ren.Messages.
+ * Opens colour picker windows just below the element each was asked for from, or above it where
+ * there isn't room.  A window is linked to whatever opened it by its colour picker group alone,
+ * through Ren.Messages.
  */
 (() => {
 
@@ -9,8 +10,41 @@
 
     const ANCHOR_GAP = 8;
 
+    // Kept clear between a window and the edges of the screen.
+    const SCREEN_MARGIN = 8;
+
     // colourPickerGroup -> { popup, picker }
     const openWindows = new Map();
+
+    /**
+     * Gets where a window of the given size goes, in page coordinates, to be wholly on screen:
+     * below its anchor, above it if there is only room there, or otherwise as low as it can be.
+     */
+    const getPosition = (anchorBounds, width, height) => {
+
+        // The body in quirks mode, as reports are shown in.  Its client size leaves out the page's
+        // scroll bars.
+        const { clientWidth, clientHeight } =
+            document.scrollingElement || document.documentElement;
+
+        const maxLeft = clientWidth - SCREEN_MARGIN - width;
+        const maxTop = clientHeight - SCREEN_MARGIN - height;
+        const minTop = SCREEN_MARGIN + TITLE_BAR_HEIGHT;
+
+        const topBelow = anchorBounds.bottom + ANCHOR_GAP + TITLE_BAR_HEIGHT;
+        const topAbove = anchorBounds.top - ANCHOR_GAP - height;
+
+        let top = topBelow;
+
+        if (topBelow > maxTop) {
+            top = topAbove >= minTop && topAbove <= maxTop ? topAbove : Math.max(minTop, maxTop);
+        }
+
+        return {
+            left: Math.max(SCREEN_MARGIN, Math.min(anchorBounds.left, maxLeft)) + window.scrollX,
+            top: top + window.scrollY
+        };
+    };
 
     const openWindow = (colourPickerGroup, title, colour, anchorElement) => {
 
@@ -59,6 +93,12 @@
                 }
             }
         );
+
+        // Once it has been laid out, so that it can be measured.
+        const position = getPosition(anchorBounds, popup.getWidth(), popup.getHeight());
+
+        popup.setLeftPos(position.left);
+        popup.setTopPos(position.top);
 
         contentElement.querySelector(".js-ren-colour-picker-window-ok-button")
             .addEventListener("click", () => popup.closeWindow());

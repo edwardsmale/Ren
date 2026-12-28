@@ -8,6 +8,23 @@
            max="359"
            step="1"
            title="Hue" />
+    <div class="ren-colour-picker__opacity-row">
+        <span>Opacity</span>
+        <input type="range"
+               class="ren-colour-picker__hue ren-colour-picker__opacity js-ren-colour-picker-opacity"
+               min="0"
+               max="100"
+               step="1"
+               title="Opacity" />
+        <input type="number"
+               class="ren-colour-picker__opacity-input js-ren-colour-picker-opacity-input"
+               min="0"
+               max="100"
+               step="1"
+               title="Opacity"
+               autocomplete="off" />
+        <span>%</span>
+    </div>
     <div class="ren-colour-picker__swatches">
         @(parameters.colours.map(colour => `
             <button type="button"
