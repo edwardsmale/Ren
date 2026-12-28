@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.9.0 (2026-12-28)
 
 - Rename the `sortByHeadingClick` grid setting to `simpleColumnHeadings`, and its menu item to "Simple column headings".
 - Give simple column headings a plainer look, aligned as their cells are, with the sorted column's in bold blue.
