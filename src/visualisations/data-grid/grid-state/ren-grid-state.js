@@ -446,13 +446,10 @@ Ren.GridState = (
         notifyColumnWidthChanged();
     };
 
-    const showRowAndColumnHeadings = visualisation.showRowAndColumnHeadings ? 1 : 0;
-
-    // The width of the row headings on the left.  Has to be wide enough to accommodate the row
-    // numbers, and therefore wider as the number of rows increases.
-    const rowHeadingWidth = showRowAndColumnHeadings ?
-        Math.max(30, tabularData.ActualRowCount.toString().length * 8 + 4) :
-        0;
+    // The width of the row headings on the left, where they are shown.  Has to be wide enough to
+    // accommodate the row numbers, and therefore wider as the number of rows increases.
+    const shownRowHeadingWidth =
+        Math.max(30, tabularData.ActualRowCount.toString().length * 8 + 4);
 
     const visualisationGuid = visualisation.visualisationGuid;
     const dataSourceUri = visualisation.dataSourceUri;
@@ -484,8 +481,18 @@ Ren.GridState = (
         getVisibleColumnIndices,
         containingReportGuid: visualisation.containingReportGuid,
         dataGridGuid,
-        rowHeadingWidth,
-        showRowAndColumnHeadings,
+
+        // Read from the visualisation, whose setting it is, so not synchronised or saved here.
+        get showRowAndColumnHeadings() {
+
+            return Ren.DataGridRowAndColumnHeadings.areShown(visualisation);
+        },
+        get rowHeadingWidth() {
+
+            return Ren.DataGridRowAndColumnHeadings.areShown(visualisation)
+                ? shownRowHeadingWidth
+                : 0;
+        },
 
         // Scrolls the grid to its last row when it is first shown (see Ren.CreateGridSet).
         scrollToBottom: false,

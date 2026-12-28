@@ -78,8 +78,7 @@ Ren.LoadSaveReportSettingsWindow_ReportSettings = (settingsGroup) => {
                     "Load",
                     "Save",
                     "Delete"
-                ],
-                "showRowAndColumnHeadings": 0
+                ]
             }
         }
     };

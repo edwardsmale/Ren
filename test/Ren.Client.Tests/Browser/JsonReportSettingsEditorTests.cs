@@ -85,11 +85,11 @@ public class JsonReportSettingsEditorTests : BrowserTest
         await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(await CurrentSettingsAsync());
 
         await Page.EvaluateAsync(
-            "() => { window.Ren.GridStateCollection.entries[0].showRowAndColumnHeadings = false; }");
+            "() => { window.Ren.GridStateCollection.entries[0].scrollToBottom = true; }");
 
         var expected = await CurrentSettingsAsync();
 
-        Expect(expected).Not.ToContain("\"showRowAndColumnHeadings\": true");
+        Expect(expected).ToContain("\"scrollToBottom\": true");
 
         await Expect(Page.Locator(TextareaSelector)).ToHaveValueAsync(expected);
     }

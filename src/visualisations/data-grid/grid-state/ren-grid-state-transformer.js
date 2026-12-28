@@ -161,8 +161,6 @@ Ren.GridStateTransformer = (() => {
                 Ren.EmbeddingUtils.encodeEmbedding(tabularData.QueryEmbedding);
         }
 
-        transformedSettings.showRowAndColumnHeadings = !!settings.showRowAndColumnHeadings;
-
         // Only saved when set, as it is off unless a report turns it on.
         if (settings.scrollToBottom) transformedSettings.scrollToBottom = true;
 

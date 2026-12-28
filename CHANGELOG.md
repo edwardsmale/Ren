@@ -13,6 +13,8 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Rename "Heading alignment..." to "Heading settings...", and move it to just before "Column cell alignment..." on column headings' menus.
 - Rename "Cell alignment..." to "Column cell alignment..." on column headings' menus, where it aligns the cells at every grouping level.
 - Add the Layout menu to column headings' down arrow menus, which simple column headings show when right-clicked.
+- Add "Show row and column headings" to a grid's Layout menu.
+- Save `showRowAndColumnHeadings` as a grid setting only, rather than in its grid state too, where the two had to match. The grid state's is still read from older settings.
 - Fix the buttons sticking out of the bottom of the cell and heading settings windows.
 
 ## 2.8.0 (2026-12-27)

@@ -17,6 +17,9 @@ Ren.VisualisationTypes_GridSet = {
         maxHeight: "String",
         settingsNonSerializable: "Boolean",
         isAlreadyCreated: "Boolean",
+
+        // Not synchronised, so that each grid set has its own (see
+        // Ren.DataGridRowAndColumnHeadings).
         showRowAndColumnHeadings: "Boolean",
         showTabTitles: "Boolean",
         columnDefaults: "Object",
@@ -110,6 +113,7 @@ Ren.VisualisationTypes_GridSet = {
         "statBar",
         "variations",
         "quickLinks",
+        "showRowAndColumnHeadings",
         "showColumnHeaderDownArrows",
 
         // Left out of the settings unless it has been set.

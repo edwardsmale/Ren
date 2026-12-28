@@ -13,11 +13,6 @@ Ren.DataGridStyleUpdater = (
     getRowIndexesIncHeadingsInView,
     getRowTopBase) => { // Taken from a row's top, given its rowY (see Ren.DataGrid's rowTopBase).
 
-    const rowHeadingWidth = gridState.rowHeadingWidth; // The width of the row headings on the left.
-    const columnHeadingHeight = gridState.showRowAndColumnHeadings
-        ? Ren.DataGridConstants.columnHeadingHeight
-        : 0;
-
     const dataGridStylesheet = Ren.DynamicStylesheets.setupDynamicStylesheet(
         dataGridGuid,
         "cellpositions"
@@ -57,6 +52,11 @@ Ren.DataGridStyleUpdater = (
      * Updates the datagrid's dynamic stylesheet for cell positions and column styles.
      */
     const updateDataGridStyles = () => {
+
+        const rowHeadingWidth = gridState.rowHeadingWidth;
+        const columnHeadingHeight = gridState.showRowAndColumnHeadings
+            ? Ren.DataGridConstants.columnHeadingHeight
+            : 0;
 
         const nullCellBackgroundColor =
             Ren.Theme.cssValue("data-grid-null-cell-background", "#FEFFE3");

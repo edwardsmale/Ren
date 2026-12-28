@@ -802,10 +802,6 @@ Ren.DateValueChart_DataPointGrid = (() => {
             ? Ren.GridStateTransformer.transform(gridTabularData, dataGrid.gridState)
             : null;
 
-        // The popup's grid is laid out without row and column headings, so taking them on from
-        // the grid would cover its heading row.
-        if (gridState) delete gridState.showRowAndColumnHeadings;
-
         return {
             settings,
             gridState

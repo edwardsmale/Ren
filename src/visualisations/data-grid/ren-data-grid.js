@@ -632,6 +632,7 @@ Ren.CreateDataGrid = (
 
     const gridStateApplyer = Ren.GridStateApplyer(
         tabularData,
+        visualisation,
         gridState,
         visualisation.containingReportGuid,
         gridStateGroup
@@ -679,6 +680,29 @@ Ren.CreateDataGrid = (
             );
         }
     }
+
+    let areRowAndColumnHeadingsLaidOut = null;
+
+    /**
+     * Makes room for the row and column headings, or takes it back, if they have been shown or
+     * hidden.  Returns whether they had been.
+     */
+    const layOutRowAndColumnHeadings = () => {
+
+        const { showRowAndColumnHeadings } = gridState;
+
+        if (showRowAndColumnHeadings === areRowAndColumnHeadingsLaidOut) return false;
+
+        areRowAndColumnHeadingsLaidOut = showRowAndColumnHeadings;
+
+        dataGridSections.resizeHeadingCorner();
+        dataGridColumnLeftPositions.updatePositions();
+
+        return true;
+    };
+
+    // An older gridState can have shown or hidden them.
+    layOutRowAndColumnHeadings();
 
     // After gridState has been applied, so that column visibility is correct.
     dataGridStyleUpdater.updateDataGridStyles();
@@ -1073,7 +1097,7 @@ Ren.CreateDataGrid = (
 
         if (!isSameGroup) return;
 
-        gridStateApplyer.applyDeserializedGridState(settings);
+        gridStateApplyer.applyDeserializedGridState(settings, false, true);
         dataGridRenderer.renderNewlyVisibleRows();
         Ren.Messages.Requests.repaint.notify();
     });
@@ -1204,6 +1228,13 @@ Ren.CreateDataGrid = (
             visualisation.visualisationSettingsGroup) return;
 
         applyRowHeights();
+
+        if (layOutRowAndColumnHeadings()) {
+
+            dimensionManager.updateDimensions();
+            Ren.Messages.Requests.repaint.notify();
+        }
+
         dataGridStyleUpdater.updateDataGridStyles();
 
         const pageSize = Ren.DataGridPaging.getPageSize(visualisation);

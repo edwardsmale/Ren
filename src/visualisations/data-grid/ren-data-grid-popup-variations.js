@@ -171,7 +171,8 @@ Ren.DataGrid_PopupVariations = (() => {
         return settings;
     };
 
-    // The page decides for itself whether to show row and column headings.
+    // The page decides for itself whether to show row and column headings, which older grid states
+    // say too.
     const getPopOutGridState = (gridState) => {
 
         if (!gridState) return null;

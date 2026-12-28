@@ -911,6 +911,14 @@ all its rows taller, with their contents centred.  It can be from 22 to 200.  `h
 All three can also be changed with "Row heights..." on the grid's Layout menu, where the heading and
 totals rows are the same height as the others unless their section is enabled.
 
+### Row and column headings
+
+`show-row-and-column-headings` on a `<ren-grid>` shows strips of row numbers and column headings around
+it, like a spreadsheet's.  It can also be changed with "Show row and column headings" on the grid's
+Layout menu.  It's saved in the report settings as the grid's `showRowAndColumnHeadings`, under
+`visualisationProperties`, which takes precedence over the attribute.  Older settings have it in
+`gridState` instead, which is used until they're next saved.
+
 ### Simple column headings
 
 `simple-column-headings="true"` on a `<ren-grid>` makes its column headings plain text over a line,

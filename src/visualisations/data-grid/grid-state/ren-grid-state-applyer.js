@@ -1,7 +1,12 @@
 /**
  * Applies the gridstate settings to the datagrid.
  */
-Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateGroup) => {
+Ren.GridStateApplyer = (
+    tabularData,
+    visualisation,
+    gridState,
+    containingReportGuid,
+    gridStateGroup) => {
 
     /**
      * Sets the width of all columns in the datagrid.
@@ -221,7 +226,10 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
     // A column a grid state saved by the user doesn't name is new since, and stays hidden.  One a
     // replaced grid's state doesn't name was added with the replacement, such as by Duplicate
     // Column, so showsUnsavedColumns shows it.
-    const applyDeserializedGridState = (deserializedGridState, showsUnsavedColumns) => {
+    const applyDeserializedGridState = (
+        deserializedGridState,
+        showsUnsavedColumns,
+        isSettingsLoad) => {
 
         if (!deserializedGridState) {
 
@@ -277,9 +285,11 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
             gridState.variationTooltip = deserializedGridState.variationTooltip;
         }
 
-        if (deserializedGridState.showRowAndColumnHeadings !== undefined) {
-            gridState.showRowAndColumnHeadings = deserializedGridState.showRowAndColumnHeadings ? 1 : 0;
-        }
+        Ren.DataGridRowAndColumnHeadings.applyFromGridState(
+            visualisation,
+            deserializedGridState,
+            isSettingsLoad
+        );
 
         if (deserializedGridState.scrollToBottom !== undefined) {
             gridState.scrollToBottom = !!deserializedGridState.scrollToBottom;
@@ -303,7 +313,13 @@ Ren.GridStateApplyer = (tabularData, gridState, containingReportGuid, gridStateG
 
                 if (newGridState.gridStateGroup === gridStateGroup) {
 
-                    Ren.ObjectUtils.syncObject(newGridState, gridState, ["containingReportGuid", "dataGridGuid"]);
+                    // The heading properties are each grid set's own, and can't be written to.
+                    Ren.ObjectUtils.syncObject(newGridState, gridState, [
+                        "containingReportGuid",
+                        "dataGridGuid",
+                        "showRowAndColumnHeadings",
+                        "rowHeadingWidth"
+                    ]);
 
                     Ren.Messages.Events.columnVisibilityChanged.notify();
                     Ren.Messages.Events.columnsMoved.notify();

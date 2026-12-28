@@ -17,8 +17,14 @@ Ren.DataGridSections = (gridState, viewport, className) => {
     // The very top-left corner, above the row headings and left of the column headings.
     const dataGridHeadingCorner = document.createElement("div");
     dataGridHeadingCorner.className = "ren-data-grid__heading-corner js-ren-heading-corner qa-ren-heading-corner";
-    dataGridHeadingCorner.style.width = gridState.rowHeadingWidth + "px";
     dataGrid.appendChild(dataGridHeadingCorner);
+
+    const resizeHeadingCorner = () => {
+
+        dataGridHeadingCorner.style.width = gridState.rowHeadingWidth + "px";
+    };
+
+    resizeHeadingCorner();
 
     // The frozen section at the top left.  This never scrolls.
     const frozenTopLeftSection = document.createElement("div");
@@ -70,6 +76,7 @@ Ren.DataGridSections = (gridState, viewport, className) => {
         frozenLeftSection,
         frozenLeftSection_Viewport,
         resizeFrozenSectionsToMatchViewport,
+        resizeHeadingCorner,
         show
     };
 };

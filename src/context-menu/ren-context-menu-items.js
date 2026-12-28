@@ -86,6 +86,8 @@ Ren.ContextMenuItems = (
     const dataGridColumnHeaderDownArrowsMenuItems = Ren.ContextMenuItems_DataGridColumnHeaderDownArrows(visualisation);
     const dataGridSimpleColumnHeadingsMenuItems =
         Ren.ContextMenuItems_DataGridSimpleColumnHeadings(visualisation);
+    const dataGridRowAndColumnHeadingsMenuItems =
+        Ren.ContextMenuItems_DataGridRowAndColumnHeadings(visualisation);
     const dataGridHighlightHoveredRowMenuItems =
         Ren.ContextMenuItems_DataGridHighlightHoveredRow(visualisation);
     const dataGridRowHeightMenuItems = Ren.ContextMenuItems_DataGridRowHeight(visualisation);
@@ -493,6 +495,7 @@ Ren.ContextMenuItems = (
             dataGridQuickLinksMenuItems.getMenuItem(),
             dataGridColumnHeaderDownArrowsMenuItems.getMenuItem(),
             dataGridSimpleColumnHeadingsMenuItems.getMenuItem(),
+            dataGridRowAndColumnHeadingsMenuItems.getMenuItem(),
             dataGridStatBarMenuItems.getMenuItem(),
             Ren.MENU_SEPARATOR,
 

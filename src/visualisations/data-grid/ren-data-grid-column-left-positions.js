@@ -147,6 +147,7 @@ Ren.DataGridColumnLeftPositions = (dataGroupingSettings, gridState) => {
 
     return {
         columnLeftPositions,
+        updatePositions,
         computeFrozenWidth
     };
 };

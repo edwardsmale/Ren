@@ -210,6 +210,9 @@ Ren.ReportSettings_Variations = (() => {
 
         if (gridState) {
 
+            // From older settings.  It's the grid set's setting, so is the same for its variations.
+            delete gridState.showRowAndColumnHeadings;
+
             Ren.Messages.Requests.applyDeserialisedGridState.notify(
                 gridState,
                 containingReportGuid
