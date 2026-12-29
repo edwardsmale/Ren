@@ -4,6 +4,10 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Run `ren.js` in strict mode, as `ren.esm.js` already does.
+
 ## 2.10.0 (2026-12-29)
 
 - Add `rowKey` to data sources made from arrays of objects, and `Ren.DataSources.setRows`, `updateRows`, `addRows` and `removeRows`, which change their rows without redrawing the whole of each grid.
