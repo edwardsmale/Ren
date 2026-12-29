@@ -19,6 +19,7 @@ Ren.DataGridCellRenderers = (() => {
         if (element === null) return;
 
         cell.replaceChildren(element);
+        cell.hasRendererElement = true;
 
         // Otherwise the cell would be styled as a null as well.
         cell.classList.remove("ren-data-grid__cell--null");

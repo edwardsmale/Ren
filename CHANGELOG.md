@@ -11,6 +11,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Add a `keepUntilRendered` option to a visualisation's `recreate`, which leaves its old content on show until the new is drawn.
 - Fix some values not being found by filters where a data source made from an array of objects has nulls.
 - Fix group rows sometimes losing their expand button when the groups change while scrolling.
+- Fix cell renderers' controls keeping their old state and event listeners when their row's values are changed.
 - Fix the INSERT statement menu item being offered on the wrong row headings in sorted, filtered or grouped grids.
 
 ## 2.9.0 (2026-12-28)

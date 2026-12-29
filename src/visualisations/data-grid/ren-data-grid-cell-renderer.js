@@ -655,14 +655,14 @@ Ren.DataGridCellRenderer = (
             ? focussedElement.closest(".ren-data-grid__cell")
             : null;
 
-        const focussedIndex = focussedCell
-            ? Array.from(focussedCell.querySelectorAll("*")).indexOf(focussedElement)
-            : -1;
+        const renderRows = () => { renderCells(rowIndexesIncHeadings, columnIndexes); };
 
-        renderCells(rowIndexesIncHeadings, columnIndexes);
+        if (focussedCell) {
+            Ren.DataGridCellDrafts.keepFocus(focussedCell, renderRows);
+        }
+        else {
 
-        if (focussedIndex !== -1 && !focussedElement.isConnected) {
-            focussedCell.querySelectorAll("*")[focussedIndex]?.focus({ preventScroll: true });
+            renderRows();
         }
     };
 

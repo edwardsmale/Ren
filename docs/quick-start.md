@@ -958,6 +958,7 @@ its group rows:
 - Returning null shows the formatted value, as without a renderer.
 - Cells are drawn again as the grid is scrolled, sorted or reformatted, and the renderer is called
   for a new element each time, so keep what the user has changed somewhere other than the element.
+  The same goes for every rendered cell in a row whose values have been changed.
 - Copying, exporting, sorting and fitting a column's width all use the column's value, not the
   element.
 

@@ -718,6 +718,40 @@ public class IncrementalUpdatesTests : BrowserTest
         Expect(result).ToEqual(new object[] { 2, true });
     }
 
+    [TestMethod("a cell renderer's control is made again when its row changes, and keeps the focus")]
+    public async Task CellRenderersAreGivenNewValues()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                Ren.Extensions.registerCellRenderer("test-checkbox", ({ value, rowVals }) => {
+                    const checkbox = Ren.HtmlUtils.create("input")._attr("type", "checkbox")._addClass("test-checkbox");
+                    checkbox.checked = value === "Folk";
+                    checkbox.addEventListener("click", (e) => { e.preventDefault(); window.clicked.push(rowVals.Plays); });
+                    return checkbox;
+                });
+                window.clicked = [];
+                const { dataGroupingSettings } = window.getTracksGrid();
+                (dataGroupingSettings.dataRows.columns.Genre ??= {}).cellRenderer = "test-checkbox";
+                dataGroupingSettings.fireChangedEvent();
+                await window.nextFrames(3);
+                const getCheckbox = () => document.querySelector(".ren-c-3.ren-r-1 .test-checkbox");
+                const before = getCheckbox().checked;
+                getCheckbox().focus();
+                Ren.DataSources.updateRows(window.tracksUri, [{ key: "track-1", values: { Genre: "Folk" } }]);
+                await window.nextFrames(3);
+                const after = getCheckbox().checked;
+                Ren.DataSources.updateRows(window.tracksUri, [{ key: "track-1", values: { Plays: 999 } }]);
+                await window.nextFrames(3);
+                getCheckbox().click();
+                return [before, after, window.clicked, document.activeElement === getCheckbox()];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[] { false, true, new[] { 999 }, true });
+    }
+
     [TestMethod("a value in one of 50,000 rows is updated well within a frame")]
     public async Task LargeGridUpdatesQuickly()
     {
