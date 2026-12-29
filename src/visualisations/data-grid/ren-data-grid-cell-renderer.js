@@ -193,8 +193,8 @@ Ren.DataGridCellRenderer = (
 
     /**
      * Removes the rows that are well out of view from the DOM, so that the page doesn't keep
-     * growing (and restyling it keep getting slower) as the grid is scrolled.  The heading rows
-     * and the frozen rows are always kept.
+     * growing (and restyling it keep getting slower) as the grid is scrolled, along with those
+     * filtered out or in collapsed groups.  The heading rows and the frozen rows are always kept.
      */
     const removeRowsOutOfView = () => {
 
@@ -213,8 +213,14 @@ Ren.DataGridCellRenderer = (
 
             const rowY = rowYs[r];
 
-            if (rowY === undefined || rowY < freezePanesCoords.y + 1) return;
-            if (rowY >= keepFromY && rowY < keepToY) return;
+            if (rowY === undefined) return;
+
+            // A row that isn't shown has a y of -1.
+            if (rowY !== -1) {
+
+                if (rowY < freezePanesCoords.y + 1) return;
+                if (rowY >= keepFromY && rowY < keepToY) return;
+            }
 
             rowIndexesIncHeadingsToRemove.push(r);
         });

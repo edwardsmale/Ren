@@ -864,6 +864,37 @@ public class IncrementalUpdatesTests : BrowserTest
         });
     }
 
+    [TestMethod("rows that are filtered out don't build up in the page")]
+    public async Task FilteredOutRowsAreRemoved()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                Ren.DataSources.setRows(window.tracksUri, window.createTracks(2000));
+                await window.nextFrames(4);
+                const { sortFilterGroup } = window.getTracksGrid().dataGroupingSettings;
+                const element = window.getTracksVisualisation().element;
+                const count = () => element.querySelectorAll(".ren-data-grid__row-heading").length;
+                const counts = [];
+                for (let i = 0; i < 6; i++) {
+                    const rowKeys = Array.from({ length: 100 }, (_, k) => "track-" + (i * 200 + k + 1));
+                    sortFilterGroup.setRowFilterPredicates([{ type: "includeRowKeys", rowKeys }]);
+                    await window.nextFrames(4);
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    counts.push(count());
+                }
+                sortFilterGroup.setRowFilterPredicates([]);
+                await window.nextFrames(4);
+                await new Promise(resolve => setTimeout(resolve, 100));
+                const cell = element.querySelector(".ren-data-grid__cell.ren-c-2.ren-r-1");
+                return [Math.max(...counts) <= counts[0] * 2, cell?.textContent];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[] { true, "Track 001" });
+    }
+
     [TestMethod("a filter by row key shows just those rows, or none, and follows changes to the rows")]
     public async Task RowKeyFilter()
     {

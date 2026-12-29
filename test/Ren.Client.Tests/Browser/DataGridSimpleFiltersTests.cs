@@ -35,7 +35,7 @@ public class DataGridSimpleFiltersTests : BrowserTest
 
     private async Task OpenFromMenuAsync(string itemSelector)
     {
-        await Ren.Root.RightClickAsync(".ren-data-grid__cell.ren-c-1.ren-r-2");
+        await Ren.Root.RightClickAsync(".ren-data-grid__cell.ren-c-1:not(.ren-h):visible");
         await Page.Locator("#layout-menu").HoverAsync();
         await Page.Locator("#layout-show-features").HoverAsync();
         await Page.Locator(itemSelector).ClickAsync();
