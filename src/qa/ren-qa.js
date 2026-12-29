@@ -2,20 +2,21 @@ Ren.QADataGridCount = 0;
 
 Ren.QA = (() => {
 
-    const dataGridItems = [];
+    // Each grid's cell selection, by grid index. Weak references, as this is only cleared by reset,
+    // and would otherwise keep every grid there has been on the page, and its cells, in memory.
+    const cellSelectionRefs = [];
 
-    const init = (dataGroupingSettings, dataGridCellSelection) => {
+    const init = (dataGridCellSelection) => {
 
-        dataGridItems.push({
-            dataGroupingSettings,
-            dataGridCellSelection
-        });
+        cellSelectionRefs.push(new WeakRef(dataGridCellSelection));
     };
+
+    const getCellSelection = (gridIndex) => cellSelectionRefs[gridIndex]?.deref();
 
     const reset = () => {
 
         Ren.QADataGridCount = 0;
-        dataGridItems.length = 0;
+        cellSelectionRefs.length = 0;
     };
 
     /**
@@ -23,11 +24,13 @@ Ren.QA = (() => {
      */
     const getSelectedText = (gridIndex) => {
 
-        if (dataGridItems[gridIndex] === undefined) {
+        const cellSelection = getCellSelection(gridIndex);
+
+        if (!cellSelection) {
             return "Invalid grid index: " + gridIndex;
         }
 
-        return dataGridItems[gridIndex].dataGridCellSelection.getSelectedCellsTsv();
+        return cellSelection.getSelectedCellsTsv();
     };
 
     /**
@@ -37,11 +40,13 @@ Ren.QA = (() => {
      */
     const getColumnText = (gridIndex, columnHeadings) => {
 
-        if (dataGridItems[gridIndex] === undefined) {
+        const cellSelection = getCellSelection(gridIndex);
+
+        if (!cellSelection) {
             return "Invalid grid index: " + gridIndex;
         }
 
-        return dataGridItems[gridIndex].dataGridCellSelection.getColumnsText(columnHeadings);
+        return cellSelection.getColumnsText(columnHeadings);
     };
 
     let pendingReloadCount = 0;

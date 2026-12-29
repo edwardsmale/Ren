@@ -830,7 +830,7 @@ Ren.CreateDataGrid = (
         })
     );
 
-    Ren.QA.init(dataGroupingSettings, dataGridCellSelection);
+    Ren.QA.init(dataGridCellSelection);
 
     const getRowValue = (rowModel, columnIndex) => {
 
