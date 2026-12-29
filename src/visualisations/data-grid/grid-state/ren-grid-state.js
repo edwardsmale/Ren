@@ -514,6 +514,7 @@ Ren.GridState = (
         getLastVisibleColumnIndex,
         getVisibleColumnIndices,
         containingReportGuid: visualisation.containingReportGuid,
+        renderOwner: visualisation._renderOwner, // Tells it from those of other renders.
         dataGridGuid,
 
         // Read from the visualisation, whose setting it is, so not synchronised or saved here.

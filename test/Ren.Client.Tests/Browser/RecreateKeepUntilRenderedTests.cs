@@ -74,6 +74,84 @@ public class RecreateKeepUntilRenderedTests : BrowserTest
         Expect(result).ToEqual(new object[] { bars, bars, Array.Empty<string>() });
     }
 
+    [TestMethod("a grid that has been recreated isn't kept in memory")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ReplacedGridsAreFreed(bool keepUntilRendered)
+    {
+        await Ren.OpenAsync(Fixture);
+
+        await Page.EvaluateAsync("""
+            async (keepUntilRendered) => {
+                window.replacedGrids = [];
+                for (let i = 0; i < 3; i++) {
+                    const { cellSelection, dataGroupingSettings, element, gridState } = window.getTracksGrid();
+                    window.replacedGrids.push(
+                        ...[cellSelection, dataGroupingSettings, element, gridState].map(part => new WeakRef(part))
+                    );
+                    window.getTracksVisualisation().recreate(null, { keepUntilRendered });
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                }
+            }
+            """, keepUntilRendered);
+
+        var session = await Page.Context.NewCDPSessionAsync(Page);
+
+        await session.SendAsync("HeapProfiler.collectGarbage");
+
+        var result = await Page.EvaluateJsonAsync("""
+            () => {
+                const grid = window.getTracksGrid();
+                const getCount = (entries, entry) => [entries.length, entries.includes(entry)];
+                return [
+                    window.replacedGrids.map(ref => ref.deref() !== undefined),
+                    getCount(Ren.DataGroupingSettingsCollection.entries, grid.dataGroupingSettings),
+                    getCount(Ren.GridStateCollection.entries, grid.gridState)
+                ];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[]
+        {
+            new bool[12],
+            new object[] { 1, true },
+            new object[] { 1, true }
+        });
+    }
+
+    [TestMethod("a grid recreated again keeps what was changed since it was last recreated")]
+    public async Task ChangesBetweenRecreatesAreKept()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                const recreate = async () => {
+                    window.getTracksVisualisation().recreate();
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                    return window.getTracksGrid().getShownRowKeys()[0];
+                };
+                const change = async (isDescending, width) => {
+                    const { dataGroupingSettings, gridState } = window.getTracksGrid();
+                    dataGroupingSettings.sortFilterGroup.sort(2, 0, isDescending);
+                    gridState.setColumnWidth(2, width);
+                    await window.nextFrames(5);
+                };
+                await change(true, 200);
+                const first = [await recreate(), window.getTracksGrid().gridState.getColumnWidth(2)];
+                await change(false, 250);
+                const second = [await recreate(), window.getTracksGrid().gridState.getColumnWidth(2)];
+                return [first, second];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[]
+        {
+            new object[] { "track-200", 200 },
+            new object[] { "track-1", 250 }
+        });
+    }
+
     [TestMethod("a recreated grid always has cells on show, and doesn't move what is below it")]
     public async Task GridAlwaysHasCellsOnShow()
     {

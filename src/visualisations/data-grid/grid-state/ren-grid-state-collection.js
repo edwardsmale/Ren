@@ -7,11 +7,22 @@ Ren.GridStateCollection = (() => {
     const entries = [];
 
     /**
-     * Adds a grid state object to the collection.
+     * Adds a grid state object to the collection, in place of any left by earlier renders of its
+     * visualisation, which would keep the replaced grids in memory.
      */
     const addGridState = (gridState) => {
 
         if (entries.includes(gridState)) return;
+
+        for (let i = entries.length - 1; i >= 0; i--) {
+
+            if (entries[i].gridStateGroup === gridState.gridStateGroup &&
+                entries[i].visualisationGuid === gridState.visualisationGuid &&
+                entries[i].renderOwner !== gridState.renderOwner) {
+
+                entries.splice(i, 1);
+            }
+        }
 
         entries.push(gridState);
     };
@@ -34,8 +45,8 @@ Ren.GridStateCollection = (() => {
 
     /**
      * Returns the latest grid state with the given group made by the given visualisation, in
-     * transformed format.  Recreating a visualisation leaves its replaced grids' states behind, so
-     * the latest is the one in use when it was recreated.
+     * transformed format. A new grid calls this before adding its own, so when its visualisation is
+     * being recreated, the latest is that of the grid it replaces.
      */
     const getGridStateTransformed = (gridStateGroup, visualisationGuid, tabularData) => {
 

@@ -44,7 +44,9 @@ Ren.DataGroupingSettingsCollection = (() => {
     };
 
     /**
-     * Adds a data grouping settings object to the collection.
+     * Adds a data grouping settings object to the collection.  It takes the place of any left by an
+     * earlier render of its visualisation, which would keep the replaced grid in memory.  Of those
+     * made in one render, such as by a grid set's tabs that share a group, the first is kept.
      */
     const addDataGroupingSettings = (dataGroupingSettings) => {
 
@@ -54,15 +56,23 @@ Ren.DataGroupingSettingsCollection = (() => {
             removeFilterGroupOnlySettings(dataGroupingSettings.dataGroupingSettingsGroup);
         }
 
-        if (entries.some(r =>
+        const existingIndex = entries.findIndex(r =>
             r.dataGroupingSettingsGroup === dataGroupingSettings.dataGroupingSettingsGroup &&
             r.visualisationGuid === dataGroupingSettings.visualisationGuid
-        )) {
+        );
 
-            return;
+        if (existingIndex === -1) {
+
+            entries.push(dataGroupingSettings);
         }
+        else {
 
-        entries.push(dataGroupingSettings);
+            if (entries[existingIndex].renderOwner === dataGroupingSettings.renderOwner) return;
+
+            // Not marked as destroyed, as messages about it that are still to be sent would then be
+            // dropped, and other visualisations may be waiting for them.
+            entries[existingIndex] = dataGroupingSettings;
+        }
 
         callWaitingCallbacks(dataGroupingSettings);
 

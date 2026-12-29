@@ -156,4 +156,48 @@ public class GridSetSettingsGroupsTests : BrowserTest
 
         Expect(settings).ToBe("queryEmbedding,queryColumns __Count,Id,Days Active,Search Terms,__Zero");
     }
+
+    [TestMethod("recreating the grid set: tabs that share their settings keep their sort and own filters")]
+    public async Task RecreatedSyncedTabsKeepTheirSettings()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                const gridSet = window.Ren.VisualisationCollection.getVisualisations("GridSet")[0];
+                const wait = () => new Promise(resolve => setTimeout(resolve, 1000));
+                const describe = () => JSON.stringify(gridSet.instance.dataGrids.map(({ dataGroupingSettings, tabularData }) => [
+                    tabularData.Title,
+                    dataGroupingSettings.dataGroupingSettingsGroup,
+                    Array.from(dataGroupingSettings.rowYIndexes)
+                ]));
+                gridSet.syncTabSettings = true;
+                gridSet.recreate();
+                await wait();
+                const unsorted = describe();
+                gridSet.instance.dataGrids[0].dataGroupingSettings.sortFilterGroup.sort(1, 0, true);
+                await wait();
+                gridSet.instance.dataGrids[2].dataGroupingSettings.sortFilterGroup
+                    .setRowFilterPredicates([{ type: "includeRowIndexes", rowIndexes: [0, 1] }]);
+                await wait();
+                const before = describe();
+                const isKept = [];
+                for (let i = 0; i < 2; i++) {
+                    gridSet.recreate();
+                    await wait();
+                    isKept.push(describe() === before);
+                }
+                const [first, , third] = gridSet.instance.dataGrids.map(grid => grid.dataGroupingSettings);
+                return [
+                    before !== unsorted,
+                    isKept,
+                    first.dataGroupingSettingsGroup === third.dataGroupingSettingsGroup,
+                    first.rowYIndexes.length === third.rowYIndexes.length,
+                    window.Ren.DataGroupingSettingsCollection.entries.includes(first)
+                ];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[] { true, new[] { true, true }, true, false, true });
+    }
 }

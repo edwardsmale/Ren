@@ -21,6 +21,9 @@ Ren.DataGroupingSettings = (
     const visualisationGuid = visualisation.visualisationGuid;
     const _columnDefaults = visualisation.columnDefaults;
 
+    // Tells these settings from those of the visualisation's other renders.
+    const renderOwner = visualisation._renderOwner;
+
     let activeRowCount = tabularData.ActualRowCount;
 
     const rowYs = []; // The zero-based row number each data row is displayed at.
@@ -477,6 +480,7 @@ Ren.DataGroupingSettings = (
         updateColXIndexes,
         updateRowYIndexes,
         containingReportGuid,
+        renderOwner,
         repopulateGroupings
     };
 
