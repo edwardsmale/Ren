@@ -12,6 +12,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Fix some values not being found by filters where a data source made from an array of objects has nulls.
 - Fix group rows sometimes losing their expand button when the groups change while scrolling.
 - Fix cell renderers' controls keeping their old state and event listeners when their row's values are changed.
+- Fix the selection staying where it was, rather than following its rows, when only rows out of view are put in another order.
 - Fix the INSERT statement menu item being offered on the wrong row headings in sorted, filtered or grouped grids.
 
 ## 2.9.0 (2026-12-28)

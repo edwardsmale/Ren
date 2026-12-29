@@ -157,7 +157,11 @@ Ren.DataGridDataChanges = (parts) => {
         };
     };
 
-    const isSameLayout = (rowYs) => {
+    /**
+     * Gets a value indicating whether every row shown is still the one that was in its place.
+     * Two rows can have swapped without rowYs changing, as it is by row index.
+     */
+    const isSameLayout = (rowYs, getNewR) => {
 
         const newRowYs = dataGroupingSettings.rowYs;
 
@@ -166,6 +170,7 @@ Ren.DataGridDataChanges = (parts) => {
         for (let i = 0; i < rowYs.length; i++) {
 
             if (newRowYs[i] !== rowYs[i]) return false;
+            if (rowYs[i] !== -1 && getNewR(i) !== i) return false;
         }
 
         return true;
@@ -240,7 +245,8 @@ Ren.DataGridDataChanges = (parts) => {
             hadSummaryStats || change.rowIndexes.has(r - tabularData.HeadingCount)
         );
 
-        const isSamePlaces = !haveRowsBeenRenumbered && (!layout || isSameLayout(layout.rowYs));
+        const isSamePlaces =
+            !haveRowsBeenRenumbered && (!layout || isSameLayout(layout.rowYs, getNewR));
 
         if (isSamePlaces) {
 

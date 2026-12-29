@@ -752,6 +752,39 @@ public class IncrementalUpdatesTests : BrowserTest
         Expect(result).ToEqual(new object[] { false, true, new[] { 999 }, true });
     }
 
+    [TestMethod("a selected cell follows its row when only rows out of view are reordered")]
+    public async Task SelectionFollowsRowsOutOfView()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                const { cellSelection, tabularData } = window.getTracksGrid();
+                const viewport = window.getTracksVisualisation().element.querySelector(".ren-grid-set__viewport");
+                const getSelectedIds = () => Array.from(cellSelection.getSelectedDataRowIndexes())
+                    .map(rowIndex => tabularData.CompressionDictionary.decompressValue(tabularData.RowModels[rowIndex].CV[1], 1));
+                viewport.scrollTop = 100000;
+                await window.nextFrames(5);
+                const cell = document.querySelector(".ren-data-grid__cell.ren-c-1.ren-r-195");
+                for (const type of ["mousedown", "mouseup"]) {
+                    cell.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+                }
+                await window.nextFrames(3);
+                viewport.scrollTop = 0;
+                await window.nextFrames(5);
+                await new Promise(resolve => setTimeout(resolve, 300));
+                const before = getSelectedIds();
+                const rows = window.createTracks(200);
+                rows.splice(150, 0, rows.splice(194, 1)[0]);
+                Ren.DataSources.setRows(window.tracksUri, rows);
+                await window.nextFrames(5);
+                return [before, getSelectedIds()];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[] { new[] { "track-195" }, new[] { "track-195" } });
+    }
+
     [TestMethod("a value in one of 50,000 rows is updated well within a frame")]
     public async Task LargeGridUpdatesQuickly()
     {
