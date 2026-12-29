@@ -4,7 +4,7 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
-## Unreleased
+## 2.10.1 (2026-12-29)
 
 - Run `ren.js` in strict mode, as `ren.esm.js` already does.
 
