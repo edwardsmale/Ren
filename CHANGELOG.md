@@ -18,6 +18,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Fix cell renderers' controls keeping their old state and event listeners when their row's values are changed.
 - Fix the selection staying where it was, rather than following its rows, when only rows out of view are put in another order.
 - Fix rows staying in the page, unseen, once filtered out, which made a grid slower each time its filter was changed.
+- Fix a grid's stat and paging bars, and so the grid itself, staying in memory once it was destroyed or recreated.
 - Fix the INSERT statement menu item being offered on the wrong row headings in sorted, filtered or grouped grids.
 
 ## 2.9.0 (2026-12-28)

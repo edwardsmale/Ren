@@ -134,6 +134,9 @@ Ren.VisualisationCollection = (() => {
             visualisation._renderOwner = null;
         }
 
+        // And any kept for as long as the visualisation, whichever render they were made in.
+        Ren.Messages.removeListenersByOwner(visualisation);
+
         const visualisationIndex = visualisations.indexOf(visualisation);
 
         if (visualisationIndex > -1) {
@@ -143,6 +146,8 @@ Ren.VisualisationCollection = (() => {
 
         // Remove from indices
         removeFromIndices(visualisation);
+
+        destroyRemovedBars(visualisation);
 
         const childVisualisations =
             Ren.VisualisationCollection.getVisualisationsBySourceVisualisation(visualisation);
@@ -166,6 +171,22 @@ Ren.VisualisationCollection = (() => {
             // Immediately garbage collect settings.
             Ren.Messages.Events.visualisationDestroyed.notifyImmediately();
         }
+    };
+
+    /**
+     * Destroys the stat and paging bars of a grid set that are no longer in its element, as it has
+     * been destroyed or its grids have been made again.  Each would otherwise keep the grid it was
+     * made for, and all the grid's cells, in memory.
+     */
+    const destroyRemovedBars = (gridSetVisualisation) => {
+
+        const { element } = gridSetVisualisation;
+
+        visualisations
+            .filter(visualisation =>
+                visualisation.gridSetVisualisation === gridSetVisualisation &&
+                !(element && element.contains(visualisation.element)))
+            .forEach(bar => { destroyVisualisation(bar, true); });
     };
 
     /**
@@ -217,8 +238,12 @@ Ren.VisualisationCollection = (() => {
         //destroyAllVisualisationsInsideContainer(document);
         //destroyAllClientSideVisualisations();
 
+        // A copy, as destroying one takes it, and any bars it has, out of the list.
         visualisations
+            .slice()
             .forEach(visualisation => {
+
+                if (visualisation.isDestroyed) return;
 
                 if (visualisation.popup) {
 
@@ -274,6 +299,8 @@ Ren.VisualisationCollection = (() => {
                 if (visualisation.element) {
                     visualisation.element.innerHTML = "";
                 }
+
+                destroyRemovedBars(visualisation);
             }
 
             visualisation.instance = null;
@@ -527,6 +554,7 @@ Ren.VisualisationCollection = (() => {
         destroyVisualisation,
         destroyVisualisationByVisualisationGuid,
         destroyAllVisualisations,
+        destroyRemovedBars,
         destroyVisualisationsBelongingToReportContext,
         getClosestVisualisation,
         getUnrenderedVisualisations,

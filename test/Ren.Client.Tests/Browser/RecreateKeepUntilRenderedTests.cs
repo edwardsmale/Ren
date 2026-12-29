@@ -43,6 +43,37 @@ public class RecreateKeepUntilRenderedTests : BrowserTest
         requestAnimationFrame(record);
         """;
 
+    [TestMethod("a grid's stat and paging bars go when it is recreated or destroyed")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task BarsGoWithTheirGrid(bool keepUntilRendered)
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async (keepUntilRendered) => {
+                const wait = () => new Promise(resolve => setTimeout(resolve, 1500));
+                const visualisation = window.getTracksVisualisation();
+                const getBars = () => Ren.VisualisationCollection.getVisualisations()
+                    .filter(other => other.gridSetVisualisation)
+                    .map(other => other.visualisationTypeName + (other.element?.isConnected ? "" : " (removed)"))
+                    .sort();
+                Ren.DataGridPaging.enablePaging(visualisation);
+                await wait();
+                const before = getBars();
+                visualisation.recreate(null, { keepUntilRendered });
+                await wait();
+                const recreated = getBars();
+                Ren.VisualisationCollection.destroyVisualisation(visualisation);
+                return [before, recreated, getBars()];
+            }
+            """, keepUntilRendered);
+
+        var bars = new[] { "PagingBar", "StatBar" };
+
+        Expect(result).ToEqual(new object[] { bars, bars, Array.Empty<string>() });
+    }
+
     [TestMethod("a recreated grid always has cells on show, and doesn't move what is below it")]
     public async Task GridAlwaysHasCellsOnShow()
     {

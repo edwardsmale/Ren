@@ -229,6 +229,8 @@ Ren.VisualisationKeptContent = (() => {
 
         if (kept.isWidthHeld) element.style.marginRight = originalStyle.marginRight;
         if (kept.isHeightHeld) element.style.marginBottom = originalStyle.marginBottom;
+
+        Ren.VisualisationCollection.destroyRemovedBars(visualisation);
     };
 
     /**

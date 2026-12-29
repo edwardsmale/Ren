@@ -27,7 +27,15 @@ Ren.DataGrid_Bar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisualisati
         targetElement: gridSetElement
     });
 
-    options.onCreated(visualisation);
+    // Owned by the bar, so that its listeners go when it is destroyed.  It is made after its grid
+    // set has rendered, so they would otherwise have no owner, and keep the grid in memory until
+    // each of their messages was next sent.
+    const withBarAsOwner = (registerListeners) => {
+
+        Ren.Messages.withOwner(visualisation, registerListeners);
+    };
+
+    withBarAsOwner(() => { options.onCreated(visualisation); });
 
     const toPixels = value => value === undefined ? "" : value + "px";
 
@@ -124,31 +132,35 @@ Ren.DataGrid_Bar = (dataGrid, gridStateGroup, gridSetElement, gridSetVisualisati
 
     updatePosition();
 
-    Ren.Messages.Events.dataGridDimensionsUpdated.handle((dataGridGuid) => {
+    withBarAsOwner(() => {
 
-        if (visualisation.isDestroyed) return false;
+        Ren.Messages.Events.dataGridDimensionsUpdated.handle((dataGridGuid) => {
 
-        if (dataGridGuid !== dataGrid.dataGridGuid) return;
+            if (visualisation.isDestroyed) return false;
 
-        // At once, so that it moves in the same frame as the grid set resizes, and again once
-        // gridset tabs have resized themselves.
-        updatePosition();
+            if (dataGridGuid !== dataGrid.dataGridGuid) return;
 
-        Ren.FnUtils.defer(() => {
+            // At once, so that it moves in the same frame as the grid set resizes, and again once
+            // gridset tabs have resized themselves.
+            updatePosition();
+
+            Ren.FnUtils.defer(() => {
+
+                updatePosition();
+            });
+        });
+
+        // Showing the stat bar or paging the grid can bring the two bars into overlap, or out of
+        // it.
+        Ren.Messages.Events.visualisationSettingsChanged.handle((changedVisualisation) => {
+
+            if (visualisation.isDestroyed) return false;
+
+            if (changedVisualisation.visualisationSettingsGroup !==
+                visualisation.visualisationSettingsGroup) return;
 
             updatePosition();
         });
-    });
-
-    // Showing the stat bar or paging the grid can bring the two bars into overlap, or out of it.
-    Ren.Messages.Events.visualisationSettingsChanged.handle((changedVisualisation) => {
-
-        if (visualisation.isDestroyed) return false;
-
-        if (changedVisualisation.visualisationSettingsGroup !==
-            visualisation.visualisationSettingsGroup) return;
-
-        updatePosition();
     });
 
     return visualisation;
