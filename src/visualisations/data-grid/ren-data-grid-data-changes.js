@@ -240,7 +240,11 @@ Ren.DataGridDataChanges = (parts) => {
 
         const haveRowsBeenRenumbered = isRegrouping && dataGridRenderer.moveRenderedRows(getNewR);
 
-        if (isRegrouping) clickedRow.moveRow(getNewR);
+        if (isRegrouping) {
+
+            dataGridRenderer.updateMenuGroupings(oldGroupings);
+            clickedRow.moveRow(getNewR);
+        }
 
         dataGridRenderer.refreshRows(r =>
             hadSummaryStats || change.rowIndexes.has(r - tabularData.HeadingCount)

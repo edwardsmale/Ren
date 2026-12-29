@@ -864,6 +864,31 @@ public class IncrementalUpdatesTests : BrowserTest
         });
     }
 
+    [TestMethod("the menus of cells that a change leaves alone go by the groupings made for it")]
+    public async Task MenusFollowTheGroupings()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                await window.setUpTracks("grouped");
+                const getStaleCount = () => {
+                    const { groupings } = window.getTracksGrid().dataGroupingSettings;
+                    const states = Array.from(document.querySelectorAll(".ren-data-grid__cell"))
+                        .map(cell => cell.dataRowMenuState)
+                        .filter(state => state?.grouping);
+                    return [states.length > 0, states.filter(state => !groupings.entries.includes(state.grouping)).length];
+                };
+                const before = getStaleCount();
+                Ren.DataSources.updateRows(window.tracksUri, [{ key: "track-1", values: { Genre: "Folk" } }]);
+                await window.nextFrames(5);
+                return [before, getStaleCount()];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[] { new object[] { true, 0 }, new object[] { true, 0 } });
+    }
+
     [TestMethod("rows that are filtered out don't build up in the page")]
     public async Task FilteredOutRowsAreRemoved()
     {

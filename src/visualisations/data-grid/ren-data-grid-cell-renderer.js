@@ -631,6 +631,29 @@ Ren.DataGridCellRenderer = (
         );
     };
 
+    /**
+     * Gives the menus of the data rows' cells the groupings that have been made in place of those
+     * they had, as the cells that a change to the data leaves alone aren't drawn again.
+     *
+     * @param {Object[]} oldGroupings - The groupings from before the change.
+     */
+    const updateMenuGroupings = (oldGroupings) => {
+
+        const newGroupings = dataGroupingSettings.groupings.entries;
+
+        getRenderedRows(r => !isGroupR(r)).forEach(r => {
+
+            renderedCellsCache.forEachCellInRow(r, (cell) => {
+
+                const menuState = cell.dataRowMenuState;
+                if (!menuState?.grouping) return;
+
+                const index = oldGroupings.indexOf(menuState.grouping);
+                if (index !== -1) menuState.grouping = newGroupings[index] ?? null;
+            });
+        });
+    };
+
     // The indexes (including headings) of the rows moveRenderedRows has given new ones, until
     // they're next refreshed.
     let renumberedRows = [];
@@ -786,6 +809,7 @@ Ren.DataGridCellRenderer = (
         renderAnyNewlyVisibleColumns,
         renderColumn,
         renderHeadingRows: headingsRenderer.renderHeadingRows,
-        renderNewlyVisibleRows
+        renderNewlyVisibleRows,
+        updateMenuGroupings
     };
 };
