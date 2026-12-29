@@ -5,6 +5,8 @@
  *   { "columns": [{ "name": "Price", "format": "currency" }], "rows": [{ "Price": 1.5 }, ...] }
  *
  * where a column with no hint needn't be listed.  See Ren.DataSourceColumnHints.
+ * With a "rowKey" too, naming the column that says which row is which, the rows can be changed
+ * later by Ren.DataSources.setRows and the like.
  */
 Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
 
@@ -16,9 +18,10 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
 
         if (Array.isArray(parsedJson)) return true;
 
-        if (!parsedJson || !Array.isArray(parsedJson.columns) || !Array.isArray(parsedJson.rows)) {
-            return false;
-        }
+        if (!parsedJson || !Array.isArray(parsedJson.rows)) return false;
+        if (!Array.isArray(parsedJson.columns) && !parsedJson.rowKey) return false;
+
+        if (parsedJson.rows.length === 0) return !!parsedJson.rowKey;
 
         const firstRow = parsedJson.rows[0];
 
@@ -34,15 +37,87 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
             return adaptArrayOfObjects(parsedJson, dataSourceUri, tabularDataTitle);
         }
 
-        const columns = Ren.DataSourceColumnHints.read(parsedJson.columns);
+        const columns = Ren.DataSourceColumnHints.read(parsedJson.columns ?? []);
+        const rowKey = parsedJson.rowKey;
+        const hasRowKey = rowKey !== undefined && rowKey !== null;
 
-        return adaptArrayOfObjects(
+        // Rows can be added later where there's a row key, so there may be none to begin with.
+        const collection = adaptArrayOfObjects(
             parsedJson.rows,
             dataSourceUri,
             tabularDataTitle,
-            columns.hints
+            columns.hints,
+            hasRowKey ? columns.names : undefined
         );
+
+        if (collection && hasRowKey) {
+
+            setRowKey(collection, rowKey, columns.hints);
+        }
+
+        return collection;
     };
+
+    /**
+     * Records which column holds the rows' keys, along with what's needed to convert the values
+     * given later as the ones here have been.
+     */
+    const setRowKey = (collection, rowKey, columnHints) => {
+
+        const tabularData = collection.TabularDataSets[0].TabularDatas[0];
+        const columnModels = tabularData.ColumnModels;
+        const columnIndex = columnModels.findIndex(c => c.ColumnId === rowKey);
+
+        if (columnIndex < 1) throw new Error(`The row key column "${rowKey}" isn't in the rows.`);
+
+        tabularData.KeyedRows = {
+            keyColumnIndex: columnIndex,
+            columns: columnModels.map((columnModel, index) => ({
+                name: columnModel.ColumnId,
+                columnType: columnModel.ColumnType,
+                isHinted: index > 0 && !!columnHints[columnModel.ColumnId]?.columnType
+            }))
+        };
+
+        const isCompressed = tabularData.IsColumnCompressed[columnIndex];
+
+        // Throws where a key is empty or repeated.
+        Ren.DataSourceRowUpdates.createIndexByKey(tabularData.RowModels.map(({ CV }) =>
+            isCompressed ? collection.CompressionDictionary[CV[columnIndex]] : CV[columnIndex]
+        ));
+    };
+
+    /**
+     * Converts a value to what its column holds before being compressed.
+     *
+     * @param {object} column - The column's { name, columnType, isHinted }, isHinted being whether
+     *     its type was given rather than inferred.
+     */
+    const convertValue = (value, column) => {
+
+        if (column.isHinted) {
+
+            value = Ren.DataSourceColumnHints.convertValue(value, column.columnType, column.name);
+
+            // An empty value in a hinted date column stays empty.
+            if (isEmptyValue(value)) return value;
+        }
+
+        if (column.columnType === "Date/Time") {
+
+            return Ren.DateUtils.formatAsSortableUtcDateTime(
+                Ren.DateUtils.parseDateTimeUniversal(value)
+            );
+        }
+
+        if (column.columnType === "Date") {
+            return Ren.DateUtils.formatAsSortableDate(Ren.DateUtils.parseDateTimeUniversal(value));
+        }
+
+        return value;
+    };
+
+    const isEmptyValue = (value) => value === null || value === "";
 
     /**
      * Converts an array of objects to a Ren tabular data set collection.  The column hints, by
@@ -74,8 +149,6 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
         const uniqueCompressibleValues = new Set();
 
         const isColumnCompressed = [];
-        const isDateColumnIndex = [];
-        const isDateTimeColumnIndex = [];
         const isHintedColumnIndex = [];
 
         for (let i = 0; i < columnHeadings.length; i++) {
@@ -110,8 +183,6 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
                 isHintedColumnIndex[i] = true;
 
                 if (hint.columnType !== "Number") isColumnCompressed[i] = true;
-                if (hint.columnType === "Date") isDateColumnIndex[i] = true;
-                if (hint.columnType === "Date/Time") isDateTimeColumnIndex[i] = true;
             }
             else {
 
@@ -170,13 +241,11 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
 
                                 columnModel.ColumnFormat = Ren.SpreadsheetColumnFormatEnum.Date;
                                 columnModel.ColumnType = "Date";
-                                isDateColumnIndex[i] = true;
                             }
                             else {
 
                                 columnModel.ColumnFormat = Ren.SpreadsheetColumnFormatEnum.DateTime;
                                 columnModel.ColumnType = "Date/Time";
-                                isDateTimeColumnIndex[i] = true;
                             }
                         }
                         else {
@@ -193,6 +262,12 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
             columnModels.push(columnModel);
         }
 
+        const columns = columnModels.map((columnModel, index) => ({
+            name: columnHeadings[index],
+            columnType: columnModel.ColumnType,
+            isHinted: !!isHintedColumnIndex[index]
+        }));
+
         const rowModels = arrayOfObjects.map(row => {
 
             const cv = [];
@@ -207,40 +282,12 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
                 }
                 else {
 
-                    let value = row[columnHeading];
-
-                    if (isHintedColumnIndex[i]) {
-
-                        value = Ren.DataSourceColumnHints.convertValue(
-                            value,
-                            columnModels[i].ColumnType,
-                            columnHeading
-                        );
-
-                        // An empty value in a hinted date column stays empty.
-                        if (value === null || value === "") {
-
-                            cv.push(value);
-                            continue;
-                        }
-                    }
-
-                    if (isDateTimeColumnIndex[i]) {
-
-                        const dateTime = Ren.DateUtils.parseDateTimeUniversal(value);
-
-                        value = Ren.DateUtils.formatAsSortableUtcDateTime(dateTime);
-                    }
-                    else if (isDateColumnIndex[i]) {
-
-                        const date = Ren.DateUtils.parseDateTimeUniversal(value);
-
-                        value = Ren.DateUtils.formatAsSortableDate(date);
-                    }
+                    const value = convertValue(row[columnHeading], columns[i]);
 
                     cv.push(value);
 
-                    if (isColumnCompressed[i]) {
+                    // An empty value in a hinted column is left out of the dictionary.
+                    if (isColumnCompressed[i] && !(columns[i].isHinted && isEmptyValue(value))) {
 
                         uniqueCompressibleValues.add(value);
                     }
@@ -323,6 +370,7 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
     return {
         adaptArrayOfObjects,
         adaptResponse,
+        convertValue,
         isArrayOfObjects
     };
 })();

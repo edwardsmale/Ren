@@ -77,6 +77,16 @@ Ren.DataGroupingSettings = (
 
     updateRowYIndexes();
 
+    /**
+     * Puts the rows back in their natural order, all shown, as after the number of rows has
+     * changed.
+     */
+    const resetRowYs = () => {
+
+        initialiseRowYs();
+        updateRowYIndexes();
+    };
+
     const colXs = []; // The zero-based display position each SQL column is rendered at.
     const colXIndexes = new Map(); // The inverse of colXs: display X position → SQL column index.
 
@@ -446,6 +456,7 @@ Ren.DataGroupingSettings = (
         getColX,
         rowYs,
         rowYIndexes,
+        resetRowYs,
         tracksRowDisplay,
         setActiveRowCount,
         setAggregateWithRespectToColumn,

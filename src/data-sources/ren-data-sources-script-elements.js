@@ -103,6 +103,46 @@ Ren.DataSourcesScriptElements = (() => {
     };
 
     /**
+     * Gives the copy of a collection a dictionary in sorted order, as the scan takes one to be,
+     * where the data has been given values that were added to the end of it.
+     */
+    const sortAddedValues = (collection, shell) => {
+
+        const tabularDatas = collection.TabularDataSets.flatMap(set => set.TabularDatas ?? []);
+        const dictionary = tabularDatas[0]?.CompressionDictionary;
+
+        if (!dictionary?.hasAppendedDataValues) return;
+
+        const values = collection.CompressionDictionary;
+
+        const sortedIndexes = Array.from(values.keys())
+            .sort((a, b) => Ren.DataSourcesCompressAdapter.compareValues(values[a], values[b]));
+
+        const newIndexes = new Array(values.length);
+
+        sortedIndexes.forEach((oldIndex, newIndex) => { newIndexes[oldIndex] = newIndex; });
+
+        shell.CompressionDictionary = sortedIndexes.map(index => values[index]);
+
+        shell.TabularDataSets.flatMap(set => set.TabularDatas ?? []).forEach((tabularData) => {
+
+            const isIndex = tabularData.IsColumnCompressed.map((isCompressed, columnIndex) =>
+                isCompressed && !tabularData.CompressionDictionary.isEpochColumn(columnIndex)
+            );
+
+            tabularData.RowModels = tabularData.RowModels.map(rowModel =>
+                Object.assign({}, rowModel, {
+                    CV: Array.from(rowModel.CV, (value, columnIndex) =>
+                        isIndex[columnIndex] && typeof value === "number"
+                            ? newIndexes[value]
+                            : value
+                    )
+                })
+            );
+        });
+    };
+
+    /**
      * Gets the JSON for a tabular data set collection, in the form the scan reads back.  Binary
      * format rows can hold their values as views onto one flat array, which JSON.stringify writes
      * as {"0":1,"1":28}, so those rows are copied out into arrays first.
@@ -115,6 +155,8 @@ Ren.DataSourcesScriptElements = (() => {
 
         const shell = cloneCollectionShell(collection);
 
+        sortAddedValues(collection, shell);
+
         for (let setIndex = 0; setIndex < sets.length; setIndex++) {
 
             const tabularDatas = sets[setIndex]?.TabularDatas;
@@ -123,7 +165,7 @@ Ren.DataSourcesScriptElements = (() => {
 
             for (let tabIndex = 0; tabIndex < tabularDatas.length; tabIndex++) {
 
-                const rowModels = tabularDatas[tabIndex]?.RowModels;
+                const rowModels = shell.TabularDataSets[setIndex].TabularDatas[tabIndex]?.RowModels;
 
                 if (!Array.isArray(rowModels) || !hasPackedRowValues(rowModels)) continue;
 

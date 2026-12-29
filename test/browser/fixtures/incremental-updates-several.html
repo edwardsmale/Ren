@@ -1,0 +1,7 @@
+<script src="/test/browser/fixtures/incremental-updates.js"></script>
+<style>
+    :where(.ren-visualisation--chart) { height: 300px; }
+</style>
+<ren-grid id="tracks" src="/inline/tracks" max-height="300px"></ren-grid>
+<ren-grid id="copied" src="/inline/tracks" max-height="300px" data-grouping-settings-group="Copied" grid-state-group="Copied"></ren-grid>
+<div id="cloud" style="height: 300px"><ren-word-cloud src="/inline/tracks" word-heading="Title" count-heading="Plays"></ren-word-cloud></div>

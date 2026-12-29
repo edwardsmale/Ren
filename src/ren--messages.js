@@ -92,7 +92,18 @@ Ren.Messages = (() => {
         dataSourceRemoved: createMessage(["dataSourceUri"], {
             dedupeKey: (dataSourceUri) => dataSourceUri
         }),
-        dataSourceChanged: createMessage(["dataSourceUri"], {
+        // Carries what Ren.DataSources' updateRows, addRows, removeRows and setRows have changed
+        // since it was last sent, as { kind, dataTabIndex, rowIndexes, columnIndexes, rowIndexMap,
+        // isRecompressed }:
+        //   - kind is "values" where only values have changed, or "rows" where which rows there
+        //     are, or their order, has as well;
+        //   - rowIndexes and columnIndexes are Sets of the data rows and columns with values that
+        //     have changed, rows that have been added not being among them;
+        //   - rowIndexMap, null unless the kind is "rows", holds each data row's new index by its
+        //     old one, or -1 for one that has been removed;
+        //   - isRecompressed is whether the compression dictionary has been made again.
+        // Not to be queued, as deduping by the URI alone would drop all but the last change.
+        dataSourceChanged: createMessage(["dataSourceUri", "change"], {
             dedupeKey: (dataSourceUri) => dataSourceUri
         }),
         dataSourcesChanged: createMessage(),

@@ -1,7 +1,6 @@
 Ren.VisualisationRenderer = (() => {
 
-    // tabularDataSet is optional.
-    const renderVisualisation = (visualisation, tabularDataSet) => {
+    const renderVisualisationContent = (visualisation, tabularDataSet) => {
 
         if (visualisation.isRendered) return;
 
@@ -138,7 +137,33 @@ Ren.VisualisationRenderer = (() => {
 
         Ren.VisualisationSettingsSynchroniser.commitChange(visualisation);
 
-        Ren.Messages.Events.visualisationRendered.notify();
+        if (Ren.VisualisationKeptContent.isKeeping(visualisation)) {
+
+            Ren.VisualisationKeptContent.releaseOnceDrawn(
+                visualisation,
+                () => Ren.Messages.Events.visualisationRendered.notify()
+            );
+        }
+        else {
+
+            Ren.Messages.Events.visualisationRendered.notify();
+        }
+    };
+
+    // tabularDataSet is optional.
+    const renderVisualisation = (visualisation, tabularDataSet) => {
+
+        try {
+
+            renderVisualisationContent(visualisation, tabularDataSet);
+        }
+        catch (e) {
+
+            // Old content still on show would look current.
+            Ren.VisualisationKeptContent.release(visualisation);
+
+            throw e;
+        }
     };
 
     return {

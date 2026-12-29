@@ -630,7 +630,9 @@ Ren.CreateDataGrid = (
         });
     }, { passive: false });
 
-    sortFilterGroup.onChanged(() => {
+    sortFilterGroup.onChanged((isDataChange) => {
+
+        if (isDataChange) return; // See Ren.DataGridDataChanges.
 
         dataGridRenderer.clearCache();
 
@@ -662,6 +664,24 @@ Ren.CreateDataGrid = (
 
             Ren.VisualisationCollection.setFocus(visualisation);
         }
+    });
+
+    Ren.DataGridDataChanges({
+        tabularData,
+        visualisation,
+        dataGroupingSettings,
+        dataGridRenderer,
+        dataGridCellSelection,
+        clickedRow,
+        dataGridScrollPos,
+        getRowLayout,
+        updateDimensions: () => {
+
+            dimensionManager.updateDimensions();
+            updateVerticalScrollScale();
+        },
+        updateDataGridStyles: dataGridStyleUpdater.updateDataGridStyles,
+        scrollDataGridTo
     });
 
     contextMenuItems.addDataGridMenuItems(dataGridSections.dataGrid);

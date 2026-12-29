@@ -104,6 +104,8 @@ Ren.VisualisationCollection = (() => {
             destroyVisualisation(containedVisualisations[index], true);
         }
 
+        Ren.VisualisationKeptContent.release(visualisation);
+
         if (visualisation.element) {
 
             visualisation.element.innerHTML = "";
@@ -251,18 +253,27 @@ Ren.VisualisationCollection = (() => {
             visualisation.dataSourceUri = Ren.UrlUtils.sortDataSourceUriParameters(visualisation.dataSourceUri);
         }
 
-        visualisation.recreate = (newDataSourceUri) => {
+        // With the keepUntilRendered option, the old content is on show until the new is drawn.
+        visualisation.recreate = (newDataSourceUri, options) => {
 
             if (newDataSourceUri) {
                 visualisation.dataSourceUri = newDataSourceUri;
             }
 
-            // Clear the element content but keep it in the DOM and in the collection, so it can be
-            // re-rendered into the same container.
-            Ren.DynamicStylesheets.removeDynamicStylesheets(visualisation.visualisationGuid);
+            const isKept = !!options?.keepUntilRendered &&
+                Ren.VisualisationKeptContent.keep(visualisation);
 
-            if (visualisation.element) {
-                visualisation.element.innerHTML = "";
+            if (!isKept) {
+
+                Ren.VisualisationKeptContent.release(visualisation);
+
+                // Clear the element content but keep it in the DOM and in the collection, so it can
+                // be re-rendered into the same container.
+                Ren.DynamicStylesheets.removeDynamicStylesheets(visualisation.visualisationGuid);
+
+                if (visualisation.element) {
+                    visualisation.element.innerHTML = "";
+                }
             }
 
             visualisation.instance = null;

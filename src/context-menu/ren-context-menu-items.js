@@ -1209,22 +1209,17 @@ Ren.ContextMenuItems = (
     };
 
     /**
-     * Adds menu items that apply to group-row cells, built as the menu opens.  A regroup the menu
-     * itself made leaves the cell's group gone, so the menu then stands for the group that has
-     * taken its level for the same rows.
+     * Adds menu items that apply to group-row cells, built as the menu opens from the state the
+     * cell was last drawn with, cell.groupRowMenuState.  A regroup the menu itself made leaves the
+     * cell's group gone, so the menu then stands for the group that has taken its level for the
+     * same rows.
      */
-    const addGroupRowCellMenuItems = (
-        columnIndex,
-        rowIndex,
-        cell,
-        group,
-        grouping,
-        cellValue,
-        rowVals) => {
-
-        const groupingIndex = dataGroupingSettings.groupings.entries.indexOf(grouping);
+    const addGroupRowCellMenuItems = (columnIndex, cell) => {
 
         const buildMenuItems = () => {
+
+            const { rowIndex, group, grouping, groupingIndex, cellValue, rowVals } =
+                cell.groupRowMenuState;
 
             const entries = dataGroupingSettings.groupings.entries;
 
@@ -1327,26 +1322,32 @@ Ren.ContextMenuItems = (
     /**
      * Adds menu items that apply to row headings.
      */
-    const addRowHeadingMenuItems = (rowY, rowHeadingElement) => {
+    const addRowHeadingMenuItems = (rowHeadingElement) => {
+
+        contextMenu.addMenuItems(
+            rowHeadingElement,
+            () => getRowHeadingMenuItems(Ren.HtmlUtils.getRowIndex(rowHeadingElement))
+        );
+    };
+
+    const getRowHeadingMenuItems = (rowIndexIncHeadings) => {
+
+        const menuItems = [];
 
         // Add group control items if there are any groupings.
         if (dataGroupingSettings.groupings?.entries?.length) {
 
             const groupCtrlsMenuItems = Ren.ContextMenuItems_GroupCtrls(tabularData, dataGroupingSettings).getMenuItems();
-            addMenuItems(rowHeadingElement, groupCtrlsMenuItems);
+            Ren.ArrayUtils.pushAll(menuItems, groupCtrlsMenuItems);
         }
 
         // A right-click on a data row's heading selects that row, so the INSERT statement item is
         // offered there, with the same ID as the grid's own so that it supersedes that one.
-        if (!dataGroupingSettings.isGapRow(rowY)) {
-
-            const rowIndex = dataGroupingSettings.getRowIndex(rowY) - tabularData.HeadingCount;
-
-            if (tabularData.isDataRow(rowIndex)) {
-
-                addMenuItems(rowHeadingElement, [getInsertStatementMenuItem()]);
-            }
+        if (tabularData.isDataRow(rowIndexIncHeadings - tabularData.HeadingCount)) {
+            menuItems.push(getInsertStatementMenuItem());
         }
+
+        return menuItems;
     };
 
     return {

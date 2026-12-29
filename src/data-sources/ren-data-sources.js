@@ -885,6 +885,7 @@ Ren.DataSources = (() => {
                 }
 
                 Ren.LoadingAnimations.removeLoadingAnimationsForDataSource(dataSourceUri);
+                Ren.VisualisationKeptContent.releaseForDataSource(dataSourceUri);
 
                 // The SQL and stack trace are left out of the log entry: the server logs both
                 // already, and they would swamp the log.
@@ -1031,6 +1032,7 @@ Ren.DataSources = (() => {
 
     return {
         addDataSource,
+        addRows: (...args) => Ren.DataSourceRowUpdates.addRows(...args),
         anyPendingDataSources,
         cloneTabularDataAndApplyTransformationsForVisualisation,
         cloneTabularDataAndApplyTransformations,
@@ -1050,9 +1052,12 @@ Ren.DataSources = (() => {
         isServerSideDataSource,
         registerFetchableDataSource,
         removeDataSource,
+        removeRows: (...args) => Ren.DataSourceRowUpdates.removeRows(...args),
         requestDataSource,
         setDataSourceName,
         setDataSourceUriToJumpQueue,
+        setRows: (...args) => Ren.DataSourceRowUpdates.setRows(...args),
+        updateRows: (...args) => Ren.DataSourceRowUpdates.updateRows(...args),
         upsertDataSource
     };
 })();

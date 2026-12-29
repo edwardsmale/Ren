@@ -4,6 +4,15 @@ Each version's changes, newest first.  Ren follows semantic versioning, and the 
 and the NuGet package (`Ren`) always share a version (see "Versions" in
 [docs/development.md](docs/development.md) for what counts as a breaking change).
 
+## Unreleased
+
+- Add `rowKey` to data sources made from arrays of objects, and `Ren.DataSources.setRows`, `updateRows`, `addRows` and `removeRows`, which change their rows without redrawing the whole of each grid.
+- Send the `dataSourceChanged` message when a data source's rows are changed, with what has changed.
+- Add a `keepUntilRendered` option to a visualisation's `recreate`, which leaves its old content on show until the new is drawn.
+- Fix some values not being found by filters where a data source made from an array of objects has nulls.
+- Fix group rows sometimes losing their expand button when the groups change while scrolling.
+- Fix the INSERT statement menu item being offered on the wrong row headings in sorted, filtered or grouped grids.
+
 ## 2.9.0 (2026-12-28)
 
 - Rename the `sortByHeadingClick` grid setting to `simpleColumnHeadings`, and its menu item to "Simple column headings".

@@ -82,7 +82,22 @@ Ren.DataGridClickedRow = (
         pendingR = -1;
     });
 
+    /**
+     * Follows the clicked row to where a change to the data has put it.
+     *
+     * @param {function(number): number} getNewR - Gets a row's new index including headings, or -1
+     *     where it is gone.
+     */
+    const moveRow = (getNewR) => {
+
+        if (clickedR === -1) return;
+
+        clickedR = getNewR(clickedR);
+        clickedGroup = clickedR === -1 ? null : getGroup(clickedR);
+    };
+
     return {
-        isClicked
+        isClicked,
+        moveRow
     };
 };

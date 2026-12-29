@@ -64,10 +64,10 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
     /**
      * Adds context menu items to a row heading element.
      */
-    const addContextMenuItemsToRowHeading = (rowIndex, rowHeadingElement) => {
+    const addContextMenuItemsToRowHeading = (rowHeadingElement) => {
 
         if (contextMenuItems) {
-            contextMenuItems.addRowHeadingMenuItems(rowIndex, rowHeadingElement);
+            contextMenuItems.addRowHeadingMenuItems(rowHeadingElement);
         }
     };
 
@@ -270,9 +270,11 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
 
     // The repaint handler below runs once only, so settings applied after it (as when a report is
     // reloaded for new parameters) would otherwise leave the stat bar's row count stale.
-    dataGroupingSettings.sortFilterGroup.onChanged(() => {
+    dataGroupingSettings.sortFilterGroup.onChanged((isDataChange) => {
 
         if (visualisation.isDestroyed) return;
+
+        if (isDataChange) return; // See onDataChanged.
 
         updateUI();
     });
@@ -282,8 +284,34 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
     const handlers = Ren.DataGridCellSelection_PointerHandlers(parts, updateUI);
 
     // Find works on the same collaborators, and reports the UI change in the same way.
+    const find = Ren.DataGridCellSelection_Find(parts, updateUI);
+
     const { findNext, selectMatchingRows, filterMatchingRows, clearFilterRows, hasFilterRows } =
-        Ren.DataGridCellSelection_Find(parts, updateUI);
+        find;
+
+    /**
+     * Brings the selection up to date with a change to the data, keeping the same cells selected.
+     *
+     * @param {function(number): number|null} getNewY - Gets a row's new rowY from its old one: -1
+     *     where it has none, or null for a gap between groups.  Null where no row has moved.
+     */
+    const onDataChanged = (getNewY) => {
+
+        if (getNewY) {
+
+            selection.moveRows(getNewY);
+            find.moveRows(getNewY);
+        }
+        else if (!selection.state.selectedRects.length && !selection.state.dragRect) {
+
+            // The stat bars show the same as they did.
+            selectionVersion++;
+            lastStatBarValues = null;
+            return;
+        }
+
+        updateUI();
+    };
 
     const { setupDelegatedEvents } = Ren.DataGridCellSelection_EventDelegation(parts, handlers);
 
@@ -377,7 +405,7 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
             if (rowHeading && !rowHeading.contextMenuItemsAdded) {
 
                 rowHeading.contextMenuItemsAdded = true;
-                addContextMenuItemsToRowHeading(r, rowHeading);
+                addContextMenuItemsToRowHeading(rowHeading);
             }
         });
     };
@@ -429,6 +457,7 @@ Ren.DataGridCellSelection = (tabularData, dataGroupingSettings, dataGridGuid, gr
         addRowHeadingContextMenus,
         setRenderedRows: styleUpdater.setRenderedRows,
         getSelectionVersion,
+        onDataChanged,
         onRowsRendered: styleUpdater.onRowsRendered,
         setIsRowHighlighted: rowHoverStyles.setIsRowHighlighted,
         updateRowHover: rowHoverStyles.updateRowHover,

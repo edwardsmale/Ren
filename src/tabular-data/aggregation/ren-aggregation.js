@@ -416,6 +416,14 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
     };
 
     /**
+     * Gets a value indicating whether the values aggregated for a column include one that is out of
+     * the compression dictionary's sorted order.
+     */
+    const aggregatesAppendedValues = (columnIndex) =>
+        transformedColumnHasAppendedValues(columnIndex)
+            || Ren.TabularData_AddedValues.columnHasAddedValues(tabularData, columnIndex);
+
+    /**
      * Returns a decompressed copy of the values gathered for a group, for an aggregation that
      * compares them with each other.  A source column's compressed values are in the dictionary's
      * sorted order, so comparing those orders them as their display values would be; a value the
@@ -500,7 +508,9 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
 
         if (!outerFilterSet) return 0;
 
-        if (outerExclusionStamp === null) {
+        if (outerExclusionStamp === null
+            || outerExclusionStamp.length < tabularData.RowModels.length) {
+
             outerExclusionStamp = new Int32Array(tabularData.RowModels.length);
         }
 
@@ -859,6 +869,11 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
         const sourceColumn = transformedColumn ? transformedColumn : tabularData.getColumnCV(columnIndex);
         const orderColumn = tabularData.getColumnCV(wrtColumnIndex);
 
+        const decompressOrderKey =
+            Ren.TabularData_AddedValues.columnHasAddedValues(tabularData, wrtColumnIndex)
+                ? tabularData.CompressionDictionary.decompressValue
+                : null;
+
         const values = getGatherBuffer(sourceCount);
         const orderKeys = getOrderKeyBuffer(sourceCount);
         let count = 0;
@@ -869,7 +884,10 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
 
             if (hasOuterFilterExclusions && outerExclusionStampArray[rowIndex] === outerExclusionMark) continue;
 
-            orderKeys[count] = orderColumn[rowIndex];
+            orderKeys[count] = decompressOrderKey
+                ? decompressOrderKey(orderColumn[rowIndex], wrtColumnIndex)
+                : orderColumn[rowIndex];
+
             values[count++] = sourceColumn[rowIndex];
         }
 
@@ -1072,7 +1090,7 @@ Ren.Aggregation = (tabularData, dataGroupingSettings) => {
         }
 
         const valuesToAggregate =
-            isOrderedByValueAggregation(aggType) && transformedColumnHasAppendedValues(columnIndex)
+            isOrderedByValueAggregation(aggType) && aggregatesAppendedValues(columnIndex)
                 ? decompressValuesToAggregate(compressedValuesToAggregate, valueCount, columnIndex)
                 : compressedValuesToAggregate;
 

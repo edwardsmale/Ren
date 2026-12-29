@@ -211,13 +211,16 @@ Ren.DateValueChart_DateMarkers = (() => {
      */
     const getMarkerData = (config, tabularData) => {
 
-        let markerDataByConfig = markerDataByTabularData.get(tabularData);
+        let cache = markerDataByTabularData.get(tabularData);
 
-        if (!markerDataByConfig) {
+        // The row models are replaced whenever the rows or their values change.
+        if (!cache || cache.rowModels !== tabularData.RowModels) {
 
-            markerDataByConfig = new Map();
-            markerDataByTabularData.set(tabularData, markerDataByConfig);
+            cache = { rowModels: tabularData.RowModels, markerDataByConfig: new Map() };
+            markerDataByTabularData.set(tabularData, cache);
         }
+
+        const markerDataByConfig = cache.markerDataByConfig;
 
         const configKey = (config.dateColumn ?? "") + " -|- " + (config.labelColumn ?? "");
         const cachedMarkerData = markerDataByConfig.get(configKey);

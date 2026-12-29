@@ -115,6 +115,36 @@ Ren.DynamicStylesheets = (() => {
         stylesheetClassesByGuid.delete(guidKey);
     };
 
+    /**
+     * Gives the stylesheets associated with a GUID to another, so that new ones can be set up for
+     * the first while they are still in use.  Returns a function that removes them.
+     */
+    const reassignDynamicStylesheets = (guid, newGuid) => {
+
+        const guidKey = getGuidKey(guid);
+        const stylesheets = [];
+
+        stylesheetClassesByGuid.get(guidKey)?.forEach(stylesheetClass => {
+
+            const stylesheet = stylesheetElementsByClass.get(stylesheetClass);
+
+            stylesheetElementsByClass.delete(stylesheetClass);
+            usedStylesheetClasses.delete(stylesheetClass);
+
+            if (!stylesheet) return;
+
+            stylesheet.classList.remove(stylesheetClass);
+            stylesheet.dataset.guid = newGuid;
+            stylesheet.textContent = stylesheet.textContent.replaceAll("." + guid, "." + newGuid);
+
+            stylesheets.push(stylesheet);
+        });
+
+        stylesheetClassesByGuid.delete(guidKey);
+
+        return () => stylesheets.forEach(stylesheet => stylesheet.remove());
+    };
+
     const setupDynamicStylesheet = (guid, name) => {
 
         const stylesheetsContainer = getOrCreateStylesheetsContainer();
@@ -182,6 +212,7 @@ Ren.DynamicStylesheets = (() => {
 
     return {
         setupDynamicStylesheet,
+        reassignDynamicStylesheets,
         removeDynamicStylesheets,
         getStylesheet
     };

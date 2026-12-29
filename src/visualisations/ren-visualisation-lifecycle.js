@@ -163,6 +163,22 @@ Ren.VisualisationLifecycle = (config) => {
             Ren.VisualisationFilterDim.undimVisualisation(visualisation);
         };
 
+        /**
+         * Redraws the visualisation in place for a change to its data source's rows, returning
+         * whether it could.
+         */
+        visualisation.redrawForDataChange = () => {
+
+            if (!redraw || !hasUsableData()) return false;
+
+            // Its tabular data has been replaced by another.
+            if (Ren.TabularDataPool.getChange(tabularData)?.needsRecreating) return false;
+
+            draw(redraw);
+
+            return true;
+        };
+
         const redrawAction = redraw ? { action: "redraw", handler: () => draw(redraw) } : null;
 
         // An ad hoc visualisation's own data already answers the filter, so the group's filter

@@ -53,6 +53,32 @@ Ren.DataGridRenderedCellsCache = (tabularData) => {
         row[columnIndex] = undefined;
     };
 
+    /**
+     * Gives rendered rows new indexes, along with their cells.
+     *
+     * @param {Map<number, number>} newIndexes - Each row's new index, by its old one, all
+     *     including headings.
+     */
+    const moveRows = (newIndexes) => {
+
+        const movedRows = [];
+
+        newIndexes.forEach((newIndex, oldIndex) => {
+
+            movedRows.push({ newIndex, row: renderedCells[oldIndex] });
+            renderedCells[oldIndex] = undefined;
+        });
+
+        for (let i = 0; i < movedRows.length; i++) {
+            renderedCells[movedRows[i].newIndex] = movedRows[i].row;
+        }
+    };
+
+    const forEachCellInRow = (rowIndexIncHeadings, callback) => {
+
+        renderedCells[rowIndexIncHeadings]?.forEach(cell => { if (cell) callback(cell); });
+    };
+
     const removeGroupRows = () => {
 
         if (renderedCells.length > tabularData.ActualRowCount) {
@@ -63,6 +89,8 @@ Ren.DataGridRenderedCellsCache = (tabularData) => {
     return {
         get,
         add,
+        forEachCellInRow,
+        moveRows,
         removeRow,
         removeCell,
         removeGroupRows

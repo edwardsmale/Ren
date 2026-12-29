@@ -1,0 +1,32 @@
+{
+    "settingsVersion": "Fox",
+    "visualisations": [
+        {
+            "visualisationTypeName": "Chart",
+            "dataSourceUri": "/inline/tracks",
+            "reportContext": {
+                "reportContextGuid": "report-context-IncrementalUpdatesSeveral",
+                "reportName": "IncrementalUpdatesSeveral"
+            },
+            "dataGroupingSettingsGroup": "Chart 1",
+            "gridStateGroup": "report-context-IncrementalUpdatesSeveral Chart 1",
+            "visualisationSettingsGroup": "Chart-Chart-1",
+            "clientSide": true,
+            "dataTabGroup": "",
+            "dataTabIndex": 1,
+            "initialChartGroupCalcFunction": "date-day-start",
+            "selectedColumns": ["Added", "Plays"],
+            "series": [
+                {
+                    "column": "Plays",
+                    "label": "Plays",
+                    "valueAxis": "leftAxis",
+                    "colour": "#3046B8",
+                    "chartType": "Bar",
+                    "showValueLabels": false
+                }
+            ],
+            "tabularDataTransformers": []
+        }
+    ]
+}

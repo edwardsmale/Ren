@@ -95,9 +95,9 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
     };
 
     /**
-     * Updates rowYs to reflect the sort, filter and group settings.
+     * Updates rowYs to reflect the sort, filter and group settings, without telling anything.
      */
-    const applySettings = () => {
+    const updateRowYs = () => {
 
         const rowYs = dataGroupingSettings.rowYs;
         const headingCount = tabularData.HeadingCount;
@@ -111,12 +111,29 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
 
         // Before the callbacks, as a grid reads the rows in view from it to render them.
         dataGroupingSettings.updateRowYIndexes();
+    };
+
+    /**
+     * Updates rowYs to reflect the sort, filter and group settings.
+     */
+    const applySettings = () => {
+
+        updateRowYs();
 
         Ren.Messages.Events.columnsMoved.notify();
 
+        callOnChangedCallbacks(false);
+    };
+
+    /**
+     * Calls the onChanged callbacks, telling them whether it is the data that has moved the rows
+     * rather than the settings, in which case the grid has already redrawn them.
+     */
+    const callOnChangedCallbacks = (isDataChange) => {
+
         // Copy callbacks in case the array is modified during iteration
         for (let i = 0, l = onChangedCallbacks.length; i < l; i++) {
-            onChangedCallbacks[i]();
+            onChangedCallbacks[i](isDataChange);
         }
     };
 
@@ -125,22 +142,26 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
      * and returns whether it could.
      *
      * The server sorts the compression dictionary ordinally, so ordering the indexes numerically
-     * orders the values they stand for.  This fails for a column holding a value the client
-     * derived, which is appended to the dictionary unsorted, or one the dictionary never held.  A
-     * date column's values are milliseconds rather than indexes, which order themselves.
+     * orders the values they stand for.  Values the data has been given since are appended to the
+     * dictionary unsorted, so where there are any the groups are ordered by the values' ranks.
+     * This fails for a column holding a value the client derived, or one the dictionary never held.
+     * A date column's values are milliseconds rather than indexes, which order themselves.
      */
     const sortGroupOrderByCompressedIndex = (
         groupOrder, sortColumnIndex, isDescending, columnsWithAppendedValues
     ) => {
 
         if (!tabularData.IsColumnCompressed?.[sortColumnIndex]) return false;
-        if (columnsWithAppendedValues?.[sortColumnIndex]) return false;
 
-        const isEpochColumn = tabularData.CompressionDictionary.isEpochColumn(sortColumnIndex);
+        const dictionary = tabularData.CompressionDictionary;
 
-        const sortedDictionarySize = isEpochColumn
-            ? Infinity
-            : tabularData.CompressionDictionary.sortedDictionarySize;
+        if (columnsWithAppendedValues?.[sortColumnIndex] && !dictionary.hasAppendedDataValues) {
+            return false;
+        }
+
+        const isEpochColumn = dictionary.isEpochColumn(sortColumnIndex);
+        const sortedDictionarySize = isEpochColumn ? Infinity : dictionary.sortedDictionarySize;
+        let needsRanks = false;
 
         // A date before 1970 is negative, so a NULL is put below every date there can be.
         const nullValue = isEpochColumn ? Number.MIN_SAFE_INTEGER : -1;
@@ -152,16 +173,39 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
 
             // A group with no value for the column sorts ahead of every value in it, which is
             // where the NULL it stands for sits: the sentinel is dictionary index 0, ahead of
-            // everything else (see CompressionDictionary's firstOrdinalIndex).
+            // everything else (see CompressionDictionary's getFirstOrdinalIndex).
             if (compressed == null) {
 
                 groupOrder[i].value = nullValue;
                 continue;
             }
 
-            if (typeof compressed !== "number" || compressed >= sortedDictionarySize) return false;
+            if (typeof compressed !== "number") return false;
+
+            if (compressed >= sortedDictionarySize) {
+
+                if (!dictionary.isDataValue(compressed)) return false;
+
+                needsRanks = true;
+            }
 
             groupOrder[i].value = compressed;
+        }
+
+        if (needsRanks) {
+
+            const ranks = Ren.TabularData_AddedValues.getRanks(
+                tabularData,
+                sortColumnIndex,
+                groupOrder.map(r => r.value).filter(value => value !== nullValue)
+            );
+
+            for (let i = 0; i < groupOrder.length; i++) {
+
+                if (groupOrder[i].value !== nullValue) {
+                    groupOrder[i].value = ranks.get(groupOrder[i].value);
+                }
+            }
         }
 
         Ren.ArrayUtils.sortNumeric(groupOrder, r => r.value, isDescending);
@@ -560,13 +604,26 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
             }
         }
 
+        // The dictionary indexes only say where the values come while they are all in its sorted
+        // part.
+        const ranks = !hasDerivedValues &&
+            Ren.TabularData_AddedValues.columnHasAddedValues(tabularData, sortColumnIndex)
+                ? Ren.TabularData_AddedValues.getRanks(
+                    tabularData,
+                    sortColumnIndex,
+                    tabularData.getDistinctColumnCV(sortColumnIndex)
+                )
+                : null;
+
         Ren.ArrayUtils.sortNumeric(
             rowIndexes,
             rowIndex => {
 
                 const value = deriveValue(rowIndex);
 
-                return (value === null || value === Ren.NullSentinel) ? -Infinity : value;
+                if (value == null || value === Ren.NullSentinel) return -Infinity;
+
+                return ranks ? ranks.get(value) : value;
             },
             sortLevel.isDescending
         );
@@ -1137,8 +1194,10 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
 
     return {
         applySettings,
+        callOnChangedCallbacks,
         getShownSecondToLastGroups,
         onChanged,
-        sortDataRows
+        sortDataRows,
+        updateRowYs
     };
 };

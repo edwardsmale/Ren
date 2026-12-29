@@ -498,11 +498,15 @@ Ren.DataGridCellRenderer = (
     };
 
     /**
-     * Renders the cells of the specified rows and columns.
+     * Renders the cells of the specified rows and columns.  With keepsUnchangedContent, a cell
+     * already rendered is only touched where what it shows has changed.
      */
-    const renderCells =(rowIndexesIncHeadingsToRender, columnIndexes) => {
+    const renderCells =(rowIndexesIncHeadingsToRender, columnIndexes, keepsUnchangedContent) => {
 
         if (rowIndexesIncHeadingsToRender.length === 0 || columnIndexes.length === 0) return;
+
+        // The rendered cells that are being drawn elsewhere first, as { cell, draft }.
+        const drafts = keepsUnchangedContent ? [] : null;
 
         const overallSummaryStats = dataGroupingSettings.groupings.firstGroupOfOutermostGrouping()?.summaryStats;
         const columnFormats = dataGroupingSettings.getDataRowsColumnFormats();
@@ -750,7 +754,7 @@ Ren.DataGridCellRenderer = (
                     );
                 }
 
-                const cell = addCellToFragment(columnIndex, r, fragments);
+                const cell = addCellToFragment(columnIndex, r, fragments, drafts);
 
                 const compressedValue = rowModel.CV[columnIndex];
 
@@ -962,7 +966,7 @@ Ren.DataGridCellRenderer = (
                             );
                         }
 
-                        const cell = addCellToFragment(columnIndex, r, fragments);
+                        const cell = addCellToFragment(columnIndex, r, fragments, drafts);
 
                         // Group values are compressed where possible, so decompress for display.
                         const cellValue = tabularData.CompressionDictionary.decompressValue(
@@ -1083,6 +1087,17 @@ Ren.DataGridCellRenderer = (
                             alignmentClassName === "ren-data-grid__cell--align-left"
                         );
 
+                        const menuState = cell.groupRowMenuState ?? {};
+
+                        menuState.rowIndex = rowIndex;
+                        menuState.group = group;
+                        menuState.grouping = grouping;
+                        menuState.groupingIndex = i;
+                        menuState.cellValue = cellValue;
+                        menuState.rowVals = rowVals;
+
+                        cell.groupRowMenuState = menuState;
+
                         if (!cell.alreadyExisted) {
 
                             cell.classList.add(
@@ -1095,15 +1110,7 @@ Ren.DataGridCellRenderer = (
                                 columnIndex
                             );
 
-                            contextMenuItems.addGroupRowCellMenuItems(
-                                columnIndex,
-                                rowIndex,
-                                cell,
-                                group,
-                                grouping,
-                                cellValue,
-                                rowVals
-                            );
+                            contextMenuItems.addGroupRowCellMenuItems(columnIndex, cell);
                         }
                     }
                 }
@@ -1127,6 +1134,8 @@ Ren.DataGridCellRenderer = (
             dataGridSections.dataGridMainSection.appendChild(fragments.dataGridMainSection);
         }
 
+        drafts?.forEach(({ cell, draft }) => applyDraft(cell, draft));
+
         cellStyles.writeRules();
 
         Ren.PopupReports.setupPopupReports();
@@ -1135,16 +1144,89 @@ Ren.DataGridCellRenderer = (
     const renderedCellsCache = Ren.DataGridRenderedCellsCache(tabularData);
 
     /**
-     * Adds a cell DOM element to the appropriate fragment if it doesn't exist already.
+     * Creates an empty copy of a rendered cell to draw it in, which shares its menu.
      */
-    const addCellToFragment = (columnIndex, rowIndexIncHeadings, fragments) => {
+    const createDraft = (cell) => {
+
+        const draft = cell.cloneNode(false);
+
+        draft.dataRowMenuState = cell.dataRowMenuState;
+        draft.groupRowMenuState = cell.groupRowMenuState;
+        draft.cellStyleClassName = cell.cellStyleClassName;
+
+        return draft;
+    };
+
+    /**
+     * Gets a value indicating whether two elements have the same content.  What is drawn on a
+     * canvas can't be compared, so one is never the same as another.
+     */
+    const hasSameContent = (element, otherElement) => {
+
+        const nodes = element.childNodes;
+        const otherNodes = otherElement.childNodes;
+
+        if (nodes.length !== otherNodes.length) return false;
+
+        for (let i = 0; i < nodes.length; i++) {
+            if (!nodes[i].isEqualNode(otherNodes[i])) return false;
+        }
+
+        return !otherElement.firstElementChild || !otherElement.querySelector("canvas");
+    };
+
+    /**
+     * Makes a rendered cell the same as its draft, leaving alone whatever already is.
+     */
+    const applyDraft = (cell, draft) => {
+
+        cell.cellStyleClassName = draft.cellStyleClassName;
+
+        Array.from(cell.attributes).forEach(({ name }) => {
+
+            if (!draft.hasAttribute(name)) cell.removeAttribute(name);
+        });
+
+        Array.from(draft.attributes).forEach(({ name, value }) => {
+
+            if (cell.getAttribute(name) !== value) cell.setAttribute(name, value);
+        });
+
+        if (hasSameContent(cell, draft)) return;
+
+        // Changing the text alone keeps any of it that is selected.
+        const isTextOnly = (element) =>
+            element.childNodes.length === 1 && element.firstChild.nodeType === Node.TEXT_NODE;
+
+        if (isTextOnly(cell) && isTextOnly(draft)) {
+            cell.firstChild.data = draft.firstChild.data;
+        }
+        else {
+
+            cell.replaceChildren(...draft.childNodes);
+        }
+    };
+
+    /**
+     * Adds a cell DOM element to the appropriate fragment if it doesn't exist already.  Where
+     * drafts are given, a draft is returned in place of a cell that does.
+     */
+    const addCellToFragment = (columnIndex, rowIndexIncHeadings, fragments, drafts) => {
 
         const existingCell = renderedCellsCache.get(rowIndexIncHeadings, columnIndex);
 
         if (existingCell) {
 
             existingCell.alreadyExisted = true;
-            return existingCell;
+
+            if (!drafts) return existingCell;
+
+            const draft = createDraft(existingCell);
+
+            draft.alreadyExisted = true;
+            drafts.push({ cell: existingCell, draft });
+
+            return draft;
         }
 
         const cell = document.createElement("div");
@@ -1179,6 +1261,9 @@ Ren.DataGridCellRenderer = (
 
             rowIndexesIncHeadingsRendered.delete(rowIndexesIncHeadingsToRemove[i]);
         }
+
+        // Those not recorded yet would otherwise be recorded as rendered once they are gone.
+        rowIndexesIncHeadingsToRecord = rowIndexesIncHeadingsToRecord.filter(r => !isGroupR(r));
 
         renderedCellsCache.removeGroupRows();
 
@@ -1310,9 +1395,9 @@ Ren.DataGridCellRenderer = (
     /**
      * Adds context menu items to a row heading element.
      */
-    const addRowHeadingContextMenu = (rowIndex, rowHeadingElement) => {
+    const addRowHeadingContextMenu = (rowHeadingElement) => {
 
-        contextMenuItems.addRowHeadingMenuItems(rowIndex, rowHeadingElement);
+        contextMenuItems.addRowHeadingMenuItems(rowHeadingElement);
     };
 
     /**
@@ -1327,7 +1412,7 @@ Ren.DataGridCellRenderer = (
                 const rowHeading = document.querySelector(`.${gridState.dataGridGuid} .ren-data-grid__row-heading.ren-r-${rowIndex}`);
 
                 if (rowHeading) {
-                    addRowHeadingContextMenu(rowIndex, rowHeading);
+                    addRowHeadingContextMenu(rowHeading);
                 }
             }
         });
@@ -1486,6 +1571,179 @@ Ren.DataGridCellRenderer = (
         );
     };
 
+    const isGroupR = (r) => r - tabularData.HeadingCount >= tabularData.DataRowCount;
+
+    /**
+     * Gets the indexes (including headings) of the rendered rows that satisfy a condition, which
+     * the heading rows aren't tested for.
+     */
+    const getRenderedRows = (condition) => {
+
+        recordRenderedRows();
+
+        return Array.from(rowIndexesIncHeadingsRendered)
+            .filter(r => r >= tabularData.HeadingCount && condition(r));
+    };
+
+    /**
+     * Redraws what a change to the data's values has changed in the rows already rendered: all of
+     * them, or the rows with changed data and the group rows, whose totals may have changed too.
+     */
+    const refreshRows = (isRowChanged) => {
+
+        mergedBackgrounds.clear();
+
+        redrawRenderersOfRenumberedRows();
+
+        renderCells(
+            getRenderedRows(r => isGroupR(r) || isRowChanged(r)),
+            Array.from(columnIndexesRendered),
+            true
+        );
+
+        Ren.GroupCtrls.updateGroupCtrls(
+            getRenderedRows(isGroupR),
+            dataGridSections.frozenLeftSection,
+            tabularData,
+            dataGroupingSettings
+        );
+    };
+
+    // The indexes (including headings) of the rows moveRenderedRows has given new ones, until
+    // they're next refreshed.
+    let renumberedRows = [];
+
+    /**
+     * Calls the cell renderers again for the rows with new indexes, as a renderer is given its
+     * row's index, which a control it made can go on using.  The focus is put back where it was.
+     */
+    const redrawRenderersOfRenumberedRows = () => {
+
+        const rowIndexesIncHeadings = renumberedRows;
+        renumberedRows = [];
+
+        if (rowIndexesIncHeadings.length === 0) return;
+
+        const columnSettings = dataGroupingSettings.groupings.entries
+            .map(grouping => dataGroupingSettings.getColumnValueFormats(grouping.columns))
+            .concat(dataGroupingSettings.getDataRowsColumnFormats());
+
+        const columnIndexes = Array.from(columnIndexesRendered).filter(columnIndex =>
+            columnSettings.some(formats => formats.columnCellRenderers[columnIndex])
+        );
+
+        if (columnIndexes.length === 0) return;
+
+        const focussedElement = document.activeElement;
+        const focussedCell = dataGridSections.dataGrid.contains(focussedElement)
+            ? focussedElement.closest(".ren-data-grid__cell")
+            : null;
+
+        const focussedIndex = focussedCell
+            ? Array.from(focussedCell.querySelectorAll("*")).indexOf(focussedElement)
+            : -1;
+
+        renderCells(rowIndexesIncHeadings, columnIndexes);
+
+        if (focussedIndex !== -1 && !focussedElement.isConnected) {
+            focussedCell.querySelectorAll("*")[focussedIndex]?.focus({ preventScroll: true });
+        }
+    };
+
+    /**
+     * Gives the rendered rows the indexes a change to the data has given them, keeping their
+     * elements, and removes those that are gone.  Returns a value indicating whether there were
+     * any of either.
+     *
+     * @param {function(number): number} getNewR - Gets a row's new index including headings from
+     *     its old one, or -1 where it is gone.
+     */
+    const moveRenderedRows = (getNewR) => {
+
+        recordRenderedRows();
+
+        const groupCtrlsByR = new Map();
+
+        dataGridSections.frozenLeftSection
+            .querySelectorAll(".ren-data-grid__group-ctrls")
+            .forEach(element => {
+
+                const r = Ren.HtmlUtils.getRowIndex(element);
+
+                // A row rendered again before it was recorded has two.
+                groupCtrlsByR.get(r)?.remove();
+                groupCtrlsByR.set(r, element);
+            });
+
+        const newIndexes = new Map();
+        let anyRemoved = false;
+
+        rowIndexesIncHeadingsRendered.forEach(r => {
+
+            if (r < tabularData.HeadingCount) return;
+
+            const newR = getNewR(r);
+
+            if (newR === r) return;
+
+            if (newR === -1) {
+
+                renderedCellsCache.removeRow(r);
+                rowHeadingElements.get(r)?.remove();
+                groupCtrlsByR.get(r)?.remove();
+                anyRemoved = true;
+            }
+            else {
+
+                newIndexes.set(r, newR);
+            }
+
+            rowIndexesIncHeadingsRendered.delete(r);
+            rowHeadingsRendered.delete(r);
+        });
+
+        const headingsByNewR = new Map();
+
+        newIndexes.forEach((newR, r) => {
+
+            const renumber = (element) => element?.classList.replace("ren-r-" + r, "ren-r-" + newR);
+
+            const headingElement = rowHeadingElements.get(r);
+
+            renumber(headingElement);
+            renumber(groupCtrlsByR.get(r));
+
+            renderedCellsCache.forEachCellInRow(r, (cell) => {
+
+                renumber(cell);
+
+                if (cell.dataRowMenuState) {
+                    cell.dataRowMenuState.rowIndex = newR - tabularData.HeadingCount;
+                }
+            });
+
+            headingsByNewR.set(newR, headingElement);
+        });
+
+        renderedCellsCache.moveRows(newIndexes);
+
+        Array.from(rowHeadingElements.keys()).forEach(r => {
+
+            if (!rowHeadingsRendered.has(r)) rowHeadingElements.delete(r);
+        });
+
+        headingsByNewR.forEach((headingElement, r) => {
+
+            rowIndexesIncHeadingsRendered.add(r);
+            rowHeadingsRendered.add(r);
+            if (headingElement) rowHeadingElements.set(r, headingElement);
+        });
+
+        renumberedRows = Array.from(newIndexes.values());
+
+        return anyRemoved || newIndexes.size > 0;
+    };
+
     /**
      * Renders the heading row, and the subheading row where there is one.
      */
@@ -1574,7 +1832,9 @@ Ren.DataGridCellRenderer = (
         forEachRenderedRow,
         getRowIndexesIncHeadingsInView,
         initialrepaint,
+        moveRenderedRows,
         recordRenderedRows,
+        refreshRows,
         removeRenderedGroupRows,
         renderAnyNewlyVisibleColumns,
         renderColumn,

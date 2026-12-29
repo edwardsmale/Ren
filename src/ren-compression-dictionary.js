@@ -34,6 +34,8 @@ Ren.CompressionDictionary = (() => {
         return {
             indexByValue: new Map(),
             indexByNonStringValue: new Map(),
+            indexByDataValue: null,
+            appendedDataValues: new Set(),
             sortedLength: sortedLength,
             dateStringByEpoch: new Map(),
             dateTimeStringByEpoch: new Map()
@@ -58,6 +60,32 @@ Ren.CompressionDictionary = (() => {
         }
 
         return state;
+    };
+
+    /**
+     * Gets the index of each value in the sorted part of a dictionary holding anything that is not
+     * a string, which can't be searched as one of strings alone can, or an empty map where it holds
+     * only strings.  Built the first time a data value is interned.
+     */
+    const getIndexByDataValue = (dict, state) => {
+
+        if (state.indexByDataValue !== null) return state.indexByDataValue;
+
+        const indexByDataValue = new Map();
+        const sortedLength = state.sortedLength;
+
+        for (let i = 0; i < sortedLength; i++) {
+
+            if (typeof dict[i] === "string") continue;
+
+            for (let index = 0; index < sortedLength; index++) indexByDataValue.set(dict[index], index);
+
+            break;
+        }
+
+        state.indexByDataValue = indexByDataValue;
+
+        return indexByDataValue;
     };
 
     /**
@@ -121,9 +149,17 @@ Ren.CompressionDictionary = (() => {
         const state = getState(dict);
 
         // The dictionary is sorted with the NULL sentinel first, which is not where an ordinal sort
-        // would put it when the column holds an empty string too.  Everything from this index on is
-        // in ordinal order, so that is the part searched; the sentinel is answered from dict[0].
-        const firstOrdinalIndex = isArray && dict[0] === Ren.NullSentinel ? 1 : 0;
+        // would put it when the column holds an empty string too, then null where the data holds
+        // it.  Everything from this index on is in ordinal order, so that is the part searched; the
+        // sentinel is answered from dict[0].
+        const getFirstOrdinalIndex = () => {
+
+            if (!isArray) return 0;
+
+            const index = dict[0] === Ren.NullSentinel ? 1 : 0;
+
+            return dict[index] === null && index < state.sortedLength ? index + 1 : index;
+        };
 
         let hasEpochColumns = false;
 
@@ -228,7 +264,7 @@ Ren.CompressionDictionary = (() => {
             if (hasEpochColumns && isEpochColumn(i)) return compressEpochValue(v, i);
 
             // The sentinel is answered from dict[0] rather than searched for; see
-            // firstOrdinalIndex.  It can still have been interned as a derived value where the
+            // getFirstOrdinalIndex.  It can still have been interned as a derived value where the
             // dictionary did not arrive with one, which the cache below answers.
             if (v === Ren.NullSentinel && dict[0] === v) return 0;
 
@@ -239,7 +275,7 @@ Ren.CompressionDictionary = (() => {
             // is reached through indexByValue, which the cache above has already missed.
             const index = v === Ren.NullSentinel
                 ? -1
-                : Ren.ArrayUtils.binarySearch(dict, v, firstOrdinalIndex, state.sortedLength);
+                : Ren.ArrayUtils.binarySearch(dict, v, getFirstOrdinalIndex(), state.sortedLength);
 
             const result = index < 0 ? v : index;
 
@@ -334,7 +370,12 @@ Ren.CompressionDictionary = (() => {
                 // dictionary is reached through indexByValue, which has already been missed.
                 index = key === Ren.NullSentinel
                     ? -1
-                    : Ren.ArrayUtils.binarySearch(dict, key, firstOrdinalIndex, state.sortedLength);
+                    : Ren.ArrayUtils.binarySearch(
+                        dict,
+                        key,
+                        getFirstOrdinalIndex(),
+                        state.sortedLength
+                    );
 
                 if (index < 0) {
                     index = appendValue(key);
@@ -358,6 +399,89 @@ Ren.CompressionDictionary = (() => {
             if (index >= state.sortedLength) appendedColumns[columnIndex] = true;
 
             return index;
+        };
+
+        /**
+         * Gets the index of a value read from the data rather than derived, adding it to the
+         * dictionary where it is not there already, or -1 where the dictionary is full, which
+         * rebuild makes room in.  Unlike a derived value, one that is not a string is kept as it
+         * is, null included, as it is in a dictionary the data arrived with.
+         */
+        const internDataValue = (value) => {
+
+            const index = findDataValue(value) ?? appendValue(value);
+
+            if (index >= state.sortedLength) state.appendedDataValues.add(value);
+
+            return index;
+        };
+
+        /**
+         * Gets the index of one of the data's values, or undefined where it is not in the
+         * dictionary.
+         */
+        const findDataValue = (value) => {
+
+            const index = findArrivedDataValue(value);
+
+            if (index !== undefined) return index;
+
+            // A miss is cached as the literal it was (see compressValue).
+            const appendedIndex = state.indexByValue.get(value);
+
+            return typeof appendedIndex === "number" && dict[appendedIndex] === value
+                ? appendedIndex
+                : undefined;
+        };
+
+        /**
+         * Gets the index of one of the values the data arrived with, or undefined where it is not
+         * one of them.
+         */
+        const findArrivedDataValue = (value) => {
+
+            const indexByDataValue = getIndexByDataValue(dict, state);
+
+            if (indexByDataValue.size > 0) return indexByDataValue.get(value);
+            if (typeof value !== "string") return undefined;
+            if (value === Ren.NullSentinel) return dict[0] === value ? 0 : undefined;
+
+            const index = Ren.ArrayUtils.binarySearch(
+                dict,
+                value,
+                getFirstOrdinalIndex(),
+                state.sortedLength
+            );
+
+            return index >= 0 ? index : undefined;
+        };
+
+        /**
+         * Gets a value indicating whether a dictionary index is that of one of the data's values,
+         * rather than of one derived from them.
+         */
+        const isDataValue = (index) =>
+            index < state.sortedLength || state.appendedDataValues.has(dict[index]);
+
+        /**
+         * Replaces the dictionary's values with the given ones, which it sorts, in place, so that
+         * everything holding the dictionary shares the new one.  Every compressed value made with
+         * the old one is then wrong, so the caller must make them again.
+         */
+        const rebuild = (values) => {
+
+            const sortedValues = Array.from(new Set(values))
+                .sort(Ren.DataSourcesCompressAdapter.compareValues);
+
+            dict.length = 0;
+
+            for (let i = 0; i < sortedValues.length; i++) dict.push(sortedValues[i]);
+
+            state.indexByValue.clear();
+            state.indexByNonStringValue.clear();
+            state.indexByDataValue = null;
+            state.appendedDataValues.clear();
+            state.sortedLength = dict.length;
         };
 
         /**
@@ -440,31 +564,35 @@ Ren.CompressionDictionary = (() => {
             // The compressed values are the values' indexes in the dictionary.  The NULL sentinel
             // stands for SQL NULL, and is treated the same as null or whitespace for the purposes
             // of the column summary window.  A dictionary entry is not always a string, and
-            // anything that is not a string is never blank.  Only the values the data arrived with
-            // are considered.
+            // anything that is not a string is never blank.  Only the values of the data are
+            // considered, and not those derived from it.
             const compressedValues = [];
+
+            const isBlank = (value) =>
+                value == null ||
+                value === Ren.NullSentinel ||
+                (typeof value === "string" && value.trim() === "");
 
             for (let index = 0; index < state.sortedLength; index++) {
 
-                const value = dict[index];
-
-                if (value == null ||
-                    value === Ren.NullSentinel ||
-                    (typeof value === "string" && value.trim() === "")) {
-
-                    compressedValues.push(index);
-                }
+                if (isBlank(dict[index])) compressedValues.push(index);
             }
+
+            state.appendedDataValues.forEach((value) => {
+
+                if (isBlank(value)) compressedValues.push(state.indexByValue.get(value));
+            });
 
             return compressedValues;
         };
 
         /**
-         * Gets a value indicating whether the given value is one of the values the data arrived
-         * with, rather than one interned since:
+         * Gets a value indicating whether the given value is one of the data's values, rather than
+         * one derived from them:
          *   - null, undefined and a blank string always are;
          *   - in a date column, the NULL sentinel and any date the column could hold are;
-         *   - in a dictionary column, a string in the sorted part of the dictionary is;
+         *   - in a dictionary column, a string in the sorted part of the dictionary is, as is one
+         *     the data has been given since;
          *   - any other non-string is not.
          */
         const valueIsInDictionary = (v, columnIndex) => {
@@ -483,13 +611,13 @@ Ren.CompressionDictionary = (() => {
                     parseEpochMilliseconds(v, valueEncodings[columnIndex]) !== null;
             }
 
-            // Answered without searching, for the reason given at firstOrdinalIndex.
+            // Answered without searching, for the reason given at getFirstOrdinalIndex.
             if (v === Ren.NullSentinel) return dict[0] === v;
 
-            return Ren.ArrayUtils.binarySearch(
+            return state.appendedDataValues.has(v) || Ren.ArrayUtils.binarySearch(
                 dict,
                 v,
-                firstOrdinalIndex,
+                getFirstOrdinalIndex(),
                 state.sortedLength
             ) >= 0;
         };
@@ -505,18 +633,33 @@ Ren.CompressionDictionary = (() => {
 
         return {
             compressValue,
+            findArrivedDataValue,
+            findDataValue,
+            internDataValue,
+            isDataValue,
             internDerivedValue,
             markIfAppended,
             decompressValue,
             compressedValuesThatAreNullOrWhitespace,
             valueIsInDictionary,
             isEpochColumn,
+            rebuild,
             updateTabularData,
 
             // Gets the number of entries in the dictionary.  Compressed values are indexes in
             // [0, dictionarySize).  Read through a getter because interning a derived value grows
             // the dictionary.
             get dictionarySize() { return isArray ? dict.length : 0; },
+
+            // Gets a value indicating whether the data has been given any values since it arrived,
+            // which are appended out of the dictionary's sorted order.
+            get hasAppendedDataValues() { return state.appendedDataValues.size > 0; },
+
+            // Gets the number of values that can still be appended to the dictionary.
+            get remainingAppendedValueCount() {
+
+                return MAX_APPENDED_VALUES - (dict.length - state.sortedLength);
+            },
 
             // Gets the number of entries that are in the dictionary's sorted order - those the
             // data arrived with.  Two compressed values below this can be compared with each other

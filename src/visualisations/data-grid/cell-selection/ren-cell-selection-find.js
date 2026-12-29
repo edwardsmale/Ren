@@ -475,7 +475,22 @@ Ren.DataGridCellSelection_Find = (parts, updateUI) => {
         return true;
     };
 
+    /**
+     * Follows the last found cell to where a change to the data has put its row.
+     *
+     * @param {function(number): number} getNewY - Gets a row's new rowY, or -1 where it has none.
+     */
+    const moveRows = (getNewY) => {
+
+        if (!lastFoundCell) return;
+
+        const y = getNewY(lastFoundCell.y);
+
+        lastFoundCell = y === -1 ? null : { x: lastFoundCell.x, y };
+    };
+
     return {
+        moveRows,
         findNext,
         selectMatchingRows,
         filterMatchingRows,

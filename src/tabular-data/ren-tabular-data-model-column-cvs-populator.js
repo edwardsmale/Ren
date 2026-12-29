@@ -96,9 +96,10 @@ Ren.TabularData_ColumnCvsPopulator = (() => {
     };
 
     /**
-     * Installs a lazily-populated, cached per-column distinct-value accessor.  The arrays are never
-     * rebuilt, so a returned array's identity is stable, which lets HasFilter key its
-     * decompressed-value cache on the array itself.
+     * Installs a lazily-populated, cached per-column distinct-value accessor.  An array is replaced
+     * rather than altered when its column's values change (see invalidateColumnCVs), so a returned
+     * array always holds the same values, which lets HasFilter key its decompressed-value cache on
+     * the array itself.
      */
     const installDistinctColumnCVAccessor = (tabularData) => {
 
@@ -124,7 +125,10 @@ Ren.TabularData_ColumnCvsPopulator = (() => {
             const dictionarySize = tabularData.CompressionDictionary?.dictionarySize ?? 0;
             const isStamped = !!tabularData.IsColumnCompressed?.[columnIndex] && dictionarySize > 0;
 
-            if (isStamped && seenStamp === null) seenStamp = new Uint8Array(dictionarySize);
+            // The dictionary grows as values are added to it.
+            if (isStamped && (seenStamp === null || seenStamp.length < dictionarySize)) {
+                seenStamp = new Uint8Array(dictionarySize);
+            }
 
             // Allocated only if a value that cannot be stamped turns up.
             let otherValues = null;
@@ -211,7 +215,21 @@ Ren.TabularData_ColumnCvsPopulator = (() => {
         installDistinctColumnCVAccessor(tabularData);
     };
 
+    /**
+     * Forgets the values held for the given columns, whose rows have changed, so that they are read
+     * afresh when next asked for.
+     */
+    const invalidateColumnCVs = (tabularData, columnIndexes) => {
+
+        columnIndexes.forEach((columnIndex) => {
+
+            tabularData._columnCVCache[columnIndex] = undefined;
+            tabularData.distinctColumnCVs[columnIndex] = undefined;
+        });
+    };
+
     return {
+        invalidateColumnCVs,
         populateColumnCVs
     };
 })();

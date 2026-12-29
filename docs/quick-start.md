@@ -575,6 +575,63 @@ Data can be written into the page, rather than fetched:
 A data source with the same URI uses this, and doesn't make a request.  This is how a downloaded
 report carries its data with it.
 
+### Changing the rows of a data source
+
+A page can change the rows of a data source it has made itself, and every visualisation showing them
+is brought up to date.  A grid redraws only the cells that have changed, and keeps its scroll
+position, selection, sorting, filters and expanded groups.
+
+The data source needs a `rowKey`: the name of the column that says which row is which.  Each row
+needs a value of its own there, and the column can be hidden.
+
+```js
+const uri = "/inline/tracks";
+
+Ren.DataSources_ProduceDataSource.produceDataSourceFromTabularDataSetCollection(
+    Ren.DataSourcesAdapter_ArrayOfObjects.adaptResponse(
+        {
+            rowKey: "Id",
+            columns: [{ name: "Id", type: "string" }, { name: "Plays", type: "number" }],
+            rows: [{ Id: "a", Plays: 3 }, { Id: "b", Plays: 5 }]
+        },
+        uri,
+        "Tracks"
+    ),
+    uri
+);
+
+// Later on:
+Ren.DataSources.setRows(uri, [{ Id: "b", Plays: 6 }, { Id: "c", Plays: 0 }]);
+```
+
+`setRows(uri, rows)` takes the complete new list, and works out which rows have changed, which are
+new and which have gone.  The rest are for when the page knows that already:
+- `updateRows(uri, [{ key, values: { column: value } }])` changes only the columns given.
+- `addRows(uri, rows)` adds rows after the others.
+- `removeRows(uri, keys)` removes rows.
+
+Each returns how many rows it changed, added or removed, and takes a last `{ dataTabIndex }`
+argument, 1 by default.  A row's key can't be changed.  An empty or repeated key is an error, and
+nothing is changed; a key or column that isn't there is logged and skipped.
+
+The data changes straight away, and it's drawn once in the next frame however many calls are made.
+Drawing waits while a mouse button is held down or a context menu is open.  A row moves as soon as
+the value it's sorted by changes.
+
+A filter by row index (`includeRowIndexes`) follows its rows.  To give it other rows along with new
+data, set it after calling `setRows`.
+
+The `dataSourceChanged` message's `change` is `{ kind, dataTabIndex, rowIndexes, columnIndexes,
+rowIndexMap }`.  `kind` is `"values"`, or `"rows"` if rows were added, removed or reordered, when
+`rowIndexMap` gives each old row's new index, or -1 if it's gone.
+
+To show a visualisation something else entirely, such as another data source, recreate it.  With
+`keepUntilRendered`, what it showed before stays there until the new content has been drawn:
+
+```js
+visualisation.recreate(newDataSourceUri, { keepUntilRendered: true });
+```
+
 ### Data requests
 
 Every data source request:
@@ -796,7 +853,9 @@ __Events__
 
 These are the events a page is most likely to want:
 - `pageLoaded()` and `allReportsLoaded()`
-- `dataSourceChanged(dataSourceUri)` and `dataSourceRemoved(dataSourceUri)`
+- `dataSourceChanged(dataSourceUri, change)`, when a data source's rows have been changed (see
+  Changing the rows of a data source)
+- `dataSourceRemoved(dataSourceUri)`
 - `visualisationRendered()` and `visualisationDataChanged(visualisationGuid, dataSourceUri)`
 - `filterChanged(tabularDataGuid, dataGroupingSettingsGroup, containingReportGuid)`
 - `filterGroupChanged(tabularDataGuid, filterGroup, filterSet, containingReportGuid)`

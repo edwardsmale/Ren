@@ -244,15 +244,17 @@ Ren.VisualisationInputDataHelper = (() => {
 
     const getRowsCache = (tabularData) => {
 
-        let rowsCache = _rowsCacheByTabularData.get(tabularData);
+        const rowModels = tabularData.RowModels;
+        let entry = _rowsCacheByTabularData.get(tabularData);
 
-        if (!rowsCache) {
+        // The row models are replaced whenever the rows or their values change.
+        if (!entry || entry.rowModels !== rowModels) {
 
-            rowsCache = new Map();
-            _rowsCacheByTabularData.set(tabularData, rowsCache);
+            entry = { rowModels, rowsCache: new Map() };
+            _rowsCacheByTabularData.set(tabularData, entry);
         }
 
-        return rowsCache;
+        return entry.rowsCache;
     };
 
     /**
@@ -783,6 +785,11 @@ Ren.VisualisationInputDataHelper = (() => {
     };
 
     Ren.Messages.Events.dataSourceRemoved.handle((dataSourceUri) => {
+
+        removeCachedDataSource(dataSourceUri);
+    });
+
+    Ren.Messages.Events.dataSourceChanged.handle((dataSourceUri) => {
 
         removeCachedDataSource(dataSourceUri);
     });

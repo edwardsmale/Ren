@@ -271,7 +271,92 @@ Ren.DataGridCellSelection_State = (dataGroupingSettings, firstLastCell) => {
         }
     };
 
+    /**
+     * Gets a rect around the same rows as they are now placed, or null where any is gone or others
+     * have come between them.
+     */
+    const getMovedRect = (rect, getNewY) => {
+
+        if (!rect?.startCell || !rect.endCell) return null;
+
+        const { minY, maxY } = rectCalculator.getRectExtent(rect);
+
+        let newMinY = Infinity;
+        let newMaxY = -Infinity;
+        let rowCount = 0;
+
+        for (let y = minY; y <= maxY; y++) {
+
+            const newY = getNewY(y);
+
+            if (newY === null) continue; // A gap between groups.
+            if (newY === -1) return null;
+
+            newMinY = Math.min(newMinY, newY);
+            newMaxY = Math.max(newMaxY, newY);
+            rowCount++;
+        }
+
+        if (!rowCount) return null;
+
+        for (let y = newMinY; y <= newMaxY; y++) {
+
+            if (!dataGroupingSettings.isGapRow(y)) rowCount--;
+        }
+
+        if (rowCount !== 0) return null;
+
+        const isUpwards = rect.startCell.y > rect.endCell.y;
+
+        return Object.assign({}, rect, {
+            startCell: { x: rect.startCell.x, y: isUpwards ? newMaxY : newMinY },
+            endCell: { x: rect.endCell.x, y: isUpwards ? newMinY : newMaxY }
+        });
+    };
+
+    /**
+     * Keeps the same cells selected once a change to the data has moved the rows.  A range is
+     * deselected where its rows are no longer together.
+     *
+     * @param {function(number): number|null} getNewY - Gets a row's new rowY from its old one: -1
+     *     where it has none, or null for a gap between groups.
+     */
+    const moveRows = (getNewY) => {
+
+        if (state.selectionType === "all") {
+
+            selectAll();
+            return;
+        }
+
+        const lastCell = firstLastCell.getLastCell();
+
+        const moveRect = (rect) => rect?.selectionType === "column"
+            ? Object.assign({}, rect, { endCell: { x: rect.endCell.x, y: lastCell.y } })
+            : getMovedRect(rect, getNewY);
+
+        const hadSelection = state.selectedRects.length > 0 || state.dragRect !== null;
+
+        state.selectedRects = state.selectedRects.map(moveRect).filter(rect => rect !== null);
+        state.dragRect = moveRect(state.dragRect);
+
+        if (!hadSelection) return;
+
+        if (!state.selectedRects.length && !state.dragRect) {
+
+            clearSelection();
+            return;
+        }
+
+        const focussedY = getNewY(state.focussedCell.y);
+
+        state.focussedCell = focussedY === null || focussedY === -1
+            ? { x: 0, y: 0 }
+            : { x: state.focussedCell.x, y: focussedY };
+    };
+
     return {
+        moveRows,
         clearDragRect,
         clearSelectedRects,
         clearSelection,

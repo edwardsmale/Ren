@@ -14,6 +14,17 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
 
     const onChanged = callback => { applyer.onChanged(callback); };
 
+    /**
+     * Lays the rows out again for a change to the data, for the grid to redraw itself.  The
+     * settings are as they were, so nothing is told of a change to them.
+     */
+    const reapplyToChangedData = () => { applyer.updateRowYs(); };
+
+    /**
+     * Tells the onChanged callbacks that a change to the data has moved the rows.
+     */
+    const notifyRowsMovedByData = () => { applyer.callOnChangedCallbacks(true); };
+
     // Makes some change to the dataGroupingSettings, maintaining the expanded groups.
     const withExpandedGroupsRestored = action => {
 
@@ -305,6 +316,8 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
     };
 
     const setRowFilterPredicates = (predicates) => {
+
+        Ren.DataSourceRowUpdates.flush();
 
         handleFilterAction(() => dataGroupingSettings.setRowFilterPredicates(predicates));
     };
@@ -1157,7 +1170,9 @@ Ren.SortFilterGroup = (tabularData, dataGroupingSettings, expandedGroups, groupi
         filterGrouping,
         getRowIndexesInOutermostGrouping,
         getShownSecondToLastGroups,
+        notifyRowsMovedByData,
         onChanged,
+        reapplyToChangedData,
         removeAllColumnFilters,
         removeAllGroupingsExceptOutermost,
         removeColumnFilter,

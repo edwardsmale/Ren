@@ -56,6 +56,7 @@ Ren.DataGrid_ExpandCollapse = (() => {
     return {
         isGroupExpanded,
         expandGroup,
-        collapseGroup
+        collapseGroup,
+        getGroupKey: concatGroupByColumnValues
     };
 })();

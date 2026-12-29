@@ -58,7 +58,6 @@ Ren.GroupCtrls = (() => {
         appendGroupCtrls(
             tabularData,
             r,
-            rowIndex,
             group,
             frozenLeftSection,
             dataGroupingSettings,
@@ -68,20 +67,35 @@ Ren.GroupCtrls = (() => {
         );
     };
 
-    const appendGroupCtrls = (
-        tabularData,
-        r,
-        rowIndex,
-        group,
-        frozenLeftSection,
-        dataGroupingSettings,
-        expandedGroups,
-        contextMenu,
-        gridState) => {
+    /**
+     * Updates the counts of rows' group controls, which stay in place.
+     */
+    const updateGroupCtrls = (rowIndexesIncHeadings, frozenLeftSection, tabularData, dataGroupingSettings) => {
 
-        if (dataGroupingSettings.layout.groupCtrlsCountMode === Ren.GroupCtrlsCountModeEnum.Collapsed) {
-            return;
-        }
+        rowIndexesIncHeadings.forEach(r => {
+
+            const groupCtrls = frozenLeftSection.querySelector(
+                ".ren-data-grid__group-ctrls.ren-r-" + r
+            );
+
+            const group =
+                dataGroupingSettings.groupings.getGroupWithRowIndex(r - tabularData.HeadingCount);
+
+            if (!groupCtrls || !group) return;
+
+            const newGroupCtrls = createGroupCtrlsElement(r, group, dataGroupingSettings);
+            const count = groupCtrls.querySelector(".ren-data-grid__group-count");
+            const newCount = newGroupCtrls.querySelector(".ren-data-grid__group-count");
+
+            if (groupCtrls.title !== newGroupCtrls.title) groupCtrls.title = newGroupCtrls.title;
+
+            if (count && newCount && count.textContent !== newCount.textContent) {
+                count.textContent = newCount.textContent;
+            }
+        });
+    };
+
+    const createGroupCtrlsElement = (r, group, dataGroupingSettings) => {
 
         const groupCtrls = document.createElement("div");
         groupCtrls.className = "ren-data-grid__group-ctrls ren-r-" + r;
@@ -120,24 +134,55 @@ Ren.GroupCtrls = (() => {
             groupCtrls.appendChild(count);
         }
 
+        return groupCtrls;
+    };
+
+    const appendGroupCtrls = (
+        tabularData,
+        r,
+        group,
+        frozenLeftSection,
+        dataGroupingSettings,
+        expandedGroups,
+        contextMenu,
+        gridState) => {
+
+        if (dataGroupingSettings.layout.groupCtrlsCountMode === Ren.GroupCtrlsCountModeEnum.Collapsed) {
+            return;
+        }
+
+        const groupCtrls = createGroupCtrlsElement(r, group, dataGroupingSettings);
+
+        // Read when it's needed, as a change to the data can give the group another row index.
+        const getRowIndex = () => Ren.HtmlUtils.getRowIndex(groupCtrls) - tabularData.HeadingCount;
+
         const onClick = () => {
 
-            Ren.Messages.Requests.groupExpandCollapse.notify(gridState.dataGridGuid, rowIndex);
+            Ren.Messages.Requests.groupExpandCollapse.notify(gridState.dataGridGuid, getRowIndex());
         };
 
-        button.addEventListener("click", onClick);
+        groupCtrls.querySelector(".ren-data-grid__group-expand-collapse-button")
+            .addEventListener("click", onClick);
+
         frozenLeftSection.appendChild(groupCtrls);
 
         const contextMenuItems = Ren.ContextMenuItems_GroupCtrls(tabularData, dataGroupingSettings).getMenuItems();
         contextMenu.addMenuItems(groupCtrls, contextMenuItems);
 
-        const groupingMenuItems = Ren.ContextMenuItems_Grouping(tabularData, dataGroupingSettings, expandedGroups, null)
-            .getMenuItems(null, group, null);
+        contextMenu.addMenuItems(groupCtrls, () => {
 
-        contextMenu.addMenuItems(groupCtrls, groupingMenuItems);
+            const currentGroup =
+                dataGroupingSettings.groupings.getGroupWithRowIndex(getRowIndex());
+
+            if (!currentGroup) return [];
+
+            return Ren.ContextMenuItems_Grouping(tabularData, dataGroupingSettings, expandedGroups, null)
+                .getMenuItems(null, currentGroup, null);
+        });
     };
 
     return {
-        renderGroupCtrls
+        renderGroupCtrls,
+        updateGroupCtrls
     };
 })();

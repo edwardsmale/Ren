@@ -492,6 +492,22 @@ Ren.SummaryStats = (tabularData, dataGroupingSettings) => {
     };
 
     /**
+     * Forgets the statistics, as the data they were worked out from has changed.  Returns a value
+     * indicating whether there were any.
+     */
+    const clear = () => {
+
+        if (!changeListener) return false;
+
+        clearSummaryStats();
+
+        Ren.Messages.removeListener(changeListener);
+        changeListener = null;
+
+        return true;
+    };
+
+    /**
      * Removes the change listener, which would otherwise keep the settings alive after they are
      * dropped.  Derived settings need this, as no change event is ever sent for them.
      */
@@ -504,6 +520,7 @@ Ren.SummaryStats = (tabularData, dataGroupingSettings) => {
     };
 
     return {
+        clear,
         dispose,
         getGroupRowStats,
         getGroupRowStatsTarget,

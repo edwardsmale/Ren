@@ -80,13 +80,17 @@ Ren.Filter = (() => {
     // one, so callers must not write to it.
     const getPredicateUnitMask = (tabularData, unit) => {
 
-        let masksBySignature = predicateMaskCache.get(tabularData);
+        const rowModels = tabularData.RowModels;
+        let cache = predicateMaskCache.get(tabularData);
 
-        if (!masksBySignature) {
+        // The row models are replaced whenever the rows or their values change.
+        if (!cache || cache.rowModels !== rowModels) {
 
-            masksBySignature = new Map();
-            predicateMaskCache.set(tabularData, masksBySignature);
+            cache = { rowModels, masksBySignature: new Map() };
+            predicateMaskCache.set(tabularData, cache);
         }
+
+        const masksBySignature = cache.masksBySignature;
 
         if (masksBySignature.has(unit.signature)) {
 
@@ -500,6 +504,7 @@ Ren.Filter = (() => {
         const cached = perTabCache.get(tabularData);
 
         if (cached
+            && cached.rowModels === tabularData.RowModels
             && cached.signature === signature
             && cached.transformedDataColumns === transformedDataColumns) {
 
@@ -534,7 +539,12 @@ Ren.Filter = (() => {
 
                 perTabCache.set(
                     tabularData,
-                    { signature, transformedDataColumns, compiledFilter: shared.compiledFilter }
+                    {
+                        rowModels: tabularData.RowModels,
+                        signature,
+                        transformedDataColumns,
+                        compiledFilter: shared.compiledFilter
+                    }
                 );
 
                 return shared.compiledFilter;
@@ -543,7 +553,12 @@ Ren.Filter = (() => {
 
         const compiledFilter = buildCompiledFilter(tabularData, dataGroupingSettings);
 
-        perTabCache.set(tabularData, { signature, transformedDataColumns, compiledFilter });
+        perTabCache.set(tabularData, {
+            rowModels: tabularData.RowModels,
+            signature,
+            transformedDataColumns,
+            compiledFilter
+        });
 
         if (entriesByKey) {
 
