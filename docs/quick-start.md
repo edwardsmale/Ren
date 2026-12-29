@@ -625,6 +625,14 @@ The `dataSourceChanged` message's `change` is `{ kind, dataTabIndex, rowIndexes,
 rowIndexMap }`.  `kind` is `"values"`, or `"rows"` if rows were added, removed or reordered, when
 `rowIndexMap` gives each old row's new index, or -1 if it's gone.
 
+To find out which rows a grid is showing, use these on a `visualisation.instance.dataGrids` entry:
+- `getRowKey(element)` gets the key of the row that an element, such as an event's target, is in.
+  It's null for headings, group rows and totals.
+- `getShownRowKeys()` gets the keys of the data rows shown, in order, whether or not they're scrolled
+  into view.
+
+Both go by what's drawn, so they're still right while drawing is waiting.
+
 A grid may not have redrawn itself by the time a page gets `dataSourceChanged`.  Use
 `dataGridDataChanged(dataGridGuid, change)` for anything that depends on what the grid shows.  It's
 sent in the same frame, before anything's painted.

@@ -822,6 +822,48 @@ public class IncrementalUpdatesTests : BrowserTest
         });
     }
 
+    [TestMethod("a grid gives the keys of the rows it shows, as they're drawn")]
+    public async Task GridGivesRowKeys()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                const { sortFilterGroup } = window.getTracksGrid().dataGroupingSettings;
+                sortFilterGroup.filter("Genre", ["Folk"]);
+                sortFilterGroup.sort(2, 0, true);
+                await window.nextFrames(5);
+                const grid = window.getTracksGrid();
+                const cell = Array.from(document.querySelectorAll(".ren-data-grid__cell.ren-c-2"))
+                    .find(({ textContent }) => textContent === "Track 198");
+                const get = () => [grid.getRowKey(cell.firstChild), ...grid.getShownRowKeys().slice(0, 2), grid.getShownRowKeys().length];
+                const before = get();
+                window.dispatchEvent(new PointerEvent("pointerdown", { buttons: 1 }));
+                Ren.DataSources.removeRows(window.tracksUri, ["track-1", "track-198"]);
+                await window.nextFrames(4);
+                const held = get();
+                window.dispatchEvent(new PointerEvent("pointerup"));
+                await window.nextFrames(4);
+                return [
+                    before,
+                    held,
+                    get().slice(1),
+                    grid.getRowKey(document.querySelector(".ren-data-grid__cell.ren-h")),
+                    grid.getRowKey(document.body)
+                ];
+            }
+            """);
+
+        Expect(result).ToEqual(new object?[]
+        {
+            new object[] { "track-198", "track-198", "track-194", 50 },
+            new object[] { "track-198", "track-198", "track-194", 50 },
+            new object[] { "track-194", "track-190", 49 },
+            null,
+            null
+        });
+    }
+
     [TestMethod("a value in one of 50,000 rows is updated well within a frame")]
     public async Task LargeGridUpdatesQuickly()
     {

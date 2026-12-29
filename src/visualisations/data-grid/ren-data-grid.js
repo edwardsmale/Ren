@@ -783,6 +783,12 @@ Ren.CreateDataGrid = (
 
     _dataGrid.cellSelection = dataGridCellSelection;
 
+    Object.assign(_dataGrid, Ren.DataGridRowKeys(
+        tabularData,
+        dataGroupingSettings,
+        dataGridSections.dataGrid
+    ));
+
     Ren.DataGridFindRequests({
         visualisation,
         dataGridGuid,

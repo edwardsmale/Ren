@@ -26,6 +26,21 @@ Ren.TabularDataRowModels = (() => {
     };
 
     /**
+     * Gets the index of the column that holds a tabular data's row keys, or -1 where it has none.
+     * It's found by name, as a clone's transformers can have moved it or taken it away.
+     */
+    const getKeyColumnIndex = (tabularData) => {
+
+        const keyedRows = tabularData.KeyedRows;
+
+        if (!keyedRows) return -1;
+
+        const keyColumnId = keyedRows.columns[keyedRows.keyColumnIndex].name;
+
+        return tabularData.ColumnModels.findIndex(c => c.ColumnId === keyColumnId);
+    };
+
+    /**
      * Gives a tabular data other rows, telling everything that counts them.
      */
     const replaceRowModels = (tabularData, rowModels) => {
@@ -117,6 +132,7 @@ Ren.TabularDataRowModels = (() => {
 
     return {
         createIndexByKey,
+        getKeyColumnIndex,
         getRowIndexMap,
         isUnmoved,
         renumberRowIndexFilters,
