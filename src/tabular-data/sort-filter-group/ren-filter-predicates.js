@@ -53,6 +53,12 @@
  *         the predicate is never written to a settings file, and it has no meaning on the
  *         row-object path, where a materialised row does not know its index.
  *
+ *     { type: "includeRowKeys", rowKeys: [k1, k2, ...] }
+ *         Keeps only the rows with the listed keys, in a data source with a rowKey (see
+ *         Ren.DataSourceRowUpdates), for a page that works out for itself which rows to show.  A
+ *         key no row has is ignored, and unlike the row indexes, an empty list keeps no rows.  It
+ *         too is never written to a settings file, and has no meaning on the row-object path.
+ *
  *     { type: "containsText", columns: [colA, colB, ...], text: <text> }
  *         Keeps the rows with the text, whatever its case, somewhere in any of the columns, which
  *         is what a grid's simple search box writes.  On the grid path a value matches either as it
@@ -87,9 +93,9 @@
  *         The group-row path. Tests one grouping level's group rows rather than data rows, which is
  *         what a predicate held on a grouping entry filters.  A group row is a row of values like
  *         any other - its own value for each of the level's group-by columns, and an aggregated
- *         figure for the rest - so every predicate type but "includeRowIndexes" works here, reading
- *         the group's values as rowVals.  A ranking operator ranks the level's groups against one
- *         another, so they are passed in.
+ *         figure for the rest - so every predicate type but "includeRowIndexes" and
+ *         "includeRowKeys" works here, reading the group's values as rowVals.  A ranking operator
+ *         ranks the level's groups against one another, so they are passed in.
  */
 Ren.FilterPredicates = (() => {
 
@@ -439,6 +445,32 @@ Ren.FilterPredicates = (() => {
         for (let i = 0; i < rowIndexes.length; i++) includedRowIndexes.add(rowIndexes[i]);
 
         return (rowIndex) => includedRowIndexes.has(rowIndex);
+    };
+
+    // Compiles a row-key predicate into (rowIndex) => isIncluded, or null where the rows have no
+    // keys.  An empty list keeps no rows.  Index path only, as for row indexes.
+    const compileIncludeRowKeys = (predicate, tabularData) => {
+
+        const { rowKeys } = predicate;
+        const columnIndex = Ren.TabularDataRowModels.getKeyColumnIndex(tabularData);
+
+        if (!Array.isArray(rowKeys)) return null;
+
+        if (columnIndex === -1) {
+
+            console.warn("[FilterPredicates] The rows have no keys for includeRowKeys to filter by.");
+            return null;
+        }
+
+        const includedRowKeys = new Set();
+
+        for (let i = 0; i < rowKeys.length; i++) includedRowKeys.add(String(rowKeys[i]));
+
+        const { RowModels: rowModels, CompressionDictionary: dictionary } = tabularData;
+
+        return (rowIndex) => includedRowKeys.has(
+            String(dictionary.decompressValue(rowModels[rowIndex].CV[columnIndex], columnIndex))
+        );
     };
 
     // Compiles a text search into (rowToken) => isIncluded, or null where there is no text or none
@@ -945,6 +977,9 @@ Ren.FilterPredicates = (() => {
             case "includeRowIndexes":
                 return compileIncludeRowIndexes(predicate) ?? alwaysIncluded;
 
+            case "includeRowKeys":
+                return compileIncludeRowKeys(predicate, tabularData) ?? alwaysIncluded;
+
             case "containsText":
                 return compileIndexContainsText(predicate, tabularData) ?? alwaysIncluded;
 
@@ -1002,6 +1037,7 @@ Ren.FilterPredicates = (() => {
 
             case "function":
             case "includeRowIndexes":
+            case "includeRowKeys":
                 return alwaysIncluded;
 
             default:
@@ -1091,8 +1127,8 @@ Ren.FilterPredicates = (() => {
 
     // Compiles a single predicate for the group-row path into (group) => isIncluded, falling back
     // to the shared alwaysIncluded no-op so one bad predicate never hides every group.  Every type
-    // but "includeRowIndexes" applies: that one names data rows outright, and a group is not one of
-    // them.  groups is needed only by a ranking operator's scan.
+    // but "includeRowIndexes" and "includeRowKeys" applies: those name data rows outright, and a
+    // group is not one of them.  groups is needed only by a ranking operator's scan.
     const compileGroupPredicate = (predicate, tabularData, groups, paras, aggregateGroupValue) => {
 
         if (!predicate || !predicate.type) return alwaysIncluded;
@@ -1128,6 +1164,7 @@ Ren.FilterPredicates = (() => {
                 ) ?? alwaysIncluded;
 
             case "includeRowIndexes":
+            case "includeRowKeys":
                 return alwaysIncluded;
 
             default:

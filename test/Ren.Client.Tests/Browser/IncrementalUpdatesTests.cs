@@ -864,6 +864,35 @@ public class IncrementalUpdatesTests : BrowserTest
         });
     }
 
+    [TestMethod("a filter by row key shows just those rows, or none, and follows changes to the rows")]
+    public async Task RowKeyFilter()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                const grid = window.getTracksGrid();
+                const show = async (rowKeys) => {
+                    grid.dataGroupingSettings.sortFilterGroup.setRowFilterPredicates([{ type: "includeRowKeys", rowKeys }]);
+                    await window.nextFrames(4);
+                    return grid.getShownRowKeys();
+                };
+                const some = await show(["track-3", "track-9", "track-new", "no-such-track"]);
+                const [row] = window.createTracks(1);
+                Ren.DataSources.setRows(window.tracksUri, [{ ...row, Id: "track-new" }, ...window.createTracks(5)]);
+                await window.nextFrames(4);
+                return [some, grid.getShownRowKeys(), await show([])];
+            }
+            """);
+
+        Expect(result).ToEqual(new object[]
+        {
+            new[] { "track-3", "track-9" },
+            new[] { "track-new", "track-3" },
+            Array.Empty<string>()
+        });
+    }
+
     [TestMethod("a value in one of 50,000 rows is updated well within a frame")]
     public async Task LargeGridUpdatesQuickly()
     {

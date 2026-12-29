@@ -45,11 +45,14 @@ Ren.ReportSettings_IncludedFilters = (() => {
     /**
      * Gets a value indicating whether a row-filter predicate belongs to whoever is looking at the
      * report rather than to the report, whatever anybody has marked.  An "includeRowIndexes"
-     * predicate names row indexes of the data as loaded, which say nothing about the next run's.  A
-     * "containsText" one is what was last typed in a grid's simple search box.
+     * predicate names row indexes of the data as loaded, which say nothing about the next run's. An
+     * "includeRowKeys" one is set by the page, which works out which rows to show. A "containsText"
+     * one is what was last typed in a grid's simple search box.
      */
     const isTransientPredicate = (predicate) =>
-        predicate?.type === "includeRowIndexes" || predicate?.type === "containsText";
+        predicate?.type === "includeRowIndexes" ||
+        predicate?.type === "includeRowKeys" ||
+        predicate?.type === "containsText";
 
     /**
      * Gets every filter set parent in one settings object - its data rows and each of its grouping

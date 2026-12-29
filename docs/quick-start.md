@@ -621,6 +621,17 @@ the value it's sorted by changes.
 A filter by row index (`includeRowIndexes`) follows its rows.  To give it other rows along with new
 data, set it after calling `setRows`.
 
+To show just the rows a page chooses, filter by their keys instead, with an `includeRowKeys` row
+filter.  An empty list shows no rows, and keys that aren't there are ignored:
+
+```js
+const { sortFilterGroup } = visualisation.instance.dataGrids[0].dataGroupingSettings;
+
+sortFilterGroup.setRowFilterPredicates([{ type: "includeRowKeys", rowKeys: ["b", "c"] }]);
+```
+
+This replaces any other row filters.  Pass an empty array to show every row.
+
 The `dataSourceChanged` message's `change` is `{ kind, dataTabIndex, rowIndexes, columnIndexes,
 rowIndexMap }`.  `kind` is `"values"`, or `"rows"` if rows were added, removed or reordered, when
 `rowIndexMap` gives each old row's new index, or -1 if it's gone.

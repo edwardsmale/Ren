@@ -318,6 +318,7 @@ Ren.FilterSummary = (() => {
                     break;
 
                 case "includeRowIndexes":
+                case "includeRowKeys":
                     entries.push(createEntry([createPart("Chosen rows", false)]));
                     break;
             }
