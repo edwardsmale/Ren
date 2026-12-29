@@ -10,6 +10,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 - Send the `dataSourceChanged` message when a data source's rows are changed, with what has changed.
 - Add `getRowKey` and `getShownRowKeys` to data grids, which say which row an element is in, and which rows are shown.
 - Add an `includeRowKeys` row filter, which shows only the rows with the given keys.
+- Add a `sort` column hint, which can be `alphabetical`, for grids to sort a text column ignoring case and accents.
 - Send the new `dataGridDataChanged` message when a grid has redrawn itself for a change to its data source's rows.
 - Add a `keepUntilRendered` option to a visualisation's `recreate`, which leaves its old content on show until the new is drawn.
 - Fix some values not being found by filters where a data source made from an array of objects has nulls.

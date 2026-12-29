@@ -6,7 +6,8 @@
  *
  * Everything but the name is optional.  The type is one of number, date, datetime and string, and
  * the format one of those in FORMAT_TYPES below, in any case.  Given one without the other, the
- * other follows from it.
+ * other follows from it.  A text column can also have a "sort" of "alphabetical" (see
+ * Ren.TabularData_AlphabeticalOrder).
  */
 Ren.DataSourceColumnHints = (() => {
 
@@ -52,7 +53,8 @@ Ren.DataSourceColumnHints = (() => {
     };
 
     /**
-     * Gets a column's hint as { heading, columnType, columnFormat }, throwing on one Ren can't use.
+     * Gets a column's hint as { heading, columnType, columnFormat, sortsAlphabetically }, throwing
+     * on one Ren can't use.
      */
     const readHint = (column) => {
 
@@ -105,10 +107,26 @@ Ren.DataSourceColumnHints = (() => {
             formatName = DEFAULT_FORMAT_NAMES[columnType];
         }
 
+        if (column.sort !== undefined) {
+
+            if (String(column.sort).toLowerCase() !== "alphabetical") {
+
+                throw new Error(
+                    `The column "${name}" has an unknown sort, "${column.sort}".  ` +
+                    "Expected: alphabetical."
+                );
+            }
+
+            if (columnType && columnType !== "String") {
+                throw new Error(`The column "${name}" isn't text, so can't sort alphabetically.`);
+            }
+        }
+
         return {
             heading: column.heading,
             columnType,
-            columnFormat: formatName ? Ren.SpreadsheetColumnFormatEnum[formatName] : undefined
+            columnFormat: formatName ? Ren.SpreadsheetColumnFormatEnum[formatName] : undefined,
+            sortsAlphabetically: column.sort !== undefined
         };
     };
 

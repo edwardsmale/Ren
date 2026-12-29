@@ -318,6 +318,26 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
             return;
         }
 
+        if (!compiledSortCalcFunctions &&
+            Ren.TabularData_AlphabeticalOrder.isAlphabetical(tabularData, sortColumnIndex)) {
+
+            const getText = (entry) =>
+                entry.value === Ren.NullSentinel ? "" : String(entry.value ?? "");
+
+            // Decorating stopped where the numeric check settled.
+            for (let i = 0; i < groupOrder.length; i++) decorate(groupOrder[i]);
+
+            const ranks = Ren.TabularData_AlphabeticalOrder.getTextRanks(groupOrder.map(getText));
+
+            Ren.ArrayUtils.sortNumeric(
+                groupOrder,
+                entry => ranks.get(getText(entry)),
+                sortLevel.isDescending
+            );
+
+            return;
+        }
+
         // Day names read as a week, so they sort Monday first rather than by where the dictionary
         // put them, which is what the compressed-index sort below would give.  Values making up
         // one of the config's custom sort orders likewise sort in that order.
@@ -581,11 +601,14 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
             return;
         }
 
+        const isAlphabetical = !hasDerivedValues &&
+            Ren.TabularData_AlphabeticalOrder.isAlphabetical(tabularData, sortColumnIndex);
+
         // Day names read as a week, so they sort Monday first rather than by where the dictionary
         // put them, and values making up one of the config's custom sort orders sort in that
         // order.  Derived values are left out, since a numeric one would decompress into an
         // unrelated dictionary entry.
-        if (!hasDerivedValues) {
+        if (!hasDerivedValues && !isAlphabetical) {
 
             const namedOrders = getNamedOrderIndexGetters();
 
@@ -604,16 +627,23 @@ Ren.SortFilterGroup_Applyer = (tabularData, dataGroupingSettings, expandedGroups
             }
         }
 
-        // The dictionary indexes only say where the values come while they are all in its sorted
-        // part.
-        const ranks = !hasDerivedValues &&
-            Ren.TabularData_AddedValues.columnHasAddedValues(tabularData, sortColumnIndex)
-                ? Ren.TabularData_AddedValues.getRanks(
-                    tabularData,
-                    sortColumnIndex,
-                    tabularData.getDistinctColumnCV(sortColumnIndex)
-                )
-                : null;
+        let ranks = null;
+
+        if (isAlphabetical) {
+
+            ranks = Ren.TabularData_AlphabeticalOrder.getColumnRanks(tabularData, sortColumnIndex);
+        }
+        else if (!hasDerivedValues &&
+            Ren.TabularData_AddedValues.columnHasAddedValues(tabularData, sortColumnIndex)) {
+
+            // The dictionary indexes only say where the values come while they are all in its
+            // sorted part.
+            ranks = Ren.TabularData_AddedValues.getRanks(
+                tabularData,
+                sortColumnIndex,
+                tabularData.getDistinctColumnCV(sortColumnIndex)
+            );
+        }
 
         Ren.ArrayUtils.sortNumeric(
             rowIndexes,

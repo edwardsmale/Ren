@@ -524,6 +524,10 @@ In `columns-and-rows`, each column can be just a name, or an object of hints:
 `Currency`, `Percentage`, `Id`, `Date` or `DateTime` (in any case).  Without hints, Ren works the
 types out from the values.
 
+Text sorts by its character codes, so capitals come before small letters.  `"sort": "alphabetical"`
+makes grids sort a text column as a person would: case and accents are ignored, and `Track 9` comes
+before `Track 10`.
+
 __Tabular data set collection__
 
 ```json

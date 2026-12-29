@@ -166,6 +166,7 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
             const hint = i > 0 && columnHints ? columnHints[columnHeading] : undefined;
 
             if (hint && hint.heading) columnModel.Heading = hint.heading;
+            if (hint && hint.sortsAlphabetically) columnModel.SortsAlphabetically = true;
 
             if (i === 0) {
 
