@@ -664,7 +664,7 @@ Ren.CreateDateValueChart = (() => {
         );
 
         // A split of more values than can be shown gathers the rest into one series of each value
-        // column's before the limit is applied (see GroupingApplyer.getCalculatedRows), so each of
+        // column's before the limit is applied (see GroupingBins.getCalculatedRows), so each of
         // those series counts as the many it gathers.
         const mostShown = Ren.DateValueChart_SeriesLimit.getMostShown(props.hasDateColumn);
         const gatheredCount = splitValueCount > mostShown ? splitValueCount - mostShown : 0;

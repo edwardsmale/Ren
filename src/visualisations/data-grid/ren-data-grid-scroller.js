@@ -127,22 +127,19 @@ Ren.DataGridScroller = (parts) => {
     };
 
     /**
-     * Handles the viewport being scrolled.  A scaled grid keeps its scroll position when the
-     * viewport reports the scrollTop it was given, which can't express every position, or
-     * scrolling sideways would move it up or down a little.
+     * Gets how far down the rows the viewport's scrollTop is.  A scaled grid keeps its scroll
+     * position when the viewport reports the scrollTop it was given, which can't express every
+     * position, or scrolling sideways would move it up or down a little.
      */
-    const onViewportScroll = (viewportScrollPos) => {
+    const toScrollY = (scrollTop) => {
 
-        const scrollTop = viewportScrollPos.y;
+        if (verticalScroll.scale === 1) return scrollTop;
+        if (Math.abs(scrollTop - verticalScroll.scrollTop) < 1) return dataGridScrollPos.y;
 
-        const y = verticalScroll.scale === 1
-            ? scrollTop
-            : Math.abs(scrollTop - verticalScroll.scrollTop) < 1
-                ? dataGridScrollPos.y
-                : scrollTop * verticalScroll.scale;
-
-        onDataGridScroll({ x: viewportScrollPos.x, y });
+        return scrollTop * verticalScroll.scale;
     };
+
+    const onViewportScroll = ({ x, y }) => onDataGridScroll({ x, y: toScrollY(y) });
 
     const scrollDataGridTo = (scrollPos) => {
 
@@ -212,6 +209,21 @@ Ren.DataGridScroller = (parts) => {
         });
     };
 
+    /**
+     * Gets the height in pixels of what a wheel event's distance is measured in: a pixel, a line or
+     * a page.
+     */
+    const getWheelUnitHeight = (deltaMode) => {
+
+        if (deltaMode === WheelEvent.DOM_DELTA_PIXEL) return 1;
+
+        if (deltaMode === WheelEvent.DOM_DELTA_LINE) {
+            return Ren.DataGridRowHeight.getRowHeight(visualisation);
+        }
+
+        return containerViewport.clientHeight;
+    };
+
     const scrollDownBy = (deltaY) => scrollToY(Math.max(dataGridScrollPos.y + deltaY, 0));
 
     // The frozen left section is fixed, so generates no scroll events for the mouse wheel.
@@ -227,13 +239,7 @@ Ren.DataGridScroller = (parts) => {
 
         e.preventDefault();
 
-        const deltaY = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL
-            ? e.deltaY
-            : e.deltaMode === WheelEvent.DOM_DELTA_LINE
-                ? e.deltaY * Ren.DataGridRowHeight.getRowHeight(visualisation)
-                : e.deltaY * containerViewport.clientHeight;
-
-        scrollDownBy(deltaY);
+        scrollDownBy(e.deltaY * getWheelUnitHeight(e.deltaMode));
     }, { passive: false });
 
     return {
