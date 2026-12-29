@@ -39,15 +39,21 @@ Ren.VisualisationKeptContent = (() => {
      */
     const getScrollPositions = (element) => {
 
-        const elements = [element, ...element.querySelectorAll("*")];
+        const scrollPositions = [];
 
-        return elements
-            .filter(({ scrollLeft, scrollTop }) => scrollLeft || scrollTop)
-            .map(scrolled => ({
-                element: scrolled,
-                left: scrolled.scrollLeft,
-                top: scrolled.scrollTop
-            }));
+        const addIfScrolled = (candidate) => {
+
+            const { scrollLeft, scrollTop } = candidate;
+
+            if (scrollLeft || scrollTop) {
+                scrollPositions.push({ element: candidate, left: scrollLeft, top: scrollTop });
+            }
+        };
+
+        addIfScrolled(element);
+        element.querySelectorAll("*").forEach(addIfScrolled);
+
+        return scrollPositions;
     };
 
     /**
@@ -172,7 +178,10 @@ Ren.VisualisationKeptContent = (() => {
             )
         };
 
-        copy.append(...element.childNodes);
+        while (element.firstChild) {
+            copy.appendChild(element.firstChild);
+        }
+
         element.after(copy);
 
         // Moving an element puts its scroll position back to the start.

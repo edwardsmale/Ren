@@ -20,30 +20,6 @@ Ren.DataSourceRowUpdates = (() => {
     const pendingTabularDatas = new Set();
 
     let isFrameRequested = false;
-    let isPointerDown = false;
-
-    const isEmptyValue = (value) => value === null || value === undefined || value === "";
-
-    /**
-     * Gets a map of each key to its row's index, throwing where a key is empty or repeated.
-     */
-    const createIndexByKey = (keyValues) => {
-
-        const indexByKey = new Map();
-
-        for (let i = 0; i < keyValues.length; i++) {
-
-            if (isEmptyValue(keyValues[i])) throw new Error(`Row ${i} has an empty row key.`);
-
-            const key = String(keyValues[i]);
-
-            if (indexByKey.has(key)) throw new Error(`More than one row has the row key "${key}".`);
-
-            indexByKey.set(key, i);
-        }
-
-        return indexByKey;
-    };
 
     /**
      * Gets a tabular data's state:
@@ -112,40 +88,36 @@ Ren.DataSourceRowUpdates = (() => {
         return { tabularData, state };
     };
 
-    const readValue = (tabularData, rowModel, columnIndex) =>
-        tabularData.CompressionDictionary.decompressValue(rowModel.CV[columnIndex], columnIndex);
-
     const getIndexByKey = (tabularData, state) => {
 
         if (state.indexByKey === null) {
 
             const keyColumnIndex = tabularData.KeyedRows.keyColumnIndex;
 
-            state.indexByKey = createIndexByKey(
-                tabularData.RowModels.map(rowModel => readValue(tabularData, rowModel, keyColumnIndex))
+            state.indexByKey = Ren.TabularDataRowModels.createIndexByKey(
+                tabularData.RowModels.map(rowModel =>
+                    Ren.DataSourceRowValues.readValue(tabularData, rowModel, keyColumnIndex)
+                )
             );
         }
 
         return state.indexByKey;
     };
 
-    const convertValue = (value, column) =>
-        Ren.DataSourcesAdapter_ArrayOfObjects.convertValue(value, column);
-
     /**
      * Gets a key as it is held, or null where it isn't one that the key column could hold.
      */
     const toKey = (tabularData, value) => {
 
-        if (isEmptyValue(value)) return null;
+        if (Ren.DataSourceRowValues.isEmptyValue(value)) return null;
 
         const { keyColumnIndex, columns } = tabularData.KeyedRows;
 
         try {
 
-            const key = convertValue(value, columns[keyColumnIndex]);
+            const key = Ren.DataSourceRowValues.convertValue(value, columns[keyColumnIndex]);
 
-            return isEmptyValue(key) ? null : String(key);
+            return Ren.DataSourceRowValues.isEmptyValue(key) ? null : String(key);
         }
         catch (e) {
 
@@ -156,126 +128,6 @@ Ren.DataSourceRowUpdates = (() => {
     const logSkipped = (message) => {
 
         Ren.GlobalErrorHandler.logError("[DataSourceRowUpdates] " + message);
-    };
-
-    /**
-     * Gets a value indicating whether a converted value is what a row already holds.
-     */
-    const isCurrentValue = (tabularData, rowModel, columnIndex, value) => {
-
-        const current = readValue(tabularData, rowModel, columnIndex);
-
-        if (Object.is(current, value)) return true;
-
-        // An empty value in a hinted column is held as nothing at all where it's compressed.
-        const isHinted = tabularData.KeyedRows.columns[columnIndex].isHinted;
-
-        return isEmptyValue(value) && isEmptyValue(current) &&
-            (current == null && value == null ||
-                isHinted && !!tabularData.IsColumnCompressed[columnIndex]);
-    };
-
-    /**
-     * Compresses a converted value as the adapter would have.
-     */
-    const compressValue = (tabularData, columnIndex, value) => {
-
-        if (!tabularData.IsColumnCompressed[columnIndex]) return value;
-
-        const dictionary = tabularData.CompressionDictionary;
-
-        if (tabularData.KeyedRows.columns[columnIndex].isHinted && isEmptyValue(value)) {
-            return dictionary.findArrivedDataValue(value ?? null);
-        }
-
-        return dictionary.internDataValue(value);
-    };
-
-    /**
-     * Makes room in the compression dictionary for the values about to be written, where it hasn't
-     * enough, by leaving out those no row has any more.
-     */
-    const makeRoomInDictionary = (tabularData, state, values) => {
-
-        const dictionary = tabularData.CompressionDictionary;
-        const room = dictionary.remainingAppendedValueCount;
-
-        if (values.length <= room) return;
-
-        const newValues = new Set(
-            values.filter(value => dictionary.findDataValue(value) === undefined)
-        );
-
-        if (newValues.size <= room) return;
-
-        const compressedColumnIndexes = [];
-
-        for (let i = 0; i < tabularData.ColumnModels.length; i++) {
-
-            if (tabularData.IsColumnCompressed[i]) compressedColumnIndexes.push(i);
-        }
-
-        const rowModels = tabularData.RowModels;
-        const allValues = newValues;
-        const valuesByRow = new Array(rowModels.length);
-
-        for (let i = 0; i < rowModels.length; i++) {
-
-            valuesByRow[i] = compressedColumnIndexes.map(
-                columnIndex => readValue(tabularData, rowModels[i], columnIndex)
-            );
-
-            valuesByRow[i].forEach(value => { if (value !== undefined) allValues.add(value); });
-        }
-
-        dictionary.rebuild(allValues);
-
-        for (let i = 0; i < rowModels.length; i++) {
-
-            const compressedValues = Array.from(rowModels[i].CV);
-
-            for (let c = 0; c < compressedColumnIndexes.length; c++) {
-
-                const value = valuesByRow[i][c];
-
-                compressedValues[compressedColumnIndexes[c]] =
-                    value === undefined ? undefined : dictionary.internDataValue(value);
-            }
-
-            rowModels[i].CV = compressedValues;
-            state.changedRows.add(rowModels[i]);
-        }
-
-        compressedColumnIndexes.forEach(columnIndex => state.changedColumnIndexes.add(columnIndex));
-        state.isRecompressed = true;
-
-        Ren.TabularData_ColumnCvsPopulator.populateColumnCVs(tabularData);
-    };
-
-    /**
-     * Gets the values of changes that are to be in the compression dictionary.
-     */
-    const getValuesToCompress = (tabularData, cellLists) => {
-
-        const values = [];
-
-        for (let i = 0; i < cellLists.length; i++) {
-
-            const cells = cellLists[i];
-
-            for (let c = 0; c < cells.length; c++) {
-
-                const { columnIndex, value } = cells[c];
-
-                if (!tabularData.IsColumnCompressed[columnIndex]) continue;
-
-                const { isHinted } = tabularData.KeyedRows.columns[columnIndex];
-
-                if (!isHinted || !isEmptyValue(value)) values.push(value);
-            }
-        }
-
-        return values;
     };
 
     /**
@@ -291,8 +143,33 @@ Ren.DataSourceRowUpdates = (() => {
     };
 
     /**
-     * Writes changed values to their rows.  Each row's values are replaced by a new array, as the
-     * old one can be a view that only holds numbers, and is what Ren.RowValues tells rows apart by.
+     * Notes that a row, or a column, has values that have changed.
+     */
+    const noteChangedValues = (state, rowModels, columnIndexes) => {
+
+        rowModels.forEach(rowModel => state.changedRows.add(rowModel));
+        columnIndexes.forEach(columnIndex => state.changedColumnIndexes.add(columnIndex));
+    };
+
+    /**
+     * Begins a change that writes the given cells, a list for each row, making sure that the
+     * compression dictionary has room for them.
+     */
+    const beginWriting = (tabularData, state, cellLists) => {
+
+        beginChange(tabularData, state);
+
+        const recompressedColumnIndexes =
+            Ren.DataSourceRowValues.makeRoomInDictionary(tabularData, cellLists);
+
+        if (!recompressedColumnIndexes) return;
+
+        noteChangedValues(state, tabularData.RowModels, recompressedColumnIndexes);
+        state.isRecompressed = true;
+    };
+
+    /**
+     * Writes changed cells to their rows.
      */
     const writeValues = (tabularData, state, changes) => {
 
@@ -301,114 +178,17 @@ Ren.DataSourceRowUpdates = (() => {
         for (let i = 0; i < changes.length; i++) {
 
             const { rowModel, cells } = changes[i];
-            const compressedValues = Array.from(rowModel.CV);
 
-            for (let c = 0; c < cells.length; c++) {
+            rowModel.CV =
+                Ren.DataSourceRowValues.getValuesWithCells(tabularData, rowModel.CV, cells);
 
-                const { columnIndex, value } = cells[c];
-
-                compressedValues[columnIndex] = compressValue(tabularData, columnIndex, value);
-                columnIndexes.add(columnIndex);
-            }
-
-            rowModel.CV = compressedValues;
-            state.changedRows.add(rowModel);
+            cells.forEach(cell => columnIndexes.add(cell.columnIndex));
         }
 
-        columnIndexes.forEach(columnIndex => state.changedColumnIndexes.add(columnIndex));
+        noteChangedValues(state, changes.map(change => change.rowModel), columnIndexes);
 
         tabularData.RowModels = tabularData.RowModels.slice();
         Ren.TabularData_ColumnCvsPopulator.invalidateColumnCVs(tabularData, columnIndexes);
-    };
-
-    /**
-     * Gives a tabular data other rows, telling everything that counts them.
-     */
-    const replaceRowModels = (tabularData, rowModels) => {
-
-        tabularData.RowModels = rowModels;
-        tabularData.DataRowCount = rowModels.length;
-        tabularData.ActualRowCount = rowModels.length + tabularData.HeadingCount;
-
-        Ren.TabularData_Services.onRowCountChanged(tabularData);
-        Ren.TabularData_ColumnCvsPopulator.populateColumnCVs(tabularData);
-    };
-
-    /**
-     * Gets each of the old row models' index among the new ones, or -1 for one that isn't there.
-     */
-    const getRowIndexMap = (oldRowModels, newRowModels) => {
-
-        const indexByRowModel = new Map();
-
-        for (let i = 0; i < newRowModels.length; i++) indexByRowModel.set(newRowModels[i], i);
-
-        const rowIndexMap = new Int32Array(oldRowModels.length);
-
-        for (let i = 0; i < oldRowModels.length; i++) {
-            rowIndexMap[i] = indexByRowModel.get(oldRowModels[i]) ?? -1;
-        }
-
-        return rowIndexMap;
-    };
-
-    /**
-     * Gets a value indicating whether a row index map leaves every row where it was.
-     */
-    const isUnmoved = (rowIndexMap, newRowCount) => {
-
-        if (rowIndexMap.length !== newRowCount) return false;
-
-        for (let i = 0; i < rowIndexMap.length; i++) {
-
-            if (rowIndexMap[i] !== i) return false;
-        }
-
-        return true;
-    };
-
-    /**
-     * Renumbers the rows that "includeRowIndexes" filters name, in every data grouping settings
-     * over the tabular data.  One left with no rows names a row there can't be, as an empty list
-     * would let every row through.
-     */
-    const renumberRowIndexFilters = (tabularData, rowIndexMap) => {
-
-        const renumbered = new Map();
-
-        const renumber = (predicate) => {
-
-            if (predicate?.type !== "includeRowIndexes") return predicate;
-            if (!Array.isArray(predicate.rowIndexes) || !predicate.rowIndexes.length) return predicate;
-
-            if (!renumbered.has(predicate)) {
-
-                const rowIndexes = predicate.rowIndexes
-                    .map(rowIndex => rowIndexMap[rowIndex] ?? -1)
-                    .filter(rowIndex => rowIndex !== -1);
-
-                renumbered.set(predicate, Object.assign({}, predicate, {
-                    rowIndexes: rowIndexes.length ? rowIndexes : [-1]
-                }));
-            }
-
-            return renumbered.get(predicate);
-        };
-
-        // Settings can share a filter, which is to be renumbered once.
-        const seenRowFilters = new Set();
-
-        Ren.DataGroupingSettingsCollection.entries.forEach((settings) => {
-
-            if (settings.tabularDataGuid !== tabularData.tabularDataGuid) return;
-
-            const rowFilter = settings.dataRows?.filterSet?.[tabularData.Title]?.rowFilter;
-
-            if (!Array.isArray(rowFilter?.predicates) || seenRowFilters.has(rowFilter)) return;
-
-            seenRowFilters.add(rowFilter);
-            rowFilter.predicates = rowFilter.predicates.map(renumber);
-        });
     };
 
     /**
@@ -416,53 +196,14 @@ Ren.DataSourceRowUpdates = (() => {
      */
     const moveRows = (tabularData, state, rowModels) => {
 
-        const rowIndexMap = getRowIndexMap(tabularData.RowModels, rowModels);
+        const rowIndexMap =
+            Ren.TabularDataRowModels.getRowIndexMap(tabularData.RowModels, rowModels);
 
-        replaceRowModels(tabularData, rowModels);
+        Ren.TabularDataRowModels.replaceRowModels(tabularData, rowModels);
 
         state.haveRowsMoved = true;
 
-        renumberRowIndexFilters(tabularData, rowIndexMap);
-    };
-
-    /**
-     * Converts a row's values into the cells to write, leaving out those that are as they were.
-     */
-    const getChangedCells = (tabularData, rowModel, values, columnIndexes) => {
-
-        const columns = tabularData.KeyedRows.columns;
-        const cells = [];
-
-        for (let i = 0; i < columnIndexes.length; i++) {
-
-            const columnIndex = columnIndexes[i];
-            const column = columns[columnIndex];
-            const value = convertValue(values[column.name] ?? null, column);
-
-            if (rowModel && isCurrentValue(tabularData, rowModel, columnIndex, value)) continue;
-
-            cells.push({ columnIndex, value });
-        }
-
-        return cells;
-    };
-
-    /**
-     * Gets the indexes of every column rows are given values for, which is all but the count.
-     */
-    const getDataColumnIndexes = (tabularData) =>
-        tabularData.KeyedRows.columns.map((column, index) => index).slice(1);
-
-    const getColumnIndexByName = (tabularData) => {
-
-        const columnIndexByName = new Map();
-
-        getDataColumnIndexes(tabularData).forEach((columnIndex) => {
-
-            columnIndexByName.set(tabularData.KeyedRows.columns[columnIndex].name, columnIndex);
-        });
-
-        return columnIndexByName;
+        Ren.TabularDataRowModels.renumberRowIndexFilters(tabularData, rowIndexMap);
     };
 
     /**
@@ -470,7 +211,7 @@ Ren.DataSourceRowUpdates = (() => {
      */
     const logUnknownColumns = (tabularData, rows, getValues) => {
 
-        const columnIndexByName = getColumnIndexByName(tabularData);
+        const columnIndexByName = Ren.DataSourceRowValues.getColumnIndexByName(tabularData);
         const unknownNames = new Set();
 
         for (let i = 0; i < rows.length; i++) {
@@ -482,21 +223,6 @@ Ren.DataSourceRowUpdates = (() => {
         }
 
         unknownNames.forEach((name) => logSkipped(`There's no column "${name}".`));
-    };
-
-    const createRowModel = (tabularData, cells) => {
-
-        const compressedValues = new Array(tabularData.ColumnModels.length).fill(null);
-
-        compressedValues[0] = 1; // The count.
-
-        for (let i = 0; i < cells.length; i++) {
-
-            compressedValues[cells[i].columnIndex] =
-                compressValue(tabularData, cells[i].columnIndex, cells[i].value);
-        }
-
-        return { CV: compressedValues };
     };
 
     const requireArray = (value, name) => {
@@ -511,11 +237,13 @@ Ren.DataSourceRowUpdates = (() => {
 
         const { keyColumnIndex, columns } = tabularData.KeyedRows;
 
-        const keyValues = rows.map(
-            row => convertValue(row?.[columns[keyColumnIndex].name] ?? null, columns[keyColumnIndex])
+        const keyColumn = columns[keyColumnIndex];
+
+        const keyValues = rows.map(row =>
+            Ren.DataSourceRowValues.convertValue(row?.[keyColumn.name] ?? null, keyColumn)
         );
 
-        return Array.from(createIndexByKey(keyValues).keys());
+        return Array.from(Ren.TabularDataRowModels.createIndexByKey(keyValues).keys());
     };
 
     /**
@@ -534,7 +262,7 @@ Ren.DataSourceRowUpdates = (() => {
         const { tabularData, state } = getTarget(dataSourceUri, options);
         const { keyColumnIndex, columns } = tabularData.KeyedRows;
         const indexByKey = getIndexByKey(tabularData, state);
-        const columnIndexByName = getColumnIndexByName(tabularData);
+        const columnIndexByName = Ren.DataSourceRowValues.getColumnIndexByName(tabularData);
 
         logUnknownColumns(tabularData, changes, change => change.values);
 
@@ -568,7 +296,8 @@ Ren.DataSourceRowUpdates = (() => {
                 .map(name => columnIndexByName.get(name))
                 .filter(columnIndex => columnIndex !== undefined);
 
-            const cells = getChangedCells(tabularData, rowModel, values, columnIndexes);
+            const cells =
+                Ren.DataSourceRowValues.getChangedCells(tabularData, rowModel, values, columnIndexes);
 
             if (cells.some(cell => cell.columnIndex === keyColumnIndex)) {
 
@@ -582,13 +311,7 @@ Ren.DataSourceRowUpdates = (() => {
 
         if (!rowChanges.length) return 0;
 
-        beginChange(tabularData, state);
-
-        makeRoomInDictionary(
-            tabularData,
-            state,
-            getValuesToCompress(tabularData, rowChanges.map(change => change.cells))
-        );
+        beginWriting(tabularData, state, rowChanges.map(change => change.cells));
 
         writeValues(tabularData, state, rowChanges);
 
@@ -620,18 +343,21 @@ Ren.DataSourceRowUpdates = (() => {
 
         logUnknownColumns(tabularData, rows, row => row);
 
-        const columnIndexes = getDataColumnIndexes(tabularData);
-        const cellLists = rows.map(row => getChangedCells(tabularData, null, row, columnIndexes));
+        const columnIndexes = Ren.DataSourceRowValues.getDataColumnIndexes(tabularData);
+        const cellLists = rows.map(row =>
+            Ren.DataSourceRowValues.getChangedCells(tabularData, null, row, columnIndexes)
+        );
 
-        beginChange(tabularData, state);
-        makeRoomInDictionary(tabularData, state, getValuesToCompress(tabularData, cellLists));
+        beginWriting(tabularData, state, cellLists);
 
         const rowCount = tabularData.RowModels.length;
 
         moveRows(
             tabularData,
             state,
-            tabularData.RowModels.concat(cellLists.map(cells => createRowModel(tabularData, cells)))
+            tabularData.RowModels.concat(
+                cellLists.map(cells => Ren.DataSourceRowValues.createRowModel(tabularData, cells))
+            )
         );
 
         keys.forEach((key, index) => indexByKey.set(key, rowCount + index));
@@ -683,9 +409,7 @@ Ren.DataSourceRowUpdates = (() => {
      *
      * @param {Object[]} rows - The rows, each an object of values by column name.
      * @param {Object} [options] - As for updateRows.
-     * @returns {number} The number of rows changed, added or removed, which doesn't count those
-     *   that
-     *     have only moved.
+     * @returns {number} The number of rows changed, added or removed, but not only moved.
      */
     const setRows = (dataSourceUri, rows, options) => {
 
@@ -695,7 +419,7 @@ Ren.DataSourceRowUpdates = (() => {
         const keys = getRowKeys(tabularData, rows);
         const indexByKey = getIndexByKey(tabularData, state);
         const oldRowModels = tabularData.RowModels;
-        const columnIndexes = getDataColumnIndexes(tabularData);
+        const columnIndexes = Ren.DataSourceRowValues.getDataColumnIndexes(tabularData);
 
         logUnknownColumns(tabularData, rows, row => row);
 
@@ -713,7 +437,8 @@ Ren.DataSourceRowUpdates = (() => {
             if (oldRowIndex !== i) isMoved = true;
 
             const rowModel = oldRowIndex === undefined ? null : oldRowModels[oldRowIndex];
-            const cells = getChangedCells(tabularData, rowModel, rows[i], columnIndexes);
+            const cells =
+                Ren.DataSourceRowValues.getChangedCells(tabularData, rowModel, rows[i], columnIndexes);
 
             newRowModels[i] = rowModel;
 
@@ -730,15 +455,10 @@ Ren.DataSourceRowUpdates = (() => {
 
         if (!isMoved && !rowChanges.length) return 0;
 
-        beginChange(tabularData, state);
-
-        makeRoomInDictionary(
+        beginWriting(
             tabularData,
             state,
-            getValuesToCompress(
-                tabularData,
-                rowChanges.map(change => change.cells).concat(addedCellLists)
-            )
+            rowChanges.map(change => change.cells).concat(addedCellLists)
         );
 
         if (rowChanges.length) writeValues(tabularData, state, rowChanges);
@@ -746,7 +466,9 @@ Ren.DataSourceRowUpdates = (() => {
         if (isMoved) {
 
             for (let i = 0; i < addedRowIndexes.length; i++) {
-                newRowModels[addedRowIndexes[i]] = createRowModel(tabularData, addedCellLists[i]);
+
+                newRowModels[addedRowIndexes[i]] =
+                    Ren.DataSourceRowValues.createRowModel(tabularData, addedCellLists[i]);
             }
 
             moveRows(tabularData, state, newRowModels);
@@ -767,9 +489,13 @@ Ren.DataSourceRowUpdates = (() => {
         const rowModels = tabularData.RowModels;
         const oldRowModels = state.shownRowModels;
 
-        let rowIndexMap = state.haveRowsMoved ? getRowIndexMap(oldRowModels, rowModels) : null;
+        let rowIndexMap = state.haveRowsMoved
+            ? Ren.TabularDataRowModels.getRowIndexMap(oldRowModels, rowModels)
+            : null;
 
-        if (rowIndexMap && isUnmoved(rowIndexMap, rowModels.length)) rowIndexMap = null;
+        if (rowIndexMap && Ren.TabularDataRowModels.isUnmoved(rowIndexMap, rowModels.length)) {
+            rowIndexMap = null;
+        }
 
         const oldRowModelSet = rowIndexMap && state.changedRows.size ? new Set(oldRowModels) : null;
         const rowIndexes = new Set();
@@ -827,17 +553,11 @@ Ren.DataSourceRowUpdates = (() => {
         }
     };
 
-    /**
-     * Gets a value indicating whether the visualisations are to be left alone for now: a drag or a
-     * click would lose what it began on, and a menu that is open the row it was opened for.
-     */
-    const isDrawingHeld = () => isPointerDown || !!document.querySelector(".ren-context-menu");
-
     const onFrame = () => {
 
         isFrameRequested = false;
 
-        if (isDrawingHeld()) {
+        if (Ren.DrawingHold.isHeld()) {
             requestFlush();
         }
         else {
@@ -867,45 +587,10 @@ Ren.DataSourceRowUpdates = (() => {
         requestAnimationFrame(onFrame);
     };
 
-    /**
-     * Gets a value indicating whether a press is on an element's scrollbar, whose release the
-     * browser doesn't report.
-     */
-    const isOnScrollbar = (e) => {
-
-        const element = e.target;
-
-        if (!(element instanceof HTMLElement) || e.offsetX === undefined) return false;
-
-        return element.scrollHeight > element.clientHeight && element.clientWidth > 0 &&
-                e.offsetX >= element.clientWidth ||
-            element.scrollWidth > element.clientWidth && element.clientHeight > 0 &&
-                e.offsetY >= element.clientHeight;
-    };
-
-    const onPointerReleased = () => { isPointerDown = false; };
-
-    window.addEventListener("pointerdown", (e) => { isPointerDown = !isOnScrollbar(e); }, true);
-    window.addEventListener("pointerup", onPointerReleased, true);
-    window.addEventListener("pointercancel", onPointerReleased, true);
-    window.addEventListener("dragend", onPointerReleased, true);
-    window.addEventListener("blur", (e) => { if (e.target === window) onPointerReleased(); });
-
-    // A release outside the window goes unreported.
-    window.addEventListener("pointermove", (e) => {
-
-        if (isPointerDown && e.buttons === 0) onPointerReleased();
-    }, { capture: true, passive: true });
-
     return {
         addRows,
-        createIndexByKey,
         flush,
-        getRowIndexMap,
-        isUnmoved,
         removeRows,
-        renumberRowIndexFilters,
-        replaceRowModels,
         setRows,
         updateRows
     };

@@ -1032,7 +1032,8 @@ Ren.DataSources = (() => {
 
     return {
         addDataSource,
-        addRows: (...args) => Ren.DataSourceRowUpdates.addRows(...args),
+        addRows: (dataSourceUri, rows, options) =>
+            Ren.DataSourceRowUpdates.addRows(dataSourceUri, rows, options),
         anyPendingDataSources,
         cloneTabularDataAndApplyTransformationsForVisualisation,
         cloneTabularDataAndApplyTransformations,
@@ -1052,12 +1053,15 @@ Ren.DataSources = (() => {
         isServerSideDataSource,
         registerFetchableDataSource,
         removeDataSource,
-        removeRows: (...args) => Ren.DataSourceRowUpdates.removeRows(...args),
+        removeRows: (dataSourceUri, keys, options) =>
+            Ren.DataSourceRowUpdates.removeRows(dataSourceUri, keys, options),
         requestDataSource,
         setDataSourceName,
         setDataSourceUriToJumpQueue,
-        setRows: (...args) => Ren.DataSourceRowUpdates.setRows(...args),
-        updateRows: (...args) => Ren.DataSourceRowUpdates.updateRows(...args),
+        setRows: (dataSourceUri, rows, options) =>
+            Ren.DataSourceRowUpdates.setRows(dataSourceUri, rows, options),
+        updateRows: (dataSourceUri, changes, options) =>
+            Ren.DataSourceRowUpdates.updateRows(dataSourceUri, changes, options),
         upsertDataSource
     };
 })();

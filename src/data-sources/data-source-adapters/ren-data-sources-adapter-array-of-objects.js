@@ -82,7 +82,7 @@ Ren.DataSourcesAdapter_ArrayOfObjects = (() => {
         const isCompressed = tabularData.IsColumnCompressed[columnIndex];
 
         // Throws where a key is empty or repeated.
-        Ren.DataSourceRowUpdates.createIndexByKey(tabularData.RowModels.map(({ CV }) =>
+        Ren.TabularDataRowModels.createIndexByKey(tabularData.RowModels.map(({ CV }) =>
             isCompressed ? collection.CompressionDictionary[CV[columnIndex]] : CV[columnIndex]
         ));
     };

@@ -1,3 +1,8 @@
+/**
+ * Renders a data grid's rows as they come into view, keeps track of which are in the page, and
+ * removes those well out of view.  What is in the cells is drawn by Ren.DataGridDataRowCells and
+ * Ren.DataGridGroupRowCells.
+ */
 Ren.DataGridCellRenderer = (
     tabularData,
     visualisation,
@@ -22,11 +27,6 @@ Ren.DataGridCellRenderer = (
 
     const columnAutoMenuNames = [];
 
-    const rawValueReader = Ren.DataGridCellSelection_RawValueReader(
-        tabularData,
-        dataGroupingSettings
-    );
-
     /**
      * Gets the name of the auto menu (e.g. "product-code") the column's cells are given, or null.
      */
@@ -44,16 +44,35 @@ Ren.DataGridCellRenderer = (
         return menuName;
     };
 
-    /**
-     * Gets a value indicating whether the grouping's group rows show the column's raw value, which
-     * is only so of a column it groups by without a calc function.
-     */
-    const isGroupedByRawValue = (grouping, columnIndex) => {
+    const headingsRenderer = Ren.DataGridHeadingsRenderer({
+        tabularData,
+        visualisation,
+        dataGroupingSettings,
+        dataGridSections,
+        gridState,
+        dataGridCellSelection,
+        freezePanesCoords,
+        contextMenuItems
+    });
 
-        const indexInGrouping = grouping.groupByColumnIndexes.indexOf(columnIndex);
+    const dataRowCells = Ren.DataGridDataRowCells({
+        tabularData,
+        dataGroupingSettings,
+        cellStyles,
+        contextMenuItems,
+        getColumnAutoMenuName
+    });
 
-        return indexInGrouping !== -1 && !grouping.groupByCalcFunctions?.[indexInGrouping];
-    };
+    const groupRowCells = Ren.DataGridGroupRowCells({
+        tabularData,
+        dataGroupingSettings,
+        cellStyles,
+        mergedBackgrounds,
+        contextMenuItems,
+        getColumnAutoMenuName
+    });
+
+    const renderedCellsCache = Ren.DataGridRenderedCellsCache(tabularData);
 
     const clearCache = () => {
 
@@ -62,30 +81,12 @@ Ren.DataGridCellRenderer = (
     };
 
     const getRowClassName = (r) => `ren-data-grid__row-heading ren-r-${r}`;
-    const getColumnClassName = (c) => `ren-data-grid__column-heading ren-c-${c}`;
     const getCellClassName = (c, r) => `ren-data-grid__cell ren-c-${c} ren-r-${r}`;
-    const getHeaderCellClassName = (c, r) => `ren-data-grid__cell ren-h ren-c-${c} ren-r-${r}`;
 
     /**
-     * Renders the row headings for the heading row(s).
+     * Gets a value indicating whether a row, by its index including headings, is a group row.
      */
-    const renderRowHeadingsForHeadingRows = () => {
-
-        const fragment = document.createDocumentFragment();
-
-        const rowHeading0 = document.createElement("div");
-        rowHeading0.className = "ren-data-grid__row-heading ren-r-0";
-        fragment.appendChild(rowHeading0);
-
-        if (tabularData.HasSubheadings) {
-
-            const rowHeading1 = document.createElement("div");
-            rowHeading1.className = "ren-data-grid__row-heading ren-r-1";
-            fragment.appendChild(rowHeading1);
-        }
-
-        dataGridSections.frozenTopLeftSection.appendChild(fragment);
-    };
+    const isGroupR = (r) => r - tabularData.HeadingCount >= tabularData.DataRowCount;
 
     const rowHeadingsRendered = new Set();
     const rowHeadingElements = new Map();
@@ -128,114 +129,6 @@ Ren.DataGridCellRenderer = (
         for (let r = 0; r < tabularData.HeadingCount; r++) callback(r);
 
         rowHeadingsRendered.forEach(callback);
-    };
-
-    const renderColumnHeadings = () => {
-
-        const groupCtrlsFragment = document.createDocumentFragment();
-        const topLeftFragment = document.createDocumentFragment();
-        const topFragment = document.createDocumentFragment();
-
-        const groupCtrlsHeading = document.createElement("div");
-        groupCtrlsHeading.className = "ren-data-grid__group-ctrls-heading";
-        groupCtrlsFragment.appendChild(groupCtrlsHeading);
-
-        for (let columnIndex = 0; columnIndex < tabularData.ColumnCount; columnIndex++) {
-
-            const columnHeading = document.createElement("div");
-            columnHeading.className = getColumnClassName(columnIndex);
-            columnHeading.title = getColumnHeadingTooltip(columnIndex);
-
-            // Column headings are always frozen vertically.
-
-            if (columnIndex < freezePanesCoords.x) {
-
-                topLeftFragment.appendChild(columnHeading);
-            }
-            else {
-
-                topFragment.appendChild(columnHeading);
-            }
-
-            contextMenuItems.addColumnMenuItems(columnIndex, columnHeading);
-        }
-
-        dataGridSections.frozenTopLeftSection.appendChild(groupCtrlsFragment);
-        dataGridSections.frozenTopLeftSection.appendChild(topLeftFragment);
-        dataGridSections.frozenTopSection.appendChild(topFragment);
-    };
-
-    const headerCellDownArrowRenderer = Ren.DataGridCellRenderer_HeaderCellDownArrowRenderer(
-        tabularData,
-        visualisation,
-        dataGroupingSettings,
-        gridState,
-        dataGridCellSelection,
-        contextMenuItems
-    );
-
-    /**
-     * Applies the display transforms used for header cell text: __Zero yields an empty header, and
-     * __ is replaced with a right arrow (for auto-added columns).
-     */
-    const applyHeaderValueTransforms = (cellValue) => {
-
-        if (cellValue === "__Zero") cellValue = "";
-
-        return cellValue?.replace("__", " ► ");
-    };
-
-    /**
-     * Gets the text to display for a column's main heading, honouring any heading override.  An
-     * empty-string override is a heading deliberately blanked (e.g. a tick column's), so is
-     * honoured.
-     */
-    const getColumnHeadingText = (columnIndex) => {
-
-        const override = gridState.getDisplayHeadingOverride(columnIndex);
-        return override ?? tabularData.ColumnModels[columnIndex].Heading;
-    };
-
-    /**
-     * Gets the tooltip text for a column's heading cell, which is blank other than the tooltip.
-     */
-    const getColumnHeadingTooltip = (columnIndex) => {
-
-        return applyHeaderValueTransforms(getColumnHeadingText(columnIndex)) || "";
-    };
-
-    /**
-     * Adds a header cell to the datagrid.
-     */
-    const addHeaderCell = (columnIndex, rowIndex, cellValue) => {
-
-        cellValue = applyHeaderValueTransforms(cellValue);
-
-        const wrappedCellValue = Ren.HtmlUtils.create("div")
-            ._addClass("ren-data-grid__header-cell-value")
-            ._html(cellValue);
-
-        const section = columnIndex < freezePanesCoords.x ?
-            dataGridSections.frozenTopLeftSection :
-            dataGridSections.frozenTopSection;
-
-        const downArrowButton =
-            headerCellDownArrowRenderer.createHeaderCellDownArrowButton(columnIndex);
-
-        const cell = Ren.HtmlUtils.create("div")
-            ._addClass(getHeaderCellClassName(columnIndex, rowIndex))
-            ._append(wrappedCellValue)
-            ._append(downArrowButton);
-
-        Ren.ContextMenuRegistry.useButtonMenuForRightClick(
-            cell,
-            downArrowButton.querySelector(".ren-data-grid__header-cell-down-arrow-button"),
-            () => Ren.DataGridSimpleHeadings.isEnabled(visualisation)
-        );
-
-        section.appendChild(cell);
-
-        return cell;
     };
 
     /**
@@ -337,7 +230,7 @@ Ren.DataGridCellRenderer = (
             rowHeadingElements.delete(r);
             rowHeadingsRendered.delete(r);
 
-            if (r - tabularData.HeadingCount >= tabularData.DataRowCount) {
+            if (isGroupR(r)) {
 
                 dataGridSections.frozenLeftSection
                     .querySelector(".ren-data-grid__group-ctrls.ren-r-" + r)
@@ -366,15 +259,8 @@ Ren.DataGridCellRenderer = (
 
         renderRowHeadings(rowIndexesIncHeadingsToRender);
 
-        const visibleColumnIndexes = gridState.visibleColumnIndexes();
-        const columnIndexesToRender = [];
-
-        for (let i = 0; i < visibleColumnIndexes.length; i++) {
-
-            if (columnIndexesRendered.has(visibleColumnIndexes[i])) {
-                columnIndexesToRender.push(visibleColumnIndexes[i]);
-            }
-        }
+        const columnIndexesToRender = gridState.visibleColumnIndexes()
+            .filter(columnIndex => columnIndexesRendered.has(columnIndex));
 
         renderCells(rowIndexesIncHeadingsToRender, columnIndexesToRender);
 
@@ -424,787 +310,66 @@ Ren.DataGridCellRenderer = (
     });
 
     /**
-     * Gets the aggregation indicator for each of a grouping's columns, in columnIndexes order.
-     */
-    const getAggregationIndicators = (grouping, columnIndexes) => {
-
-        const indicators = new Array(columnIndexes.length);
-        const columnDefaults = dataGroupingSettings.columnDefaults;
-
-        for (let i = 0; i < columnIndexes.length; i++) {
-
-            const columnIndex = columnIndexes[i];
-            const columnIdOrHeading = tabularData.columnResolver.getColumnIdOrHeading(columnIndex);
-
-            const mode = Ren.AggregationIndicator.resolveMode(
-                grouping.columns?.[columnIdOrHeading],
-                columnDefaults?.[columnIdOrHeading],
-                dataGroupingSettings.layout
-            );
-
-            indicators[i] = Ren.AggregationIndicator.getIndicator(
-                mode,
-                grouping.getColumnAggregationType(columnIndex)
-            );
-        }
-
-        return indicators;
-    };
-
-    /**
-     * Gets the alignment class each of a grouping's columns needs, in columnIndexes order: null
-     * where its aggregated values align the same way as the column's own (see the style updater).
-     */
-    const getGroupCellAlignmentClassNames = (groupingColumnValueFormats, columnIndexes) => {
-
-        const isArithmetic = Ren.SpreadsheetColumnFormatEnum.IsArithmetic;
-        const classNames = new Array(columnIndexes.length);
-
-        for (let i = 0; i < columnIndexes.length; i++) {
-
-            const columnIndex = columnIndexes[i];
-            const groupRightAligned = isArithmetic(groupingColumnValueFormats[columnIndex]);
-            const columnFormat = tabularData.ColumnModels[columnIndex].ColumnFormat;
-            const columnRightAligned = isArithmetic(columnFormat);
-
-            if (groupRightAligned === columnRightAligned) {
-                classNames[i] = null;
-            }
-            else {
-
-                classNames[i] = groupRightAligned
-                    ? "ren-data-grid__cell--align-right"
-                    : "ren-data-grid__cell--align-left";
-            }
-        }
-
-        return classNames;
-    };
-
-    const populateStatsUsedByStyleFunctions = (columnStyleFunctions, grouping,
-        groupRowStatsTarget) => {
-
-        for (let columnIndex = 0; columnIndex < columnStyleFunctions.length; columnIndex++) {
-
-            if (!columnStyleFunctions[columnIndex]) continue;
-
-            dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                columnStyleFunctions[columnIndex],
-                columnIndex,
-                grouping,
-                groupRowStatsTarget
-            );
-        }
-    };
-
-    /**
      * Renders the cells of the specified rows and columns.  With keepsUnchangedContent, a cell
      * already rendered is only touched where what it shows has changed.
      */
-    const renderCells =(rowIndexesIncHeadingsToRender, columnIndexes, keepsUnchangedContent) => {
+    const renderCells = (rowIndexesIncHeadingsToRender, columnIndexes, keepsUnchangedContent) => {
 
         if (rowIndexesIncHeadingsToRender.length === 0 || columnIndexes.length === 0) return;
+
+        const overallSummaryStats =
+            dataGroupingSettings.groupings.firstGroupOfOutermostGrouping()?.summaryStats;
 
         // The rendered cells that are being drawn elsewhere first, as { cell, draft }.
         const drafts = keepsUnchangedContent ? [] : null;
 
-        const overallSummaryStats = dataGroupingSettings.groupings.firstGroupOfOutermostGrouping()?.summaryStats;
-        const columnFormats = dataGroupingSettings.getDataRowsColumnFormats();
-        const columnValueFormats = columnFormats.columnValueFormats;
-        const columnFormatFunctions = columnFormats.columnFormatFunctions;
-        const columnCalcFunctions = columnFormats.columnCalcFunctions;
-        const anyColumnHasFormatFunction = columnFormatFunctions.some(Boolean);
-        const anyColumnHasCalcFunction = columnCalcFunctions.some(Boolean);
-        const columnCellRenderers = columnFormats.columnCellRenderers;
-        const columnCellStyleFunctions = columnFormats.columnCellStyleFunctions;
-        const columnRowStyleFunctions = columnFormats.columnRowStyleFunctions;
-
-        /**
-         * Gets the merged style of a data row's row style functions, which is worked out from
-         * every column, and not just those being rendered, then cached with the row's data.
-         */
-        const getDataRowStyle = (rowData, grouping) => {
-
-            if (rowData.rowStyle !== undefined) return rowData.rowStyle;
-
-            if (!columnRowStyleFunctions) {
-
-                rowData.rowStyle = null;
-                return null;
-            }
-
-            const groupSummaryStats = rowData.group.summaryStats;
-
-            const getValue = (columnIndex) => {
-
-                dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                    columnCalcFunctions[columnIndex],
-                    columnIndex,
-                    grouping
-                );
-
-                return applyCalcFunctions(
-                    tabularData.CompressionDictionary.decompressValue(
-                        rowData.rowModel.CV[columnIndex],
-                        columnIndex
-                    ),
-                    columnCalcFunctions[columnIndex],
-                    rowData.rowVals,
-                    columnIndex,
-                    groupSummaryStats,
-                    overallSummaryStats,
-                    rowData.compressedRowVals
-                );
-            };
-
-            populateStatsUsedByStyleFunctions(columnRowStyleFunctions, grouping);
-
-            rowData.rowStyle = cellStyles.getRowStyle(
-                columnRowStyleFunctions,
-                getValue,
-                rowData.rowVals,
-                groupSummaryStats,
-                overallSummaryStats,
-                rowData.compressedRowVals
-            );
-
-            return rowData.rowStyle;
-        };
-
-        const createRowData = (rowIndex) => {
-
-            const isDataRow = rowIndex >= 0 && tabularData.isDataRow(rowIndex);
-
-            const rowData = {
-                isDataRow,
-                rowIndex,
-                rowModel: null,
-                group: null,
-                rowVals: null,
-                compressedRowVals: null,
-                rowStyle: undefined
-            };
-
-            if (isDataRow) {
-
-                rowData.rowModel = tabularData.RowModels[rowIndex];
-                rowData.group = dataGroupingSettings.groupings.getGroupContainingRow(rowIndex);
-
-                rowData.rowVals = Ren.RowValues.getRowValuesForFormatFunction(
-                    tabularData,
-                    rowData.rowModel.CV,
-                    true
-                );
-
-                rowData.compressedRowVals = Ren.RowValues.getCompressedRowValuesForFormatFunction(
-                    tabularData,
-                    rowData.rowModel.CV
-                );
-            }
-
-            return rowData;
-        };
-
-        const rowDataCache = new Map();
-
-        for (let ri = 0; ri < rowIndexesIncHeadingsToRender.length; ri++) {
-
-            const r = rowIndexesIncHeadingsToRender[ri];
-
-            rowDataCache.set(r, createRowData(r - tabularData.HeadingCount));
-        }
-
-        const dataRowsGrouping = dataGroupingSettings.groupings.entries[0];
-
-        // The columns whose cell style functions have had the stats they read populated, which
-        // takes parsing the functions, so is done once per column rather than once per row.
-        const statsPopulatedColumnIndexes = new Set();
-
-        /**
-         * Sets backgrounds[i] to the background colour the data row's cell in columnIndexes[i] is
-         * styled with, or null where it has none.  The row's data and style are made once for all
-         * the columns.
-         */
-        const getDataRowBackgrounds = (rowIndex, columnIndexes, backgrounds) => {
-
-            let rowData = null;
-            let rowStyle = null;
-
-            for (let i = 0; i < columnIndexes.length; i++) {
-
-                const columnIndex = columnIndexes[i];
-                const cellStyleFunctions = columnCellStyleFunctions[columnIndex];
-
-                if (!cellStyleFunctions && !columnRowStyleFunctions) {
-
-                    backgrounds[i] = null;
-                    continue;
-                }
-
-                if (!rowData) {
-
-                    rowData = createRowData(rowIndex);
-                    rowStyle = getDataRowStyle(rowData, dataRowsGrouping);
-                }
-
-                backgrounds[i] = getDataRowCellBackground(
-                    rowData,
-                    rowStyle,
-                    columnIndex,
-                    cellStyleFunctions
-                );
-            }
-        };
-
-        /**
-         * Gets the background colour of a data row's cell, given the row's data and style.
-         */
-        const getDataRowCellBackground = (rowData, rowStyle, columnIndex, cellStyleFunctions) => {
-
-            if (!cellStyleFunctions) return cellStyles.getBackgroundColour(rowStyle);
-
-            if (!statsPopulatedColumnIndexes.has(columnIndex)) {
-
-                dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                    cellStyleFunctions,
-                    columnIndex,
-                    dataRowsGrouping
-                );
-
-                statsPopulatedColumnIndexes.add(columnIndex);
-            }
-
-            const calculatedValue = applyCalcFunctions(
-                tabularData.CompressionDictionary.decompressValue(
-                    rowData.rowModel.CV[columnIndex],
-                    columnIndex
-                ),
-                columnCalcFunctions[columnIndex],
-                rowData.rowVals,
-                columnIndex,
-                rowData.group.summaryStats,
-                overallSummaryStats,
-                rowData.compressedRowVals
-            );
-
-            return cellStyles.getBackgroundColour(
-                cellStyles.getCellStyle(
-                    rowStyle,
-                    cellStyleFunctions,
-                    columnIndex,
-                    calculatedValue,
-                    rowData.rowVals,
-                    rowData.group.summaryStats,
-                    overallSummaryStats,
-                    rowData.compressedRowVals
-                )
-            );
-        };
-
-        const groupingsEntriesLength = dataGroupingSettings.groupings.entries.length;
-
         const fragments = {
             frozenTopLeftSection: document.createDocumentFragment(),
             frozenLeftSection: document.createDocumentFragment(),
-            frozenTopSection: document.createDocumentFragment(),
             dataGridMainSection: document.createDocumentFragment()
         };
 
-        // Data rows are rendered once, outside the groupings' passes, as their stats are read from
-        // the groups of the data rows' grouping whichever pass renders them.  Their menus stand for
-        // the grouping one in from the outermost, or none where there is only the one grouping.
-        const dataRowsMenuGrouping = groupingsEntriesLength > 1
-            ? dataGroupingSettings.groupings.entries[groupingsEntriesLength - 2]
-            : null;
+        const provideCell = (r, columnIndex) =>
+            addCellToFragment(columnIndex, r, fragments, drafts);
 
-        for (let ri = 0; ri < rowIndexesIncHeadingsToRender.length; ri++) {
+        const dataRowsPass = dataRowCells.createPass(overallSummaryStats);
+        const groupRs = [];
 
-            const r = rowIndexesIncHeadingsToRender[ri];
-            const rowData = rowDataCache.get(r);
-            const rowIndex = rowData.rowIndex;
+        for (let i = 0; i < rowIndexesIncHeadingsToRender.length; i++) {
 
-            if (!rowData.isDataRow) continue;
+            const r = rowIndexesIncHeadingsToRender[i];
 
-            const group = rowData.group;
-            if (!group) continue;
+            if (r < tabularData.HeadingCount) continue;
 
-            const rowModel = rowData.rowModel;
-            const rowVals = rowData.rowVals;
+            if (isGroupR(r)) {
+                groupRs.push(r);
+            }
+            else {
 
-            for (let ci = 0; ci < columnIndexes.length; ci++) {
-
-                const columnIndex = columnIndexes[ci];
-
-                if (anyColumnHasFormatFunction) {
-
-                    dataGroupingSettings.summaryStats.lazyPopulateSummaryStats(
-                        columnFormats,
-                        columnIndex,
-                        dataRowsGrouping
-                    );
-                }
-
-                // setCellValue passes the stats to data-row calc functions too.
-                if (anyColumnHasCalcFunction) {
-
-                    dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                        columnCalcFunctions[columnIndex],
-                        columnIndex,
-                        dataRowsGrouping
-                    );
-                }
-
-                const cell = addCellToFragment(columnIndex, r, fragments, drafts);
-
-                const compressedValue = rowModel.CV[columnIndex];
-
-                const cellValue = tabularData.CompressionDictionary.decompressValue(
-                    compressedValue,
-                    columnIndex
-                );
-
-                const calculatedValue = applyCalcFunctions(
-                    cellValue,
-                    columnCalcFunctions[columnIndex],
-                    rowVals,
-                    columnIndex,
-                    group.summaryStats,
-                    overallSummaryStats,
-                    rowData.compressedRowVals
-                );
-
-                const formattedValue = setCellValue(
-                    cell,
-                    calculatedValue,
-                    columnValueFormats[columnIndex],
-                    columnFormatFunctions[columnIndex],
-                    rowVals,
-                    columnIndex,
-                    group.summaryStats,
-                    overallSummaryStats,
-                    rowData.compressedRowVals
-                );
-
-                if (columnCellRenderers[columnIndex]) {
-
-                    Ren.DataGridCellRenderers.renderCell(cell, columnCellRenderers[columnIndex], {
-                        value: getValueForCellRenderer(calculatedValue),
-                        formattedValue,
-                        rowVals,
-                        rowIndex,
-                        columnIndex,
-                        isGroupRow: false
-                    });
-                }
-
-                const autoMenuName = getColumnAutoMenuName(columnIndex);
-
-                if (autoMenuName) {
-                    Ren.AutoMenu.applyMenu(cell, autoMenuName, cellValue);
-                }
-
-                const cellStyleFunctions = columnCellStyleFunctions[columnIndex];
-
-                if (cellStyleFunctions) {
-
-                    dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                        cellStyleFunctions,
-                        columnIndex,
-                        dataRowsGrouping
-                    );
-                }
-
-                cellStyles.applyStyle(
-                    cell,
-                    cellStyles.getCellStyle(
-                        getDataRowStyle(rowData, dataRowsGrouping),
-                        cellStyleFunctions,
-                        columnIndex,
-                        calculatedValue,
-                        rowVals,
-                        group.summaryStats,
-                        overallSummaryStats,
-                        rowData.compressedRowVals
-                    )
-                );
-
-                const menuState = cell.dataRowMenuState;
-
-                if (menuState) {
-
-                    menuState.rowIndex = rowIndex;
-                    menuState.grouping = dataRowsMenuGrouping;
-                    menuState.cellValue = cellValue;
-                    menuState.rowVals = rowVals;
-                }
-                else {
-
-                    cell.dataRowMenuState = {
-                        rowIndex,
-                        grouping: dataRowsMenuGrouping,
-                        cellValue,
-                        rowVals
-                    };
-
-                    contextMenuItems.addCellMenuItems(columnIndex, cell);
-                }
+                dataRowsPass.drawRow(r, columnIndexes, provideCell);
             }
         }
 
-        for (let i = 0; i < groupingsEntriesLength; i++) {
+        groupRowCells.drawRows(
+            groupRs,
+            columnIndexes,
+            provideCell,
+            overallSummaryStats,
+            dataRowsPass.getBackgrounds
+        );
 
-            const grouping = dataGroupingSettings.groupings.entries[i];
-            const groupingColumnFormats = dataGroupingSettings.getColumnValueFormats(grouping.columns);
-            const groupingColumnValueFormats = groupingColumnFormats.columnValueFormats;
-            const groupingColumnFormatFunctions = groupingColumnFormats.columnFormatFunctions;
-            const anyGroupingColumnHasFormatFunction = groupingColumnFormatFunctions.some(Boolean);
-            const groupingColumnCellRenderers = groupingColumnFormats.columnCellRenderers;
-            const groupingColumnCellStyleFunctions = groupingColumnFormats.columnCellStyleFunctions;
-            const groupingColumnRowStyleFunctions = groupingColumnFormats.columnRowStyleFunctions;
-            const groupingColumnMergesDataRowBackgrounds =
-                groupingColumnFormats.columnMergesDataRowBackgrounds;
-            const anyGroupingColumnHasCellStyleFunction =
-                groupingColumnCellStyleFunctions.some(Boolean);
-            const groups = grouping.groups();
-            const aggregationIndicators = groups ? getAggregationIndicators(grouping, columnIndexes) : null;
+        for (const sectionName in fragments) {
 
-            const alignmentClassNames = groups
-                ? getGroupCellAlignmentClassNames(groupingColumnValueFormats, columnIndexes)
-                : null;
-
-            let parentGrouping = null;
-
-            if (grouping.parentGroupingIndex || grouping.parentGroupingIndex === 0) {
-
-                parentGrouping = dataGroupingSettings.groupings.entries[grouping.parentGroupingIndex];
+            if (fragments[sectionName].childNodes.length > 0) {
+                dataGridSections[sectionName].appendChild(fragments[sectionName]);
             }
-
-            for (let ri = 0; ri < rowIndexesIncHeadingsToRender.length; ri++) {
-
-                const r = rowIndexesIncHeadingsToRender[ri];
-                const rowData = rowDataCache.get(r);
-                const rowIndex = rowData.rowIndex;
-
-                if (rowIndex < 0 || rowData.isDataRow) continue;
-
-                if (groups && r >= tabularData.DataRowCount) { // group row
-
-                    const groupIndex = rowIndex - tabularData.DataRowCount;
-                    const group = groups.get(groupIndex);
-
-                    if (!group) continue;
-
-                    // The outermost grouping has no parent, and its one group spans the whole grid.
-                    let groupSummaryStats = overallSummaryStats;
-                    let parentGroup = null;
-
-                    if (parentGrouping) {
-
-                        parentGroup = parentGrouping.getGroupContainingGroup(groupIndex);
-                        groupSummaryStats = parentGroup?.summaryStats;
-                    }
-
-                    const styleStatsTarget =
-                        groupingColumnRowStyleFunctions || anyGroupingColumnHasCellStyleFunction
-                            ? dataGroupingSettings.summaryStats.getGroupRowStatsTarget(
-                                grouping,
-                                group,
-                                parentGroup
-                            )
-                            : null;
-
-                    const groupValues = group.groupValues;
-                    const groupPosition = group.position;
-                    const groupRow = groupValues.getRow(groupPosition);
-
-                    const rowVals = Ren.RowValues.getRowValuesForFormatFunction(
-                        tabularData,
-                        groupRow,
-                        true
-                    );
-
-                    // The group row's values are already compressed.
-                    const compressedGroupRowValues =
-                        Ren.RowValues.getCompressedRowValuesForFormatFunction(
-                            tabularData,
-                            groupRow
-                        );
-
-                    let rowStyle = null;
-
-                    if (groupingColumnRowStyleFunctions) {
-
-                        populateStatsUsedByStyleFunctions(
-                            groupingColumnRowStyleFunctions,
-                            parentGrouping,
-                            styleStatsTarget
-                        );
-
-                        rowStyle = cellStyles.getRowStyle(
-                            groupingColumnRowStyleFunctions,
-                            (c) => tabularData.CompressionDictionary.decompressValue(
-                                groupValues.get(groupPosition, c),
-                                c
-                            ),
-                            rowVals,
-                            dataGroupingSettings.summaryStats.getGroupRowStats(styleStatsTarget),
-                            overallSummaryStats,
-                            compressedGroupRowValues
-                        );
-                    }
-
-                    for (let ci = 0; ci < columnIndexes.length; ci++) {
-
-                        const columnIndex = columnIndexes[ci];
-
-                        if (anyGroupingColumnHasFormatFunction) {
-
-                            dataGroupingSettings.summaryStats.lazyPopulateSummaryStats(
-                                groupingColumnFormats,
-                                columnIndex,
-                                parentGrouping
-                            );
-                        }
-
-                        const cell = addCellToFragment(columnIndex, r, fragments, drafts);
-
-                        // Group values are compressed where possible, so decompress for display.
-                        const cellValue = tabularData.CompressionDictionary.decompressValue(
-                            groupValues.get(groupPosition, columnIndex),
-                            columnIndex
-                        );
-
-                        const formattedValue = setCellValue(
-                            cell,
-                            cellValue,
-                            groupingColumnValueFormats[columnIndex],
-                            groupingColumnFormatFunctions[columnIndex],
-                            rowVals,
-                            columnIndex,
-                            groupSummaryStats,
-                            overallSummaryStats,
-                            compressedGroupRowValues
-                        );
-
-                        // formattedRowValues is only used for the purpose of text measurement.
-                        group.formattedRowValues[columnIndex] = formattedValue;
-
-                        const cellRenderer = groupingColumnCellRenderers[columnIndex];
-
-                        if (cellRenderer) {
-
-                            Ren.DataGridCellRenderers.renderCell(cell, cellRenderer, {
-                                value: getValueForCellRenderer(cellValue),
-                                formattedValue,
-                                rowVals,
-                                rowIndex,
-                                columnIndex,
-                                isGroupRow: true
-                            });
-                        }
-
-                        const autoMenuName = getColumnAutoMenuName(columnIndex);
-
-                        if (autoMenuName) {
-
-                            Ren.AutoMenu.applyMenu(
-                                cell,
-                                autoMenuName,
-                                isGroupedByRawValue(grouping, columnIndex)
-                                    ? cellValue
-                                    : rawValueReader.getSharedAggregateValue(
-                                        grouping,
-                                        columnIndex,
-                                        cellValue
-                                    )
-                            );
-                        }
-
-                        const cellStyleFunctions = groupingColumnCellStyleFunctions[columnIndex];
-
-                        if (cellStyleFunctions) {
-
-                            dataGroupingSettings.summaryStats.populateStatsUsedByFunctions(
-                                cellStyleFunctions,
-                                columnIndex,
-                                parentGrouping,
-                                styleStatsTarget
-                            );
-                        }
-
-                        const mergesBackground =
-                            groupingColumnMergesDataRowBackgrounds?.[columnIndex];
-
-                        const mergedBackground = mergesBackground
-                            ? mergedBackgrounds.getMergedBackground(
-                                grouping,
-                                group,
-                                columnIndex,
-                                getDataRowBackgrounds,
-                                groupingColumnMergesDataRowBackgrounds
-                            )
-                            : null;
-
-                        // The group row's own style functions are given the last word.
-                        const baseStyle = mergedBackground
-                            ? Object.assign({ "background-color": mergedBackground }, rowStyle)
-                            : rowStyle;
-
-                        cellStyles.applyStyle(
-                            cell,
-                            cellStyles.getCellStyle(
-                                baseStyle,
-                                cellStyleFunctions,
-                                columnIndex,
-                                cellValue,
-                                rowVals,
-                                styleStatsTarget
-                                    ? dataGroupingSettings.summaryStats.getGroupRowStats(
-                                        styleStatsTarget
-                                    )
-                                    : null,
-                                overallSummaryStats,
-                                compressedGroupRowValues
-                            )
-                        );
-
-                        Ren.AggregationIndicator.applyToCell(
-                            cell,
-                            aggregationIndicators[ci],
-                            formattedValue === "" || formattedValue == null ||
-                                cell.classList.contains("ren-data-grid__cell--null")
-                        );
-
-                        const alignmentClassName = alignmentClassNames[ci];
-
-                        cell.classList.toggle(
-                            "ren-data-grid__cell--align-right",
-                            alignmentClassName === "ren-data-grid__cell--align-right"
-                        );
-
-                        cell.classList.toggle(
-                            "ren-data-grid__cell--align-left",
-                            alignmentClassName === "ren-data-grid__cell--align-left"
-                        );
-
-                        const menuState = cell.groupRowMenuState ?? {};
-
-                        menuState.rowIndex = rowIndex;
-                        menuState.group = group;
-                        menuState.grouping = grouping;
-                        menuState.groupingIndex = i;
-                        menuState.cellValue = cellValue;
-                        menuState.rowVals = rowVals;
-
-                        cell.groupRowMenuState = menuState;
-
-                        if (!cell.alreadyExisted) {
-
-                            cell.classList.add(
-                                "ren-data-grid__cell--group",
-                                Ren.DataGridAlignment.getLevelClassName(i)
-                            );
-
-                            tabularData.CompressionDictionary.compressValue(
-                                cellValue,
-                                columnIndex
-                            );
-
-                            contextMenuItems.addGroupRowCellMenuItems(columnIndex, cell);
-                        }
-                    }
-                }
-            }
-
         }
 
-        if (fragments.frozenTopLeftSection.childNodes.length > 0) {
-            dataGridSections.frozenTopLeftSection.appendChild(fragments.frozenTopLeftSection);
-        }
-
-        if (fragments.frozenLeftSection.childNodes.length > 0) {
-            dataGridSections.frozenLeftSection.appendChild(fragments.frozenLeftSection);
-        }
-
-        if (fragments.frozenTopSection.childNodes.length > 0) {
-            dataGridSections.frozenTopSection.appendChild(fragments.frozenTopSection);
-        }
-
-        if (fragments.dataGridMainSection.childNodes.length > 0) {
-            dataGridSections.dataGridMainSection.appendChild(fragments.dataGridMainSection);
-        }
-
-        drafts?.forEach(({ cell, draft }) => applyDraft(cell, draft));
+        drafts?.forEach(({ cell, draft }) => Ren.DataGridCellDrafts.applyDraft(cell, draft));
 
         cellStyles.writeRules();
 
         Ren.PopupReports.setupPopupReports();
-    };
-
-    const renderedCellsCache = Ren.DataGridRenderedCellsCache(tabularData);
-
-    /**
-     * Creates an empty copy of a rendered cell to draw it in, which shares its menu.
-     */
-    const createDraft = (cell) => {
-
-        const draft = cell.cloneNode(false);
-
-        draft.dataRowMenuState = cell.dataRowMenuState;
-        draft.groupRowMenuState = cell.groupRowMenuState;
-        draft.cellStyleClassName = cell.cellStyleClassName;
-
-        return draft;
-    };
-
-    /**
-     * Gets a value indicating whether two elements have the same content.  What is drawn on a
-     * canvas can't be compared, so one is never the same as another.
-     */
-    const hasSameContent = (element, otherElement) => {
-
-        const nodes = element.childNodes;
-        const otherNodes = otherElement.childNodes;
-
-        if (nodes.length !== otherNodes.length) return false;
-
-        for (let i = 0; i < nodes.length; i++) {
-            if (!nodes[i].isEqualNode(otherNodes[i])) return false;
-        }
-
-        return !otherElement.firstElementChild || !otherElement.querySelector("canvas");
-    };
-
-    /**
-     * Makes a rendered cell the same as its draft, leaving alone whatever already is.
-     */
-    const applyDraft = (cell, draft) => {
-
-        cell.cellStyleClassName = draft.cellStyleClassName;
-
-        Array.from(cell.attributes).forEach(({ name }) => {
-
-            if (!draft.hasAttribute(name)) cell.removeAttribute(name);
-        });
-
-        Array.from(draft.attributes).forEach(({ name, value }) => {
-
-            if (cell.getAttribute(name) !== value) cell.setAttribute(name, value);
-        });
-
-        if (hasSameContent(cell, draft)) return;
-
-        // Changing the text alone keeps any of it that is selected.
-        const isTextOnly = (element) =>
-            element.childNodes.length === 1 && element.firstChild.nodeType === Node.TEXT_NODE;
-
-        if (isTextOnly(cell) && isTextOnly(draft)) {
-            cell.firstChild.data = draft.firstChild.data;
-        }
-        else {
-
-            cell.replaceChildren(...draft.childNodes);
-        }
     };
 
     /**
@@ -1221,7 +386,7 @@ Ren.DataGridCellRenderer = (
 
             if (!drafts) return existingCell;
 
-            const draft = createDraft(existingCell);
+            const draft = Ren.DataGridCellDrafts.createDraft(existingCell);
 
             draft.alreadyExisted = true;
             drafts.push({ cell: existingCell, draft });
@@ -1232,14 +397,14 @@ Ren.DataGridCellRenderer = (
         const cell = document.createElement("div");
         cell.className = getCellClassName(columnIndex, rowIndexIncHeadings);
 
-        let fragmentKey = 'dataGridMainSection';
+        let fragmentKey = "dataGridMainSection";
 
         if (columnIndex < freezePanesCoords.x && rowIndexIncHeadings - 1 < freezePanesCoords.y) {
-            fragmentKey = 'frozenTopLeftSection';
+            fragmentKey = "frozenTopLeftSection";
         }
         else if (columnIndex < freezePanesCoords.x) {
 
-            fragmentKey = 'frozenLeftSection';
+            fragmentKey = "frozenLeftSection";
         }
 
         fragments[fragmentKey].appendChild(cell);
@@ -1254,13 +419,10 @@ Ren.DataGridCellRenderer = (
      */
     const removeRenderedGroupRows = () => {
 
-        const rowIndexesIncHeadingsToRemove = Array.from(rowIndexesIncHeadingsRendered)
-            .filter(r => r - tabularData.HeadingCount >= tabularData.DataRowCount);
+        rowIndexesIncHeadingsRendered.forEach(r => {
 
-        for (let i = 0; i < rowIndexesIncHeadingsToRemove.length; i++) {
-
-            rowIndexesIncHeadingsRendered.delete(rowIndexesIncHeadingsToRemove[i]);
-        }
+            if (isGroupR(r)) rowIndexesIncHeadingsRendered.delete(r);
+        });
 
         // Those not recorded yet would otherwise be recorded as rendered once they are gone.
         rowIndexesIncHeadingsToRecord = rowIndexesIncHeadingsToRecord.filter(r => !isGroupR(r));
@@ -1272,150 +434,6 @@ Ren.DataGridCellRenderer = (
 
         const groupCtrls = dataGridSections.dataGrid.querySelectorAll(".ren-data-grid__group-ctrls");
         groupCtrls.forEach(ctrl => ctrl.remove());
-    };
-
-    const applyCalcFunctions = (cellValue, calcFunction, rowDecompressedValues, columnIndex,
-        groupSummaryStats, overallSummaryStats, compressedValues) => {
-
-        if (!calcFunction?.length) return cellValue;
-
-        for (let i = 0; i < calcFunction.length; i++) {
-
-            try {
-
-                cellValue = calcFunction[i](
-                    cellValue,
-                    rowDecompressedValues,
-                    (groupSummaryStats && groupSummaryStats[columnIndex]) || null,
-                    (overallSummaryStats && overallSummaryStats[columnIndex]) || null,
-                    compressedValues
-                );
-            }
-            catch (e) {
-
-                Ren.GlobalErrorHandler.logError(
-                    "[DataGridCellRenderer] Error applying calc function:",
-                    e
-                );
-
-                cellValue = `<span title="Error executing calc function: ${e}">Error</span>`;
-                break;
-            }
-        }
-
-        return cellValue;
-    };
-
-    // A NULL is null in numeric columns, and the sentinel string in compressed ones.
-    const getValueForCellRenderer = (cellValue) =>
-        cellValue == null || cellValue === Ren.NullSentinel ? null : cellValue;
-
-    const setCellValue = (cell, cellValue, columnFormat, formatFunction, rowDecompressedValues,
-        columnIndex, groupSummaryStats, overallSummaryStats, compressedValues) => {
-
-        // Clear any null styling from a prior render so it is only re-applied if the current
-        // value (after calc function) is still null.
-        cell.classList.remove("ren-data-grid__cell--null");
-
-        // SQL NULL is the sentinel string in compressed columns, and null in numeric ones.
-        const isNullSentinel = cellValue == null || cellValue === Ren.NullSentinel;
-
-        // Numeric NULLs reach the format functions as the sentinel too, so that the "Show NULL
-        // as" functions can recognise them.
-        if (isNullSentinel) {
-            cellValue = Ren.NullSentinel;
-        }
-
-        // Null sentinels embedded in a longer string (e.g. "\x01 ᵡ 3，val ᵡ 2") are shown as
-        // "NULL".
-        if (!isNullSentinel && typeof cellValue === "string" && cellValue.includes(Ren.NullSentinel)) {
-            cellValue = cellValue.replaceAll(Ren.NullSentinel, Ren.NullSentinelDisplayLabel);
-        }
-
-        if (isNullSentinel && !formatFunction) {
-
-            cell.classList.add("ren-data-grid__cell--null");
-            cell.textContent = "";
-            return "";
-        }
-
-        if (columnFormat === null && !formatFunction) {
-
-            cell.textContent = isNullSentinel ? "" : cellValue;
-
-            if (isNullSentinel) {
-                cell.classList.add("ren-data-grid__cell--null");
-            }
-            return cellValue;
-        }
-
-        const formattedValue = Ren.ValueFormatter.formatValue(
-            cellValue,
-            columnIndex,
-            columnFormat,
-            formatFunction,
-            rowDecompressedValues,
-            groupSummaryStats,
-            overallSummaryStats,
-            compressedValues
-        );
-
-        // A null the format functions left as it was still reads as NULL, but one they turned into
-        // an empty string was blanked on purpose (Show NULL as blank, Format as blank).
-        if (isNullSentinel) {
-
-            if (formattedValue == null || formattedValue === cellValue) {
-                cell.classList.add("ren-data-grid__cell--null");
-            }
-        }
-
-        if (typeof formattedValue === "string" && formattedValue.includes("<")) {
-            cell.innerHTML = formattedValue;
-        }
-        else if (formattedValue === "" || formattedValue === null || formattedValue === undefined) {
-
-            cell.textContent = "";
-        }
-        else if (formattedValue === Ren.NullSentinel) {
-
-            cell.textContent = "";
-
-            if (!cell.classList.contains("ren-data-grid__cell--null")) {
-                cell.classList.add("ren-data-grid__cell--null");
-            }
-        }
-        else {
-
-            cell.textContent = formattedValue.toString();
-        }
-
-        return formattedValue;
-    };
-
-    /**
-     * Adds context menu items to a row heading element.
-     */
-    const addRowHeadingContextMenu = (rowHeadingElement) => {
-
-        contextMenuItems.addRowHeadingMenuItems(rowHeadingElement);
-    };
-
-    /**
-     * Adds context menu items to all rendered row headings (for group rows).
-     */
-    const addContextMenuItemsToRowHeadings = () => {
-
-        rowHeadingsRendered.forEach(rowIndex => {
-
-            if (tabularData.isGroupRow(rowIndex)) {
-
-                const rowHeading = document.querySelector(`.${gridState.dataGridGuid} .ren-data-grid__row-heading.ren-r-${rowIndex}`);
-
-                if (rowHeading) {
-                    addRowHeadingContextMenu(rowHeading);
-                }
-            }
-        });
     };
 
     // A column's cells are rendered once it is within this many pixels of the view, and removed
@@ -1570,8 +588,6 @@ Ren.DataGridCellRenderer = (
             [columnIndex]
         );
     };
-
-    const isGroupR = (r) => r - tabularData.HeadingCount >= tabularData.DataRowCount;
 
     /**
      * Gets the indexes (including headings) of the rendered rows that satisfy a condition, which
@@ -1744,87 +760,12 @@ Ren.DataGridCellRenderer = (
         return anyRemoved || newIndexes.size > 0;
     };
 
-    /**
-     * Renders the heading row, and the subheading row where there is one.
-     */
-    const renderHeadingRows = () => {
-
-        for (let columnIndex = 0; columnIndex < tabularData.ColumnModels.length; columnIndex++) {
-
-            const headingCell = addHeaderCell(columnIndex, 0, getColumnHeadingText(columnIndex));
-
-            contextMenuItems.addColumnMenuItems(columnIndex, headingCell);
-        }
-
-        if (tabularData.HasSubheadings) {
-
-            for (let columnIndex = 0; columnIndex < tabularData.ColumnModels.length; columnIndex++) {
-
-                const columnModel = tabularData.ColumnModels[columnIndex];
-                const subheadingCell = addHeaderCell(columnIndex, 1, columnModel.Subheading);
-
-                contextMenuItems.addColumnMenuItems(columnIndex, subheadingCell);
-            }
-        }
-    };
-
-    /**
-     * Updates the rendered text of a column's main heading to match the current grid state.
-     */
-    const updateColumnHeading = (columnIndex) => {
-
-        const columnHeading = dataGridSections.dataGrid.querySelector(
-            `.ren-data-grid__column-heading.ren-c-${columnIndex}`
-        );
-
-        if (columnHeading) {
-            columnHeading.title = getColumnHeadingTooltip(columnIndex);
-        }
-
-        const headerCell = dataGridSections.dataGrid.querySelector(
-            `.ren-data-grid__cell.ren-h.ren-c-${columnIndex}.ren-r-0`
-        );
-
-        if (!headerCell) return;
-
-        const valueElement = headerCell.querySelector(".ren-data-grid__header-cell-value");
-
-        if (!valueElement) return;
-
-        const headingText = applyHeaderValueTransforms(getColumnHeadingText(columnIndex)) || "";
-
-        // Skip if unchanged to avoid needless reflow when this fires on unrelated grid state
-        // changes such as column resizes.
-        if (valueElement.innerHTML === headingText) return;
-
-        Ren.HtmlUtils.setHTML(valueElement, headingText);
-    };
-
-    // Deferred so that, where the change came from another grid in the same group, the
-    // GridStateApplyer has synced the columns array into this grid's state first.
-    Ren.Messages.Events.gridStateChanged.handle((changedGridState) => {
-
-        if (visualisation.isDestroyed) return false;
-        if (!changedGridState || changedGridState.gridStateGroup !== gridState.gridStateGroup) return;
-
-        Ren.FnUtils.defer(() => {
-
-            for (let columnIndex = 0; columnIndex < tabularData.ColumnCount; columnIndex++) {
-
-                updateColumnHeading(columnIndex);
-            }
-        });
-    });
-
     const initialrepaint = () => {
 
-        renderColumnHeadings();
-        renderRowHeadingsForHeadingRows();
+        headingsRenderer.renderColumnHeadings();
+        headingsRenderer.renderRowHeadingsForHeadingRows();
 
-        Ren.FnUtils.defer(() => {
-
-            renderNewlyVisibleRows();
-        });
+        Ren.FnUtils.defer(renderNewlyVisibleRows);
     };
 
     return {
@@ -1838,10 +779,7 @@ Ren.DataGridCellRenderer = (
         removeRenderedGroupRows,
         renderAnyNewlyVisibleColumns,
         renderColumn,
-        renderColumnHeadings,
-        renderHeadingRows,
-        renderNewlyVisibleRows,
-        addRowHeadingContextMenu,
-        addContextMenuItemsToRowHeadings
+        renderHeadingRows: headingsRenderer.renderHeadingRows,
+        renderNewlyVisibleRows
     };
 };

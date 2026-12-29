@@ -71,21 +71,7 @@ Ren.TabularDataPool = (() => {
         return clone;
     };
 
-    const addClone = (
-        tabularData,
-        dataSourceUri,
-        dataTabIndexes,
-        dataTabGroup,
-        dataGroupingSettingsGroup,
-        tabularDataTransformers) => {
-
-        const key = getKey(
-            dataSourceUri,
-            dataTabIndexes,
-            dataTabGroup,
-            dataGroupingSettingsGroup,
-            tabularDataTransformers
-        );
+    const addClone = (key, tabularData, tabularDataTransformers) => {
 
         const clone = cloneTabularData(tabularData, tabularDataTransformers);
 
@@ -108,7 +94,7 @@ Ren.TabularDataPool = (() => {
         if (tabularDataTransformers.length) return;
 
         // Neither is ever altered, only replaced, so the clone can share the one it was made from.
-        Ren.DataSourceRowUpdates.replaceRowModels(clone, tabularData.RowModels);
+        Ren.TabularDataRowModels.replaceRowModels(clone, tabularData.RowModels);
     };
 
     /**
@@ -143,12 +129,12 @@ Ren.TabularDataPool = (() => {
         if (clone.RowModels === tabularData.RowModels) return null;
 
         const rowIndexMap = change.rowIndexMap
-            ? Ren.DataSourceRowUpdates.getRowIndexMap(clone.RowModels, tabularData.RowModels)
+            ? Ren.TabularDataRowModels.getRowIndexMap(clone.RowModels, tabularData.RowModels)
             : null;
 
         if (rowIndexMap) {
 
-            Ren.DataSourceRowUpdates.replaceRowModels(clone, tabularData.RowModels);
+            Ren.TabularDataRowModels.replaceRowModels(clone, tabularData.RowModels);
         }
         else {
 
@@ -186,7 +172,7 @@ Ren.TabularDataPool = (() => {
 
         try {
 
-            return Ren.DataSourceRowUpdates.createIndexByKey(clone.RowModels.map(rowModel =>
+            return Ren.TabularDataRowModels.createIndexByKey(clone.RowModels.map(rowModel =>
                 clone.CompressionDictionary.decompressValue(rowModel.CV[columnIndex], columnIndex)
             ));
         }
@@ -231,7 +217,7 @@ Ren.TabularDataPool = (() => {
         });
 
         const isUnmoved =
-            Ren.DataSourceRowUpdates.isUnmoved(rowIndexMap, newClone.RowModels.length);
+            Ren.TabularDataRowModels.isUnmoved(rowIndexMap, newClone.RowModels.length);
 
         const rowIndexes = new Set();
 
@@ -241,11 +227,11 @@ Ren.TabularDataPool = (() => {
         }
 
         clone.CompressionDictionary = newClone.CompressionDictionary;
-        Ren.DataSourceRowUpdates.replaceRowModels(clone, newClone.RowModels);
+        Ren.TabularDataRowModels.replaceRowModels(clone, newClone.RowModels);
 
         // The clone's rows are numbered in their own way, so its filters weren't renumbered with
         // its source's.
-        if (!isUnmoved) Ren.DataSourceRowUpdates.renumberRowIndexFilters(clone, rowIndexMap);
+        if (!isUnmoved) Ren.TabularDataRowModels.renumberRowIndexFilters(clone, rowIndexMap);
 
         return {
             kind: isUnmoved ? "values" : "rows",
@@ -276,24 +262,6 @@ Ren.TabularDataPool = (() => {
             dataTabGroup + "|" +
             dataGroupingSettingsGroup + "|" +
             JSON.stringify(tabularDataTransformers);
-    };
-
-    const has = (
-        dataSourceUri,
-        dataTabIndexes,
-        dataTabGroup,
-        dataGroupingSettingsGroup,
-        tabularDataTransformers) => {
-
-        const key = getKey(
-            dataSourceUri,
-            dataTabIndexes,
-            dataTabGroup,
-            dataGroupingSettingsGroup,
-            tabularDataTransformers
-        );
-
-        return tabularDataClones[key] !== undefined;
     };
 
     const get = (
@@ -358,31 +326,19 @@ Ren.TabularDataPool = (() => {
         dataGroupingSettingsGroup,
         tabularDataTransformers) => {
 
-        if (!has(
-            dataSourceUri,
-            dataTabIndexes,
-            dataTabGroup,
-            dataGroupingSettingsGroup,
-            tabularDataTransformers
-        )) {
-
-            addClone(
-                tabularData,
-                dataSourceUri,
-                dataTabIndexes,
-                dataTabGroup,
-                dataGroupingSettingsGroup,
-                tabularDataTransformers
-            );
-        }
-
-        return get(
+        const key = getKey(
             dataSourceUri,
             dataTabIndexes,
             dataTabGroup,
             dataGroupingSettingsGroup,
             tabularDataTransformers
         );
+
+        if (tabularDataClones[key] === undefined) {
+            addClone(key, tabularData, tabularDataTransformers);
+        }
+
+        return tabularDataClones[key];
     };
 
     const deleteClone = (dataSourceUri) => {
