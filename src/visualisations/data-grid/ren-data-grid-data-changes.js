@@ -8,6 +8,7 @@ Ren.DataGridDataChanges = (parts) => {
     const {
         tabularData,
         visualisation,
+        dataGridGuid,
         dataGroupingSettings,
         dataGridRenderer,
         dataGridCellSelection,
@@ -301,6 +302,7 @@ Ren.DataGridDataChanges = (parts) => {
         else {
 
             applyChange(gridChange);
+            Ren.Messages.Events.dataGridDataChanged.notifyImmediately(dataGridGuid, gridChange);
         }
     });
 };

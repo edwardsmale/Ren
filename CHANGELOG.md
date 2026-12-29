@@ -8,6 +8,7 @@ and the NuGet package (`Ren`) always share a version (see "Versions" in
 
 - Add `rowKey` to data sources made from arrays of objects, and `Ren.DataSources.setRows`, `updateRows`, `addRows` and `removeRows`, which change their rows without redrawing the whole of each grid.
 - Send the `dataSourceChanged` message when a data source's rows are changed, with what has changed.
+- Send the new `dataGridDataChanged` message when a grid has redrawn itself for a change to its data source's rows.
 - Add a `keepUntilRendered` option to a visualisation's `recreate`, which leaves its old content on show until the new is drawn.
 - Fix some values not being found by filters where a data source made from an array of objects has nulls.
 - Fix group rows sometimes losing their expand button when the groups change while scrolling.

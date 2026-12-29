@@ -71,6 +71,10 @@ Ren.Messages = (() => {
             dedupeKey: (dataGroupingSettings, columnIndex) => dataGroupingSettings?.dataGroupingSettingsGroup + "|" + columnIndex,
             removeIf: (dataGroupingSettings) => dataGroupingSettings?.isDestroyed === true
         }),
+        // Sent once a grid has been brought up to date with a change to its data source's rows, with
+        // the change as dataSourceChanged has it, but with the grid's own row and column indexes.
+        // Not sent where the grid had to be made again, when visualisationRendered is.
+        dataGridDataChanged: createMessage(["dataGridGuid", "change"]),
         dataGridDimensionsUpdated: createMessage(["guid"]), // Deduping this message doesn't work.
         dataGridFindCompleted: createMessage(["dataGridGuid", "found"]),
         dataGridSelectRowsCompleted: createMessage(["dataGridGuid", "rowCount", "wasCopied"]),

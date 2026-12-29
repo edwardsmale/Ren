@@ -625,6 +625,10 @@ The `dataSourceChanged` message's `change` is `{ kind, dataTabIndex, rowIndexes,
 rowIndexMap }`.  `kind` is `"values"`, or `"rows"` if rows were added, removed or reordered, when
 `rowIndexMap` gives each old row's new index, or -1 if it's gone.
 
+A grid may not have redrawn itself by the time a page gets `dataSourceChanged`.  Use
+`dataGridDataChanged(dataGridGuid, change)` for anything that depends on what the grid shows.  It's
+sent in the same frame, before anything's painted.
+
 To show a visualisation something else entirely, such as another data source, recreate it.  With
 `keepUntilRendered`, what it showed before stays there until the new content has been drawn:
 
@@ -855,6 +859,7 @@ These are the events a page is most likely to want:
 - `pageLoaded()` and `allReportsLoaded()`
 - `dataSourceChanged(dataSourceUri, change)`, when a data source's rows have been changed (see
   Changing the rows of a data source)
+- `dataGridDataChanged(dataGridGuid, change)`, when a grid has redrawn itself for one of those changes
 - `dataSourceRemoved(dataSourceUri)`
 - `visualisationRendered()` and `visualisationDataChanged(visualisationGuid, dataSourceUri)`
 - `filterChanged(tabularDataGuid, dataGroupingSettingsGroup, containingReportGuid)`

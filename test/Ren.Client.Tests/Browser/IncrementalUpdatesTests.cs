@@ -785,6 +785,43 @@ public class IncrementalUpdatesTests : BrowserTest
         Expect(result).ToEqual(new object[] { new[] { "track-195" }, new[] { "track-195" } });
     }
 
+    [TestMethod("a page is told once a grid has its rows in their new order")]
+    public async Task PageIsToldOnceTheGridHasChanged()
+    {
+        await Ren.OpenAsync(Fixture);
+
+        var result = await Page.EvaluateJsonAsync("""
+            async () => {
+                window.getTracksGrid().dataGroupingSettings.sortFilterGroup.sort(2, 0, false);
+                await window.nextFrames(5);
+                const messages = [];
+                // Before the grid is made again, so that it's called before the grid's own handlers.
+                Ren.Messages.Events.dataGridDataChanged.handle((dataGridGuid, { kind }) => {
+                    const { tabularData, dataGroupingSettings } = window.getTracksGrid();
+                    const rowModel = tabularData.RowModels[dataGroupingSettings.rowYIndexes[1] - 1];
+                    messages.push([
+                        dataGridGuid === window.getTracksGrid().dataGridGuid,
+                        kind,
+                        tabularData.CompressionDictionary.decompressValue(rowModel.CV[1], 1)
+                    ]);
+                });
+                window.getTracksVisualisation().recreate();
+                await new Promise(resolve => setTimeout(resolve, 800));
+                Ren.DataSources.updateRows(window.tracksUri, [{ key: "track-50", values: { Title: "AAA" } }]);
+                await window.nextFrames(4);
+                Ren.DataSources.removeRows(window.tracksUri, ["track-50"]);
+                await window.nextFrames(4);
+                return messages;
+            }
+            """);
+
+        Expect(result).ToEqual(new object[]
+        {
+            new object[] { true, "values", "track-50" },
+            new object[] { true, "rows", "track-1" }
+        });
+    }
+
     [TestMethod("a value in one of 50,000 rows is updated well within a frame")]
     public async Task LargeGridUpdatesQuickly()
     {

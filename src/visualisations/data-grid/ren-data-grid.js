@@ -506,6 +506,7 @@ Ren.CreateDataGrid = (
     Ren.DataGridDataChanges({
         tabularData,
         visualisation,
+        dataGridGuid,
         dataGroupingSettings,
         dataGridRenderer,
         dataGridCellSelection,
